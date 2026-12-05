@@ -240,10 +240,6 @@ contextBridge.exposeInMainWorld('electron', {
   discordUpdate: (data) => ipcRenderer.send('discord:update', data),
   discordIsConfigured: () => ipcRenderer.invoke('discord:isConfigured'),
   // Theme editor
-  openThemeEditor: (opts) => ipcRenderer.invoke('theme-editor:open', opts ?? {}),
-  themeEditorSaved: (themeId) => ipcRenderer.send('theme-editor:saved', themeId),
-  themeEditorLiveUpdate: (vars) => ipcRenderer.send('theme-editor:liveUpdate', vars),
-  themeEditorDeleted: (themeId) => ipcRenderer.send('theme-editor:deleted', themeId),
   // Upscale settings sync to player window
   sendUpscaleSettings: (settings) => ipcRenderer.send('upscale:applySettings', settings),
   sendPlayerHotkeys: (hotkeys) => ipcRenderer.send('player:applyHotkeys', hotkeys),
@@ -292,20 +288,6 @@ ipcRenderer.on('downloads:ffmpeg-install-progress', (_, data) => {
 });
 
 
-// Main window receives notification when theme editor saves a theme
-ipcRenderer.on('theme-editor:saved', (_, themeId) => {
-  window.dispatchEvent(new CustomEvent('anix:themeEditorSaved', { detail: { themeId } }));
-});
-
-// Main window receives live theme vars from theme editor (for real-time preview)
-ipcRenderer.on('theme-editor:liveUpdate', (_, vars) => {
-  window.dispatchEvent(new CustomEvent('anix:themeEditorLiveUpdate', { detail: vars }));
-});
-
-// Main window receives notification when theme editor deletes a theme
-ipcRenderer.on('theme-editor:deleted', (_, themeId) => {
-  window.dispatchEvent(new CustomEvent('anix:themeEditorDeleted', { detail: { themeId } }));
-});
 
 
 ipcRenderer.on('composer:setPayload', (_, payload) => {

@@ -438,11 +438,6 @@ declare global {
       discordUpdate?: (data: DiscordUpdatePayload) => void;
       /** false, пока в electron/lib/brand.js не указан DISCORD_CLIENT_ID. */
       discordIsConfigured?: () => Promise<boolean>;
-      // Theme editor
-      openThemeEditor?: (opts: { themeId?: string; isNew?: boolean }) => Promise<void>;
-      themeEditorSaved?: (themeId: string) => void;
-      themeEditorLiveUpdate?: (vars: Record<string, string>) => void;
-      themeEditorDeleted?: (themeId: string) => void;
       // Upscale Preview Tool
       openUpscaleTool?: () => Promise<void>;
       saveToolScreenshot?: (dataUrl: string, filename: string) => Promise<void>;

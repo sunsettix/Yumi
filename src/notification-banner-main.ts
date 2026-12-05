@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter-tight';
 import './styles/notification-banner.scss';
 import { mountNotificationBanner } from './views/notification-banner';
 

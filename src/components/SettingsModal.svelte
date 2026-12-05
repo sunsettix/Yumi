@@ -86,7 +86,7 @@
     {
       title: 'Приложение',
       rows: [
-        { tab: 'appearance', title: 'Внешний вид', sub: 'Тема, масштаб, вид списков и навигация', icon: iconPalette },
+        { tab: 'appearance', title: 'Внешний вид', sub: 'Акцент, масштаб и вид списков', icon: iconPalette },
         { tab: 'notifications', title: 'Уведомления', sub: 'Баннеры, звук и типы уведомлений', icon: iconBell },
         { tab: 'playback', title: 'Воспроизведение', sub: 'Плеер, Anime4K, звук и горячие клавиши', icon: iconPlay },
         { tab: 'connection', title: 'Соединение', sub: 'Сервер API, эндпоинты и задержка', icon: iconGlobe },

@@ -10,7 +10,7 @@ import {
   ModeA, ModeB, ModeC, ModeAA, ModeBB, ModeCA,
   render as anime4kRender,
 } from 'anime4k-webgpu';
-import { initTheme } from './services/themes';
+import { initAccent } from './stores/accent';
 import { initTooltipSystem } from './utils/body-tooltip';
 import './styles/titlebar.scss';
 
@@ -91,7 +91,7 @@ function parseTimecode(s: string): number {
   return Number(parts[0]) || 0;
 }
 
-initTheme();
+initAccent();
 initTooltipSystem();
 
 // ── Groups for modes ───────────────────────────────────────────────────────────

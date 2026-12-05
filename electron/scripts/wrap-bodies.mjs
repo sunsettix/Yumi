@@ -16,7 +16,6 @@ function transformBody(raw) {
     [/\btray\b/g, 'state.tray'],
     [/\banixart\b/g, 'state.anixart'],
     [/\bisQuitting\b/g, 'state.isQuitting'],
-    [/\bthemeEditorWindow\b/g, 'state.themeEditorWindow'],
     [/\bupscaleToolWindow\b/g, 'state.upscaleToolWindow'],
     [/\boverviewEditorWindow\b/g, 'state.overviewEditorWindow'],
     [/\boverviewEditorPayload\b/g, 'state.overviewEditorPayload'],

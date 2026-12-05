@@ -11,7 +11,7 @@
   import { iconChevronDown, iconChevronUp } from '../../../components/icons';
   import UiV2ZoomScaleSlider from '../../../components/uikit-v2/UiV2ZoomScaleSlider.svelte';
   import type { CardLayout } from '../../../prefs';
-  import { BUILT_IN_THEMES } from '../../../services/themes';
+  import { ACCENTS } from '../../../lib/kinozal/accent';
   import { DEFAULT_NOTIFICATION_VOLUME } from '../../../stores/device-notifications';
   import { DEFAULT_ZOOM, type ZoomLevel } from '../../../utils/zoom';
 
@@ -28,7 +28,7 @@
 
   const defaults = {
     layout: 'mini' as CardLayout,
-    theme: 'auto',
+    theme: 'amber',
     zoom: DEFAULT_ZOOM as ZoomLevel,
     bookmarks: 'watching',
     autoNext: true,
@@ -104,8 +104,8 @@
     <div class="uiv2-settings__group">
       <UiV2Select
         appearance="row"
-        label="Тема оформления"
-        options={BUILT_IN_THEMES.map(({ id, name }) => ({ value: id, label: name }))}
+        label="Акцент"
+        options={ACCENTS.map(({ id, name }) => ({ value: id, label: name }))}
         value={demo.theme}
         onChange={(value) => (demo.theme = value)}
       />
