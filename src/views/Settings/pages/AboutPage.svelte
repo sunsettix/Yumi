@@ -2,9 +2,7 @@
   import { onMount } from 'svelte';
   import UiV2Button from '../../../components/uikit-v2/UiV2Button.svelte';
   import { requestOpenExternal } from '../../../utils/external-link';
-
-  const GITHUB_URL = 'https://github.com/sunsettix/yumi';
-  const ORIGINAL_URL = 'https://github.com/Maks1mio/anixapp';
+  import { APP_NAME, GITHUB_URL, LICENSE_NAME, ORIGINAL_AUTHOR, ORIGINAL_URL } from '../../../constants/brand';
 
   let version = $state('—');
 
@@ -33,7 +31,7 @@
     />
   </div>
   <div class="uiv2-settings__about-id">
-    <h2 class="uiv2-settings__name">Yumi</h2>
+    <h2 class="uiv2-settings__name">{APP_NAME}</h2>
     <p class="uiv2-settings__version">{version}</p>
   </div>
   <p class="uiv2-settings__lead">
@@ -44,7 +42,7 @@
       class="uiv2-settings__link"
       onclick={(e) => { e.preventDefault(); requestOpenExternal(ORIGINAL_URL); }}
     >AnixApp</a>
-    от Maks1mio · PolyForm Noncommercial 1.0.0.
+    от {ORIGINAL_AUTHOR} · {LICENSE_NAME}.
   </p>
   <UiV2Button
     label="Исходный код на GitHub"

@@ -12,8 +12,8 @@
     type ExternalPlayerOption,
   } from '../utils/player-integration';
   import { requestOpenExternal } from '../utils/external-link';
+  import { GITHUB_ISSUES_URL } from '../constants/brand';
 
-  const GITHUB_ISSUES = 'https://github.com/Anixapp-Community/anixapp/issues';
   const DISCORD_INVITE = 'https://discord.gg/qdFMFxzU9A';
 
   interface Props {
@@ -224,7 +224,7 @@
         </p>
         <ul class="dpc-suggest__links">
           <li>
-            <button type="button" class="dpc-suggest__btn" onclick={() => openLink(GITHUB_ISSUES)}>
+            <button type="button" class="dpc-suggest__btn" onclick={() => openLink(GITHUB_ISSUES_URL)}>
               GitHub Issues
             </button>
           </li>

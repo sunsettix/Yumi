@@ -35,6 +35,7 @@
   import { navigate } from '../stores/navigation';
   import { getSettingsPanelWidthPx, setSettingsPanelWidthPx } from '../prefs';
   import { requestOpenExternal } from '../utils/external-link';
+  import { APP_NAME, GITHUB_URL } from '../constants/brand';
 
   interface Props {
     onClose: () => void;
@@ -102,9 +103,9 @@
       ],
     },
     {
-      title: 'AnixApp',
+      title: APP_NAME,
       rows: [
-        { title: 'Исходный код на GitHub', icon: iconLink, action: () => requestOpenExternal('https://github.com/Anixapp-Community/anixapp') },
+        { title: 'Исходный код на GitHub', icon: iconLink, action: () => requestOpenExternal(GITHUB_URL) },
         { tab: 'about', title: 'О программе', icon: iconInfo },
       ],
     },

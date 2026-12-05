@@ -5,6 +5,7 @@ const fs = require('fs');
 const { app, ipcMain, shell, dialog } = require('electron');
 const state = require('../lib/app-state');
 const logger = require('../logger');
+const { APP_ID, GITHUB_REPO, GITHUB_URL } = require('../lib/brand');
 
 function register() {
 
@@ -241,7 +242,7 @@ async function githubGetJson(urlPath, { force = false } = {}) {
 }
 
 async function fetchLatestGitHubRelease({ force = false } = {}) {
-  return githubGetJson('/repos/Anixapp-Community/anixapp/releases/latest', { force });
+  return githubGetJson(`/repos/${GITHUB_REPO}/releases/latest`, { force });
 }
 
 async function fetchGitHubReleaseByTag(tag, { force = false } = {}) {
@@ -249,10 +250,10 @@ async function fetchGitHubReleaseByTag(tag, { force = false } = {}) {
   if (!clean) throw new Error('Empty release tag');
   // Try with and without leading v — GitHub tags are usually "v1.2.3"
   try {
-    return await githubGetJson(`/repos/Anixapp-Community/anixapp/releases/tags/v${clean}`, { force });
+    return await githubGetJson(`/repos/${GITHUB_REPO}/releases/tags/v${clean}`, { force });
   } catch (first) {
     try {
-      return await githubGetJson(`/repos/Anixapp-Community/anixapp/releases/tags/${clean}`, { force });
+      return await githubGetJson(`/repos/${GITHUB_REPO}/releases/tags/${clean}`, { force });
     } catch {
       throw first;
     }
@@ -261,7 +262,7 @@ async function fetchGitHubReleaseByTag(tag, { force = false } = {}) {
 
 async function fetchGitHubReleasesPage(page = 1, perPage = 30, { force = false } = {}) {
   const data = await githubGetJson(
-    `/repos/Anixapp-Community/anixapp/releases?per_page=${perPage}&page=${page}`,
+    `/repos/${GITHUB_REPO}/releases?per_page=${perPage}&page=${page}`,
     { force },
   );
   return Array.isArray(data) ? data : [];
@@ -297,7 +298,7 @@ ipcMain.handle('app:checkForUpdate', async (_, currentVersion, force) => {
     }
     return {
       version: latest,
-      url: data.html_url ?? 'https://github.com/Anixapp-Community/anixapp/releases',
+      url: data.html_url ?? `${GITHUB_URL}/releases`,
       body: typeof data.body === 'string' ? data.body : null,
     };
   } catch (err) {
@@ -328,7 +329,7 @@ ipcMain.handle('app:listAppReleases', async (_, currentVersion, channel, force) 
           publishedAt: typeof data.published_at === 'string' ? data.published_at : null,
           prerelease,
           draft: !!data.draft,
-          url: data.html_url ?? 'https://github.com/Anixapp-Community/anixapp/releases',
+          url: data.html_url ?? `${GITHUB_URL}/releases`,
           hasAsset,
           platformLabel,
           assetLabel: getUpdateAssetLabel(),
@@ -665,7 +666,7 @@ ipcMain.handle('app:installUpdate', async () => {
       // ── Flatpak: flatpak update через хост ────────────────────────────
       if (installType === 'flatpak') {
         const inSandbox = !!process.env.FLATPAK_ID;
-        const flatpakId = process.env.FLATPAK_ID || 'com.anixapp.client';
+        const flatpakId = process.env.FLATPAK_ID || APP_ID;
         // Внутри sandbox нужен flatpak-spawn --host чтобы выйти за пределы контейнера
         const cmd  = inSandbox ? 'flatpak-spawn' : 'flatpak';
         const args = inSandbox

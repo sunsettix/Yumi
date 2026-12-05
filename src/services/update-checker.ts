@@ -6,8 +6,8 @@ export interface UpdateInfo {
   body: string | null;
 }
 
-/** Обновления идут только из GitHub Releases. 'beta' остаётся в типе, пока задача 7 не уберёт переключатель канала. */
-export type UpdateChannel = 'stable' | 'beta';
+/** Обновления идут только из GitHub Releases. */
+export type UpdateChannel = 'stable';
 export type { AppReleaseInfo };
 
 /** При ошибке (404, сеть, неверный JSON) возвращаем null — обновление не показываем. */
@@ -35,17 +35,4 @@ export async function listStableReleases(
   } catch {
     return [];
   }
-}
-
-/** Бета-канала нет: он жил на сервере автора оригинала. Переключатель канала уберёт задача 7. */
-export function isBetaChannelSupported(): boolean {
-  return false;
-}
-
-export async function listChannelReleases(
-  _channel: UpdateChannel,
-  currentVersion?: string,
-  opts?: { force?: boolean },
-): Promise<AppReleaseInfo[]> {
-  return listStableReleases(currentVersion, opts);
 }

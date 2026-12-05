@@ -1,15 +1,12 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { scale, fade } from 'svelte/transition';
-  import { cubicOut } from 'svelte/easing';
+  import { fade } from 'svelte/transition';
   import UiV2Button from '../../../components/uikit-v2/UiV2Button.svelte';
   import UiV2Select, { type UiV2SelectOption } from '../../../components/uikit-v2/UiV2Select.svelte';
   import {
     checkForUpdate,
-    listChannelReleases,
-    isBetaChannelSupported,
+    listStableReleases,
     type AppReleaseInfo,
-    type UpdateChannel,
     type UpdateInfo,
   } from '../../../services/update-checker';
   import type { AppUpdateProgress } from '../../../types/electron';
@@ -32,7 +29,6 @@
   };
 
   let currentVersion = $state('');
-  let channel = $state<UpdateChannel>('stable');
   let releases = $state<AppReleaseInfo[]>([]);
   let selectedKey = $state<string | null>(null);
   let latestInfo = $state<UpdateInfo | null>(null);
@@ -525,7 +521,6 @@
 
 
   const hasElectron = $derived(typeof window !== 'undefined' && !!window.electron?.checkForUpdate);
-  const betaAvailable = $derived(isBetaChannelSupported());
   const busy = $derived(
     progress?.state === 'downloading'
     || progress?.state === 'installing'
@@ -533,15 +528,6 @@
     || checking,
   );
   const selected = $derived(releases.find((r) => releaseKey(r) === selectedKey) ?? null);
-  const channelOptions = $derived.by((): UiV2SelectOption[] => {
-    const opts: UiV2SelectOption[] = [
-      { value: 'stable', label: 'Stable', desc: 'Релизы GitHub anixapp' },
-    ];
-    if (betaAvailable) {
-      opts.push({ value: 'beta', label: 'Beta', desc: 'Windows .exe с AnixBack' });
-    }
-    return opts;
-  });
   const versionOptions = $derived.by((): UiV2SelectOption[] =>
     releases.map((r) => {
       const unavailable = !r.hasAsset;
@@ -573,9 +559,7 @@
     if (checking) {
       return {
         title: 'Проверяем обновления',
-        subtitle: channel === 'beta'
-          ? 'Сверяем beta-сборки на AnixBack…'
-          : 'Сверяем релизы GitHub anixapp…',
+        subtitle: 'Сверяем релизы на GitHub…',
         tone: 'checking' as const,
       };
     }
@@ -616,7 +600,7 @@
         tone: 'error' as const,
       };
     }
-    if (checkResult === 'found' || selected?.isNewer || (channel === 'stable' && latestInfo)) {
+    if (checkResult === 'found' || selected?.isNewer || latestInfo) {
       const ver = selected?.isNewer
         ? selected.version
         : latestInfo?.version
@@ -632,9 +616,7 @@
     if (checkResult === 'none') {
       return {
         title: 'Приложение обновлено',
-        subtitle: channel === 'beta'
-          ? 'Новых beta-сборок нет. У вас актуальная версия канала.'
-          : 'Новых версий нет. Установлена актуальная сборка.',
+        subtitle: 'Новых версий нет. Установлена актуальная сборка.',
         tone: 'ok' as const,
       };
     }
@@ -663,7 +645,7 @@
         enabled: !busy && !!selected && !selected.isCurrent && !!selected.hasAsset,
       };
     }
-    if (selected?.isNewer || (channel === 'stable' && latestInfo && !selected)) {
+    if (selected?.isNewer || (latestInfo && !selected)) {
       return {
         label: 'Обновить',
         kind: 'download' as const,
@@ -730,11 +712,9 @@
     loading = true;
     listError = '';
     try {
-      releases = await listChannelReleases(channel, currentVersion || undefined, { force });
+      releases = await listStableReleases(currentVersion || undefined, { force });
       if (!releases.length) {
-        listError = channel === 'beta'
-          ? 'Бета-сборок пока нет'
-          : 'Не удалось загрузить стабильные версии с GitHub';
+        listError = 'Релизов на GitHub пока нет';
       }
       const prefer = releases.find((r) => r.isCurrent && r.hasAsset)
         || releases.find((r) => r.isCurrent)
@@ -764,18 +744,13 @@
     const started = Date.now();
     try {
       await loadCurrentVersion();
-      if (channel === 'stable') {
-        await Promise.all([refreshLatest(true), refreshReleases(true)]);
-      } else {
-        latestInfo = null;
-        await refreshReleases(true);
-      }
+      await Promise.all([refreshLatest(true), refreshReleases(true)]);
       const minSpin = 700;
       const left = minSpin - (Date.now() - started);
       if (left > 0) await new Promise((r) => setTimeout(r, left));
 
       const newer = releases.some((r) => r.isNewer && r.hasAsset)
-        || (channel === 'stable' && !!latestInfo);
+        || !!latestInfo;
       checkResult = newer ? 'found' : 'none';
       if (newer) {
         const best = releases.find((r) => r.isNewer && r.hasAsset) || null;
@@ -788,14 +763,6 @@
     } finally {
       checking = false;
     }
-  }
-
-  function setChannel(next: UpdateChannel) {
-    if (next === 'beta' && !isBetaChannelSupported()) return;
-    if (channel === next) return;
-    channel = next;
-    checkResult = null;
-    void refreshReleases();
   }
 
   function startDownload(rel?: AppReleaseInfo | null) {
@@ -812,7 +779,7 @@
       };
       return;
     }
-    if (!target && channel === 'stable' && latestInfo) {
+    if (!target && latestInfo) {
       pendingVersion = latestInfo.version;
       progress = { state: 'downloading', percent: 0, received: 0, total: 0, targetVersion: pendingVersion };
       void window.electron?.startUpdateDownload?.().catch((err) => {
@@ -1183,12 +1150,6 @@
         </div>
       </div>
 
-      {#if channel === 'beta'}
-        <span
-          class="upd__beta"
-          transition:scale={{ duration: 240, start: 0.45, opacity: 0, easing: cubicOut }}
-        >beta</span>
-      {/if}
     </div>
     {/if}
 
@@ -1203,16 +1164,6 @@
     </header>
 
     <div class="upd__panel">
-      <UiV2Select
-        label="Канал"
-        options={channelOptions}
-        value={channel}
-        disabled={busy}
-        onChange={(v) => {
-          if (v === 'stable' || v === 'beta') setChannel(v);
-        }}
-      />
-
       {#if loading && !releases.length}
         <p class="upd__panel-status">Загрузка версий…</p>
       {:else if listError && !releases.length}
@@ -1227,9 +1178,6 @@
         />
       {/if}
 
-      {#if !betaAvailable}
-        <p class="upd__note">Beta доступна только на Windows.</p>
-      {/if}
     </div>
 
     {#if progress?.state === 'downloading'}
@@ -1280,11 +1228,7 @@
 
     <p class="upd__footer">
       Версия {currentVersion || '—'}
-      {#if channel === 'beta'}
-        · Beta
-      {:else}
-        · Stable
-      {/if}
+
     </p>
     </div>
   </div>
@@ -1472,8 +1416,7 @@
   .upd--keygen-open .upd__panel,
   .upd--keygen-open .upd__actions,
   .upd--keygen-open .upd__progress,
-  .upd--keygen-open .upd__footer,
-  .upd--keygen-open .upd__note {
+  .upd--keygen-open .upd__footer {
     display: none;
   }
 
@@ -2211,29 +2154,6 @@
     animation: upd-logo-crack 0.28s ease-out;
   }
 
-  .upd__beta {
-    position: absolute;
-    top: 0.55rem;
-    right: 0.45rem;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.15rem;
-    padding: 0 0.42rem;
-    border-radius: 999px;
-    background: #ef4444;
-    color: #fff;
-    font-size: 0.62rem;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    line-height: 1;
-    box-shadow: 0 6px 16px color-mix(in srgb, #ef4444 40%, transparent);
-    pointer-events: none;
-    user-select: none;
-  }
-
   .upd__mark {
     display: block;
     width: 100%;
@@ -2323,7 +2243,6 @@
   }
 
   .upd__panel-status,
-  .upd__note,
   .upd__status {
     margin: 0;
     font-size: 0.82rem;
