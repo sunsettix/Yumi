@@ -2,11 +2,8 @@
   import { onMount, tick } from 'svelte';
   import { buildPosterUrl, toCdnProxyUrl } from '../utils/posterUrl';
 
-  // На телефоне постеры — только шапка экрана, на планшете стена, но плитки того же размера, что и на ПК.
-  // Лишние там не видны и зря грузят устройство
-  const screenWidth = window.innerWidth;
-  const COLS = !false ? 9 : screenWidth < 600 ? 5 : screenWidth < 1000 ? 7 : 9;
-  const ROWS = !false ? 7 : screenWidth < 600 ? 4 : 6;
+  const COLS = 9;
+  const ROWS = 7;
   const TILE_COUNT = COLS * ROWS;
   const SWAP_MS = 2600;
   const SCROLL_S = 90;

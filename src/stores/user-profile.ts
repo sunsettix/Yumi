@@ -8,8 +8,6 @@ export function isProfilePagePath(path: string): boolean {
 
 /** Открыть правую панель, если путь — старый полноэкранный профиль. */
 export function openProfileFromPath(path: string): boolean {
-  // На TV профиль — отдельный экран (`Profile.tv`), а не панель.
-  if (false) return false;
   const pathname = path.split('?')[0] ?? path;
   if (pathname === '/profile') {
     openProfilePanel();

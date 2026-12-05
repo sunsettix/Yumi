@@ -333,7 +333,7 @@
   let announceFilter = $state(getBookmarksAnnounceFilter());
   let exportOpen = $state(false);
   let importOpen = $state(false);
-  const desktopLayout = !false;
+  const desktopLayout = true;
   let randomLoading = $state(false);
   let wrapEl: HTMLElement | undefined = $state();
   let unregisterScrollKey: (() => void) | null = null;
@@ -778,15 +778,6 @@
   });
   const peekTabs = $derived(tabNeighbors(TABS.map((t) => t.id), activeTab));
 
-  $effect(() => {
-    if (!false || loadState === 'loading' || searchQuery) return;
-    const { prev, next } = peekTabs;
-    untrack(() => {
-      if (prev) tabPrefetch.ensure(prev);
-      if (next) tabPrefetch.ensure(next);
-    });
-  });
-
   /** Ход свайпа содержимого — для планки и подписей вкладок */
   let tabSwipe = $state<TabSwipeState>(null);
 
@@ -823,24 +814,6 @@
       clearSearchTimer();
       searchInput = '';
       searchQuery = '';
-    }
-
-    const seed = !resetSort && !force && false && !searchQuery ? tabPrefetch.get(tabId) : undefined;
-    if (seed && (seed.items.length > 0 || seed.collectionItems.length > 0)) {
-      if (tabUsesSort(tabId)) {
-        selectedSort = getBookmarksSort();
-        announceFilter = getBookmarksAnnounceFilter();
-      }
-      items = seed.items;
-      collectionItems = seed.collectionItems;
-      totalCount = seed.total;
-      hasMore = seed.hasMore;
-      nextPage = seed.nextPage;
-      showEnd = !seed.hasMore;
-      errorMsg = '';
-      loadState = 'ready';
-      tryLoadMoreIfNeeded();
-      return;
     }
 
     if (!resetSort && !force) {

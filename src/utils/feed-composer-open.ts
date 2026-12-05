@@ -122,17 +122,6 @@ export function getMobileComposerPayload(): FeedComposerOpenPayload | null {
 export async function openFeedComposerWindow(
   payload: FeedComposerOpenPayload = {},
 ): Promise<boolean> {
-  if (false) {
-    mobilePayload = {
-      ...payload,
-      repostArticle: sanitizeComposerArticle(payload.repostArticle ?? null),
-      editArticle: sanitizeComposerArticle(payload.editArticle ?? null),
-      channels: sanitizeChannels(payload.channels),
-    };
-    navigate(MOBILE_COMPOSER_PATH);
-    return true;
-  }
-
   const open = window.electron?.openComposerWindow;
   if (!open) return false;
 

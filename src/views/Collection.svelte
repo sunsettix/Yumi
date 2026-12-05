@@ -87,12 +87,8 @@
   let favoritesCount = $state(0);
   let commentCount = $state(0);
 
-  /** «Показать всё» в комментариях: на ПК — правая панель, на телефоне — отдельная страница. */
+  /** «Показать всё» в комментариях: правая панель. */
   function showAllComments() {
-    if (false) {
-      navigate(`/collection/${id}/comments`);
-      return;
-    }
     openCommentsPanel({ kind: 'collection', id, title: collectionTitle });
   }
 

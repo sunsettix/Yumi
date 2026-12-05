@@ -48,8 +48,7 @@
       const raw = data?.content?.[0];
       if (!raw) return;
       const card = mapHistoryRawToReleaseCard(raw);
-      // На телефоне плашку не скрывают — прежнее «Скрыть» тоже не действует
-      if (!card.id || (!false && isDismissed(card))) {
+      if (!card.id || isDismissed(card)) {
         item = null;
         return;
       }

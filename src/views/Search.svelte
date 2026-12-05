@@ -359,15 +359,6 @@
   });
   const peekTabs = $derived(tabNeighbors(SEARCH_TABS.map((t) => t.id), activeTab));
 
-  $effect(() => {
-    if (!false || !query || loadState === 'loading') return;
-    const { prev, next } = peekTabs;
-    untrack(() => {
-      if (prev) tabPrefetch.ensure(prev);
-      if (next) tabPrefetch.ensure(next);
-    });
-  });
-
   /** Ход свайпа содержимого — для планки и подписей вкладок */
   let tabSwipe = $state<TabSwipeState>(null);
 

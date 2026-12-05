@@ -549,7 +549,7 @@
       onTitleClick={foreign && userId ? () => openProfilePanel(userId!, { login: ownerLogin }) : undefined}
       actions={week ? weekHeaderActions : undefined}
     >
-      {#if foreign && !false}
+      {#if foreign}
         {@render userSearch()}
       {/if}
     </DiscoverHero>
@@ -624,7 +624,7 @@
       open={sortOpen}
       dropdown
       anchor={sortBtn}
-      title={false ? 'Сортировка' : ''}
+      title=""
       items={sortItems}
       onClose={() => (sortOpen = false)}
       onCheckedChange={(id) => onSortMenuChange(id)}

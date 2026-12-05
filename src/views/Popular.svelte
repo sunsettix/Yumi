@@ -144,16 +144,6 @@
   });
   const peekTabs = $derived(tabNeighbors(tabs.map((t) => t.id), activeTab));
 
-  $effect(() => {
-    if (!false || loadState === 'loading') return;
-    void popularFiltersKey(applied);
-    const { prev, next } = peekTabs;
-    untrack(() => {
-      if (prev) tabPrefetch.ensure(prev);
-      if (next) tabPrefetch.ensure(next);
-    });
-  });
-
   /** Ход свайпа содержимого — для планки и подписей вкладок */
   let tabSwipe = $state<TabSwipeState>(null);
 
@@ -239,19 +229,6 @@
   function showCurrent() {
     // Другой список всегда открывается с начала страницы
     resetScrollTop();
-    const prefetched = false ? tabPrefetch.get(activeTab) : undefined;
-    if (prefetched?.length) {
-      loadGen += 1;
-      isLoading = false;
-      items = prefetched;
-      page = 1;
-      hasMore = true;
-      loadState = 'ready';
-      errorMsg = '';
-      requestAnimationFrame(checkIfNeedsMore);
-      return;
-    }
-
     const cached = getViewState<PopularViewState>(POPULAR_VIEW_KEY(activeTab));
     if (cached?.data && cached.data.items.length > 0) {
       loadGen += 1;

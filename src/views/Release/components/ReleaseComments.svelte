@@ -20,14 +20,9 @@
   let loading = $state(false);
 
   /**
-   * «Показать всё»: на ПК комментарии открываются правой панелью поверх тайтла,
-   * на телефоне — отдельной страницей (там панели нет).
+   * «Показать всё»: комментарии открываются правой панелью поверх тайтла.
    */
   function showAllComments() {
-    if (false) {
-      navigate(`/release/${releaseId}/comments`);
-      return;
-    }
     const title = String((commentsRoot?.title_ru ?? commentsRoot?.title_original ?? '') || '').trim();
     openCommentsPanel({ kind: 'release', id: releaseId, title });
   }

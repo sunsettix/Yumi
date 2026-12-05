@@ -459,7 +459,6 @@ export async function launchWithKind(
 
   const plugin = nativePlugin();
   if (!plugin?.openExternalPlayer) {
-    if (false) return { started: false, message: 'Выбор стороннего плеера доступен в приложении на Android' };
     return launchExternalDesktop(params, opts);
   }
   const stream = await resolveEpisodeStream(params.releaseId, params.sourceId, params.ep, {

@@ -297,15 +297,6 @@
   });
   const peekTabs = $derived(tabNeighbors(COMMENT_TABS.map((t) => t.id), activeTab));
 
-  $effect(() => {
-    if (!false || loadState !== 'ready') return;
-    const { prev, next } = peekTabs;
-    untrack(() => {
-      if (prev) tabPrefetch.ensure(prev);
-      if (next) tabPrefetch.ensure(next);
-    });
-  });
-
   /** Ход свайпа содержимого — для планки и подписей вкладок */
   let tabSwipe = $state<TabSwipeState>(null);
 
@@ -322,22 +313,7 @@
     patched = {};
     const scroller = wrapEl?.closest('.page__scroll');
     if (scroller) scroller.scrollTop = 0;
-    const seed = false ? tabPrefetch.get(tabId) : undefined;
     totalCount = 0;
-    if (seed?.length) {
-      // У заранее загруженной вкладки нет общего числа — список показываем сразу, «N всего» догружаем
-      const tab = tabId as CommentTabId;
-      void fetchPage(tab, 0)
-        .then((data) => {
-          if (activeTab === tab) totalCount = Number((data as { total_count?: unknown })?.total_count ?? 0) || 0;
-        })
-        .catch(() => {});
-      items = seed;
-      page = 1;
-      hasMore = seed.length >= 25;
-      loadState = 'ready';
-      return;
-    }
     void load(false);
   }
 

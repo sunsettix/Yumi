@@ -430,10 +430,8 @@
       navigate(isMyProfile ? '/collections/my' : `/profile/${profileId}/collections`);
       return;
     }
-    // Комментарии и видео: на ПК окном поверх профиля, на телефоне — отдельной страницей, как в приложении
-    const tail = id === 3 ? 'comments' : 'videos';
-    if (false) navigate(`/profile/${profileId}/${tail}`);
-    else listModal = tail;
+    // Комментарии и видео: окном поверх профиля
+    listModal = id === 3 ? 'comments' : 'videos';
   }
 
   let listModal = $state<'comments' | 'videos' | null>(null);
@@ -616,7 +614,7 @@
       {/if}
     </div>
 
-    <div class="pp-sections__body" role="tabpanel" use:swipeTabs={{ onSwipe: swipeToSection, enabled: false && !reordering, activeId: String(current), followHeight: true, onSwipeProgress }}>
+    <div class="pp-sections__body" role="tabpanel" use:swipeTabs={{ onSwipe: swipeToSection, enabled: false, activeId: String(current), followHeight: true, onSwipeProgress }}>
       {@render sectionBody(current)}
       {#if peekSections.prev != null && !reordering}<TabPeek dir={-1}>{@render sectionBody(peekSections.prev)}</TabPeek>{/if}
       {#if peekSections.next != null && !reordering}<TabPeek dir={1}>{@render sectionBody(peekSections.next)}</TabPeek>{/if}

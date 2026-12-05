@@ -316,8 +316,6 @@
 
   const horizontalMeta = $derived.by((): string => {
     if (historyMetaParts.length) return historyMetaParts.join(' · ');
-    // Мобильный список: коротко, как в референсе («19 эп • 4.9★»); год/страна/статус — на странице релиза.
-    if (false) return ep || status || '';
     return [
       ep,
       year != null && year !== '' ? String(year) : null,

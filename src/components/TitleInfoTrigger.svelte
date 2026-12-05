@@ -115,10 +115,6 @@
   async function toggle(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (false) {
-      sheetOpen = true;
-      return;
-    }
     open = !open;
     if (!open) return;
     await tick();

@@ -320,15 +320,6 @@
   });
   const peekTabs = $derived(tabNeighbors(homeTabs.map((t) => t.id), activeTab));
 
-  $effect(() => {
-    if (!false || loadState === 'loading') return;
-    const { prev, next } = peekTabs;
-    untrack(() => {
-      if (prev) tabPrefetch.ensure(prev);
-      if (next) tabPrefetch.ensure(next);
-    });
-  });
-
   /** Ход свайпа содержимого — для планки и подписей вкладок */
   let tabSwipe = $state<TabSwipeState>(null);
 
@@ -348,17 +339,6 @@
     activeTab = tabId;
     // Другая вкладка всегда открывается с начала страницы
     resetScrollTop();
-
-    const prefetched = false ? tabPrefetch.get(tabId) : undefined;
-    if (prefetched?.length) {
-      isLoading = false;
-      items = prefetched;
-      page = 1;
-      hasMore = true;
-      loadState = 'ready';
-      requestAnimationFrame(checkIfNeedsMore);
-      return;
-    }
 
     const cached = getViewState<HomeViewState>(HOME_VIEW_KEY(tabId));
     if (cached?.data && cached.data.items.length > 0) {

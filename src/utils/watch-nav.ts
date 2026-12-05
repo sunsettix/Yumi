@@ -91,7 +91,7 @@ export function openInAppPlayer(params: WatchLaunchParams): Promise<void> {
  * в Electron, но плеер у неё внутри приложения, как на Android.
  */
 export function playerWindowOpener() {
-  return false ? undefined : window.electron?.openPlayerWindow;
+  return window.electron?.openPlayerWindow;
 }
 
 /**
@@ -99,7 +99,7 @@ export function playerWindowOpener() {
  * TV / телефон / планшет / web без openPlayerWindow → встроенный /watch.
  */
 export async function launchPlayer(params: WatchLaunchParams): Promise<void> {
-  const openWindow = false ? undefined : playerWindowOpener();
+  const openWindow = playerWindowOpener();
   if (openWindow) {
     await openWindow(toPlayerPayload(params));
     isPlayerWindowOpen.set(true);

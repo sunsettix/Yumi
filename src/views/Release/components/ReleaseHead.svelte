@@ -85,7 +85,7 @@ import { requestOpenExternal } from '../../../utils/external-link';
   const displayPosterUrl = $derived(toPosterDisplayUrl(posterUrl, 'releaseHero'));
 
   /** Постер слева и описание справа: на планшете с той же ширины, что и его левая панель. */
-  const WIDE_QUERY = false ? '(min-width: 600px)' : '(min-width: 961px)';
+  const WIDE_QUERY = '(min-width: 961px)';
 
   let mqWide = $state(
     typeof window !== 'undefined' ? window.matchMedia(WIDE_QUERY).matches : true,
@@ -167,8 +167,7 @@ import { requestOpenExternal } from '../../../utils/external-link';
   /** На телефоне и планшете от обложки можно листать дальше, по кадрам из фона. */
   function openPoster(origin: HTMLElement) {
     const poster = displayPosterUrl || posterUrl;
-    if (false && backdropImages.length) openImageLightboxGallery([poster, ...backdropImages], 0, origin);
-    else openImageLightbox(poster, origin);
+    openImageLightbox(poster, origin);
   }
 
   function scrollToComments() {
