@@ -20,6 +20,8 @@
   --kz-blur: 20px;
 
   --kz-topbar-h: 76px;
+  /** Боковой отступ контента и рядов (в макете 56px на 1280px) */
+  --kz-gutter: clamp(24px, 4.4vw, 56px);
   --kz-font: 'Inter Tight Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --kz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
