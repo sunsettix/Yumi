@@ -1,0 +1,1527 @@
+@use 'variables' as *;
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 3.25rem;
+  flex: 1;
+  min-height: 0;
+  flex-shrink: 0;
+  background: $color-surface;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0;
+  align-items: center;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: center;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* ——— UiV2 sidenav: Discord-папки, стабильный hitbox (без hover-loop) ——— */
+.uiv2-sidenav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 0.05rem 0;
+}
+
+.uiv2-sidenav__tip.uiv2-tooltip__trigger {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.uiv2-sidenav__tip--face.uiv2-tooltip__trigger {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.uiv2-sidenav__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: $color-text-muted;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color $transition, background $transition, transform 0.18s ease, border-radius 0.2s ease;
+
+  svg {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  &:hover {
+    color: $color-text;
+    background: $color-surface-hover;
+    border-radius: 0.7rem;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, $color-accent 45%, transparent);
+    outline-offset: 2px;
+  }
+
+  &--active {
+    color: $color-text;
+    background: $color-surface-hover;
+    border-radius: 0.7rem;
+  }
+
+  &--child {
+    width: 2rem;
+    height: 2rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    &.uiv2-sidenav__tab--active {
+      color: #ffffff;
+      background: #2f2f2f;
+    }
+  }
+
+  &--guest {
+    opacity: 0.5;
+  }
+
+  &--downloads {
+    overflow: visible;
+  }
+}
+
+.uiv2-sidenav__beta,
+.uiv2-sidenav__note {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  padding: 0 0.18rem;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, $color-bg 85%, transparent);
+}
+
+.uiv2-sidenav__note {
+  min-width: 1.05rem;
+  font-size: 0.62rem;
+}
+
+.uiv2-sidenav__folder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.uiv2-sidenav__shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 2.35rem;
+  padding: 0.1rem 0.05rem 0.12rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, $color-surface-hover 88%, $color-bg);
+  box-shadow: inset 0 0 0 1px transparent;
+  overflow: hidden;
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.22s ease,
+    box-shadow 0.22s ease;
+
+  .uiv2-sidenav__folder--open & {
+    width: 2.55rem;
+    padding: 0.22rem 0.15rem 0.28rem;
+    border-radius: 0.8rem;
+    background: color-mix(in srgb, $color-surface-hover 92%, $color-bg);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, $color-border 35%, transparent);
+  }
+}
+
+/* Слот фиксированной высоты — курсор не теряет папку при морфе */
+.uiv2-sidenav__face {
+  position: relative;
+  flex: 0 0 2.15rem;
+  width: 2.15rem;
+  height: 2.15rem;
+}
+
+.uiv2-sidenav__pack,
+.uiv2-sidenav__bundle-head {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.2rem;
+  border: 0;
+  cursor: pointer;
+  transition:
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color $transition,
+    background $transition,
+    border-radius 0.22s ease;
+}
+
+.uiv2-sidenav__pack {
+  z-index: 2;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: $color-text-muted;
+  opacity: 1;
+  transform: none;
+
+  .uiv2-sidenav__folder--open & {
+    opacity: 0;
+    transform: scale(0.88);
+    /* hitbox остаётся — иначе mouseleave → цикл */
+    pointer-events: none;
+  }
+
+  &:hover {
+    color: $color-text;
+  }
+
+  &--current {
+    color: #ffffff;
+    background: #2f2f2f;
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, $color-accent 45%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+.uiv2-sidenav__bundle-head {
+  z-index: 1;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: color-mix(in srgb, $color-accent 75%, $color-text);
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+
+  .uiv2-sidenav__folder--open & {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  svg {
+    display: block;
+  }
+
+  &:hover {
+    color: $color-accent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, $color-accent 45%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+.uiv2-sidenav__pack-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.12rem;
+  width: 100%;
+  height: 100%;
+}
+
+.uiv2-sidenav__pack-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0.22rem;
+  background: color-mix(in srgb, $color-bg 55%, transparent);
+  color: $color-text-muted;
+  overflow: hidden;
+
+  svg {
+    display: block;
+    width: 0.55rem;
+    height: 0.55rem;
+  }
+
+  &--empty {
+    background: color-mix(in srgb, $color-bg 28%, transparent);
+  }
+}
+
+.uiv2-sidenav__pack-solo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  svg {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.uiv2-sidenav__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 0.7rem;
+  margin: 0.04rem 0;
+  color: color-mix(in srgb, $color-text-muted 70%, transparent);
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease;
+
+  svg {
+    display: block;
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+
+  &--open {
+    transform: rotate(180deg);
+    color: color-mix(in srgb, $color-text-muted 55%, transparent);
+  }
+}
+
+.uiv2-sidenav__folder:hover .uiv2-sidenav__arrow:not(.uiv2-sidenav__arrow--open) {
+  color: $color-text-muted;
+}
+
+.uiv2-sidenav__list-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+  .uiv2-sidenav__folder--open & {
+    grid-template-rows: 1fr;
+  }
+}
+
+.uiv2-sidenav__list-inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  width: 100%;
+  min-height: 0;
+}
+
+.uiv2-sidenav__child-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(-0.2rem) scale(0.94);
+  transition:
+    opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+
+  .uiv2-sidenav__folder--open & {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+.uiv2-sidenav__folder-empty {
+  display: block;
+  width: 0.28rem;
+  height: 0.28rem;
+  margin: 0.2rem 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, $color-text-muted 35%, transparent);
+}
+
+.uiv2-sidenav--reduced,
+.uiv2-sidenav--reduced * {
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uiv2-sidenav__shell,
+  .uiv2-sidenav__pack,
+  .uiv2-sidenav__bundle-head,
+  .uiv2-sidenav__arrow,
+  .uiv2-sidenav__list-body,
+  .uiv2-sidenav__child-wrap,
+  .uiv2-sidenav__tab {
+    transition: none !important;
+  }
+
+  .uiv2-sidenav__folder--open .uiv2-sidenav__child-wrap {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sidebar__tooltip.uiv2-tooltip__trigger {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.sidebar__bottom .sidebar__tooltip.uiv2-tooltip__trigger {
+  width: auto;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  font-size: 0;
+  color: $color-text-muted;
+  text-decoration: none;
+  border-radius: $radius-sm;
+  transition: color $transition, background $transition;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  .icon {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: $color-text;
+    background: $color-surface-hover;
+  }
+
+  &--active {
+    color: $color-text;
+    background: $color-surface-hover;
+  }
+}
+
+.sidebar__bottom {
+  margin-top: auto;
+  padding: 0.35rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: center;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+// ——— Закреплённое избранное (пины, как в Spotify) ———
+.sidebar-pins {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0.2rem 0;
+  border-top: 1px solid color-mix(in srgb, $color-border 42%, transparent);
+}
+
+.sidebar-pins__scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.2rem 0;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.sidebar-pins__fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.45rem;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+
+  &--top {
+    top: 0;
+    background: linear-gradient(
+      to bottom,
+      $color-surface 0%,
+      color-mix(in srgb, $color-surface 88%, transparent) 38%,
+      color-mix(in srgb, $color-surface 35%, transparent) 72%,
+      transparent 100%
+    );
+  }
+
+  &--bottom {
+    bottom: 0;
+    background: linear-gradient(
+      to top,
+      $color-surface 0%,
+      color-mix(in srgb, $color-surface 88%, transparent) 38%,
+      color-mix(in srgb, $color-surface 35%, transparent) 72%,
+      transparent 100%
+    );
+  }
+}
+
+.sidebar-pins__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: $color-surface-hover;
+  cursor: pointer;
+  overflow: hidden;
+  flex-shrink: 0;
+  will-change: transform, opacity;
+  transition: box-shadow 0.22s ease, opacity 0.22s ease;
+
+  &:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  }
+
+  &--active {
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, $color-text 70%, transparent);
+  }
+}
+
+.sidebar-pins__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 4px;
+  image-rendering: auto;
+}
+
+.sidebar-pins__item .poster-image__fallback {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: $color-surface-hover;
+}
+
+.sidebar-pins__fallback {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: $color-text-muted;
+}
+
+.sidebar-pins__skel {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 10px;
+  background: $color-surface-hover;
+  flex-shrink: 0;
+  animation: sidebar-pins-pulse 1.2s ease-in-out infinite;
+}
+
+.sidebar-pins__preview {
+  position: fixed;
+  left: calc(3.25rem + 0.55rem);
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) translateX(-8px) scale(0.97);
+  transition:
+    opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.26s;
+
+  &--visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0) scale(1);
+    pointer-events: auto;
+  }
+
+  &--right {
+    left: auto;
+    right: calc(3.25rem + 0.55rem);
+    transform: translateY(-50%) translateX(8px) scale(0.97);
+
+    &.sidebar-pins__preview--visible {
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+  }
+}
+
+.sidebar-pins__preview-card {
+  display: flex;
+  gap: 0.75rem;
+  width: 17.5rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, $color-surface 94%, $color-bg);
+  border: 1px solid color-mix(in srgb, $color-border 75%, transparent);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.sidebar-pins__preview-poster {
+  flex-shrink: 0;
+  width: 4.6rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: $color-surface-hover;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.sidebar-pins__preview-poster-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: $color-text-muted;
+}
+
+.sidebar-pins__preview-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding-top: 0.1rem;
+}
+
+.sidebar-pins__preview-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: $color-text;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sidebar-pins__preview-sub {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: $color-text-muted;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sidebar-pins__preview-meta {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: color-mix(in srgb, $color-text-muted 92%, $color-text);
+}
+
+.sidebar-pins__preview-status {
+  align-self: flex-start;
+  margin-top: 0.1rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  text-transform: lowercase;
+  color: $color-text;
+  background: color-mix(in srgb, $color-accent 22%, $color-surface-hover);
+}
+
+.sidebar-pins__preview-hint {
+  margin-top: auto;
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, $color-text-muted 80%, transparent);
+}
+
+@keyframes sidebar-pins-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-pins__item {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+
+  }
+
+  .sidebar-pins__skel {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.sidebar__link--logout:hover {
+  color: $color-error;
+}
+
+.sidebar__link--social {
+  color: $color-text-muted;
+  opacity: 0.6;
+  transition: color $transition, background $transition, opacity $transition;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.sidebar__link--discord:hover {
+  color: #5865f2; // Discord blue
+}
+
+.sidebar__link--admin:hover {
+  color: $color-accent;
+  opacity: 1;
+}
+
+.sidebar__link--telegram:hover {
+  color: #2aabee; // Telegram blue
+}
+
+.sidebar__link--support {
+  position: relative;
+  color: #6fd6ff;
+}
+
+.sidebar__link--support:hover {
+  color: #9fe6ff;
+}
+
+// Пока модалку Anix+ ни разу не открывали — мягкая пульсирующая точка
+.sidebar__link--support-new::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6fd6ff;
+  box-shadow: 0 0 0 0 rgb(111 214 255 / 0.6);
+  animation: sidebar-support-pulse 2s ease-out infinite;
+}
+
+@keyframes sidebar-support-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(111 214 255 / 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgb(111 214 255 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar__link--support-new::after {
+    animation: none;
+  }
+}
+
+.sidebar-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-self: stretch;
+  min-height: 0;
+  z-index: 40;
+
+  &--right {
+    z-index: 35;
+  }
+}
+
+.sidebar__spacer {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.layout__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+$schedule-panel-width: 22rem;
+$profile-panel-width: 26rem;
+$schedule-panel-gap: 0.75rem;
+$schedule-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$schedule-duration: 0.34s;
+$titlebar-h: 40px;
+
+.schedule-panel-backdrop {
+  position: fixed;
+  top: $titlebar-h;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 70;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  cursor: default;
+  transition: opacity $schedule-duration $schedule-ease;
+
+  &--open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &--locked {
+    pointer-events: none;
+    cursor: default;
+  }
+}
+
+.schedule-panel-wrap {
+  position: fixed;
+  top: $titlebar-h;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  // padding: 0 $schedule-panel-gap $schedule-panel-gap 0; отключено
+  box-sizing: border-box;
+  overflow: visible;
+  pointer-events: none;
+
+  &--open {
+    pointer-events: none;
+  }
+
+  &--open .schedule-panel-shell {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+}
+
+.schedule-panel-shell {
+  --schedule-panel-edge: color-mix(in srgb, #{$color-text} 22%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: $schedule-panel-width;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+  background: $color-bg;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(calc(100% + #{$schedule-panel-gap}));
+  transition: transform $schedule-duration $schedule-ease;
+  will-change: transform;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    width: 1px;
+    background: var(--schedule-panel-edge);
+    pointer-events: none;
+  }
+
+  &--profile {
+    width: $profile-panel-width;
+  }
+}
+
+.schedule-panel-shell__body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.schedule-panel-resize {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 3.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, calc(-50% + var(--resize-y, 0px)));
+  transition: none;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-app-region: no-drag;
+  will-change: transform;
+
+  &--bounce {
+    transition: transform 0.62s cubic-bezier(0.22, 1.7, 0.36, 1);
+  }
+
+  &--dragging {
+    transition: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, $color-accent 70%, white);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+
+  &--dragging .schedule-panel-resize__pill,
+  &:hover .schedule-panel-resize__pill {
+    border-color: color-mix(in srgb, $color-text 42%, transparent);
+    background: color-mix(in srgb, $color-surface 92%, $color-bg);
+  }
+
+  &--dragging .schedule-panel-resize__bar,
+  &:hover .schedule-panel-resize__bar {
+    background: color-mix(in srgb, $color-text 72%, transparent);
+  }
+}
+
+.schedule-panel-resize__pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 0.85rem;
+  height: 2.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--schedule-panel-edge, color-mix(in srgb, #{$color-text} 22%, transparent));
+  background: $color-bg;
+  pointer-events: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.schedule-panel-resize__bar {
+  display: block;
+  width: 2px;
+  height: 0.85rem;
+  border-radius: 1px;
+  background: color-mix(in srgb, $color-text 48%, transparent);
+  transition: background 0.15s ease;
+}
+
+:global(body.is-sidebar-panel-resizing) {
+  cursor: col-resize !important;
+  user-select: none !important;
+
+  * {
+    cursor: col-resize !important;
+    user-select: none !important;
+  }
+}
+
+.schedule-panel-backdrop--flush-top,
+.schedule-panel-wrap--flush-top {
+  top: 0;
+}
+
+.settings-panel__page {
+  padding: 0.15rem 1.1rem 1.75rem;
+}
+
+.settings-panel__page--fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  padding-bottom: 0.65rem;
+  overflow: hidden;
+}
+
+.settings-panel__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem 1.1rem 0.4rem;
+  color: $color-text-muted;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.settings-panel__meta-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $color-text-muted;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  &:hover {
+    color: $color-text;
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, #{$color-accent} 50%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+.settings-panel__meta-components {
+  margin: 0.15rem 0 0;
+  opacity: 0.8;
+}
+
+.profile-panel .settings-modal-content {
+  padding: 0;
+}
+
+.profile-panel .settings-card-layout-toggle {
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-panel-backdrop,
+  .schedule-panel-shell {
+    transition: none;
+  }
+
+  .schedule-panel-resize--bounce {
+    transition: none;
+  }
+}
+
+.sidebar-schedule {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: $color-bg;
+
+  .page.sidebar-schedule__page {
+    flex: 1;
+    min-height: 0;
+    --page-scrollbar-offset: 10px;
+    --page-scroll-padding: 0.85rem 0.85rem 1.25rem 1rem;
+    z-index: 1;
+  }
+
+  .page.sidebar-schedule__page > .uiv2-scroll-area__v-track,
+  .page.sidebar-schedule__page > .uiv2-scroll-area__h-track {
+    z-index: 2;
+  }
+}
+
+.sidebar-schedule__head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem 0.65rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid color-mix(in srgb, $color-border 55%, transparent);
+}
+
+.sidebar-schedule__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.sidebar-schedule__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: $color-text-muted;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-text;
+    background: $color-surface-hover;
+  }
+}
+
+.sidebar-schedule__info {
+  position: relative;
+  margin-bottom: 0.85rem;
+  padding: 0.65rem 2rem 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, $color-surface-hover 80%, $color-bg);
+  color: $color-text-muted;
+  font-size: 0.78rem;
+  line-height: 1.45;
+
+  p {
+    margin: 0;
+  }
+}
+
+.sidebar-schedule__info-dismiss {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 3;
+  display: inline-flex;
+  padding: 0.2rem;
+  border: none;
+  background: none;
+  color: $color-text-muted;
+  cursor: pointer;
+  border-radius: 4px;
+
+  &:hover {
+    color: $color-text;
+    background: $color-surface-hover;
+  }
+}
+
+.sidebar-schedule__status {
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+  color: $color-text-muted;
+  font-size: 0.9rem;
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+}
+
+.sidebar-schedule__retry {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: $color-surface;
+  color: $color-text;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sidebar-schedule__day + .sidebar-schedule__day {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid color-mix(in srgb, $color-border 50%, transparent);
+}
+
+.sidebar-schedule__day-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.sidebar-schedule__today-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.sidebar-schedule__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem 0.45rem;
+}
+
+.sidebar-schedule__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+
+  &:hover .sidebar-schedule__poster {
+    opacity: 0.88;
+  }
+}
+
+.sidebar-schedule__poster {
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: $color-surface-hover;
+  transition: opacity $transition;
+
+  img,
+  .poster-image__fallback {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.sidebar-schedule__card-title {
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sidebar-schedule__card-ep {
+  font-size: 0.68rem;
+  color: $color-text-muted;
+}
+
+// ——— Закруглённое окно контента (стиль JB) ———
+.content-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 0.75rem 0.75rem 0;
+  background: $color-bg;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0px 0px 0px 1px rgba(0, 0, 0, 0.25);
+
+  &--with-right {
+    margin-right: 0;
+  }
+
+  &--without-left {
+    margin-left: 0.75rem;
+  }
+}
+
+.content-panel__body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-panel__body .page {
+  border-radius: 0;
+}
+
+.layout__main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Меню настроек ПК: строки с иконками, группы — как экран настроек Android ── */
+.settings-menu__group {
+  margin: 0.6rem 0 0.1rem;
+  padding: 0.45rem 1.1rem 0.3rem;
+  color: $color-text-muted;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.settings-menu__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.35rem;
+  padding: 0.55rem 0.9rem 0.55rem 1.1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: color-mix(in srgb, $color-text 6%, transparent);
+
+    .settings-menu__chevron {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, $color-accent 50%, transparent);
+    outline-offset: -2px;
+  }
+}
+
+.settings-menu__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, $color-text 7%, transparent);
+  color: color-mix(in srgb, $color-text 86%, transparent);
+}
+
+.settings-menu__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.settings-menu__title {
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: $color-text;
+}
+
+.settings-menu__sub {
+  overflow: hidden;
+  font-size: 0.78rem;
+  color: $color-text-muted;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-menu__chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: $color-text-muted;
+  opacity: 0.55;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.sidebar__nav-grip {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: grab;
+
+  &:hover, &:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  svg {
+    transform: rotate(90deg);
+    pointer-events: none;
+  }
+}
+
+.sidebar--nav-dragging {
+  outline: 1px dashed color-mix(in srgb, var(--uikit-v2-accent, #e53935) 42%, transparent);
+  outline-offset: -2px;
+}
+
+.sidebar [data-nav-drop] {
+  position: relative;
+}
+
+.sidebar [data-nav-drop="inside"] {
+  outline: 2px solid var(--uikit-v2-accent, #e53935);
+  outline-offset: -2px;
+  border-radius: 0.6rem;
+}
+
+.sidebar [data-nav-drop="before"]::after,
+.sidebar [data-nav-drop="after"]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.15rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--uikit-v2-accent, #e53935);
+  pointer-events: none;
+}
+
+.sidebar [data-nav-drop="before"]::after { top: 0; }
+.sidebar [data-nav-drop="after"]::after { bottom: 0; }
+
+.sidebar--editable {
+  position: relative;
+}
+
+.sidebar--nav-drop-side,
+.sidebar--rail-target {
+  background: color-mix(in srgb, var(--uikit-v2-accent, #e53935) 13%, #181818);
+}
+
+.sidebar--nav-drop-side {
+  outline: 2px solid var(--uikit-v2-accent, #e53935);
+}
+
+.sidebar [data-nav-drag-source] {
+  opacity: 0.4;
+}
+
+.sidebar [data-nav-drop="inside"] {
+  background: color-mix(in srgb, var(--uikit-v2-accent, #e53935) 20%, transparent);
+}
+
+.sidebar [data-nav-item],
+.sidebar [data-nav-folder-handle] {
+  -webkit-user-drag: element;
+}
+
+.sidebar--nav-dragging .sidebar__nav-grip,
+.sidebar--nav-dragging [data-nav-item],
+.sidebar--nav-dragging [data-nav-folder-handle] {
+  cursor: grabbing;
+}
+
+.sidebar__drop-hint {
+  position: absolute;
+  left: calc(100% + 0.4rem);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--uikit-v2-accent, #e53935) 48%, transparent);
+  border-radius: 0.55rem;
+  background: var(--uiv2-surface, #181818);
+  color: var(--uiv2-text, #eee);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sidebar__drop-hint--right {
+  right: calc(100% + 0.4rem);
+  left: auto;
+}

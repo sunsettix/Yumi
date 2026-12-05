@@ -1,0 +1,369 @@
+@use 'variables' as *;
+
+// Страница коллекции. Хром тихий (токены uikit-v2), цвет живёт в обложке
+// и в полосе статусов — это те же цвета списков, что и во всём приложении.
+
+.view-collection {
+  --collection-st-watching: #6fa873;
+  --collection-st-planned: #a76fac;
+  --collection-st-completed: #6974ac;
+  --collection-st-on_hold: #d29742;
+  --collection-st-dropped: #c24e4d;
+  --collection-st-none: color-mix(in srgb, var(--uiv2-fg-muted) 45%, transparent);
+
+  max-width: 56rem;
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.collection-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+// ── Обложка ──────────────────────────────────────────────────────────────────
+
+.collection-cover {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--uiv2-surface-subtle);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.collection-cover__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--uiv2-fg-muted);
+  font-size: 13px;
+}
+
+// ── Шапка ────────────────────────────────────────────────────────────────────
+
+.collection-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin-top: -4px;
+}
+
+.collection-head__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.collection-head__title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--uiv2-fg-strong);
+  overflow-wrap: anywhere;
+}
+
+.collection-head__lock {
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-right: 8px;
+  color: var(--uiv2-fg-muted);
+}
+
+.collection-head__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+
+  .uiv2-btn__label {
+    min-width: 1ch;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.collection-head__bookmark-icon {
+  display: inline-flex;
+
+  &--on svg {
+    fill: currentColor;
+  }
+}
+
+.collection-head__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--uiv2-fg-muted);
+}
+
+.collection-head__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--uiv2-fg);
+  cursor: pointer;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--uiv2-fg-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--uiv2-border-strong);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+}
+
+.collection-head__author .collection-head__avatar {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.collection-head__author-name {
+  font-weight: 500;
+}
+
+.collection-head__sep {
+  color: var(--uiv2-fg-muted);
+}
+
+.collection-head__date {
+  font-variant-numeric: tabular-nums;
+}
+
+.collection-head__desc {
+  margin: 0;
+  max-width: 44rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--uiv2-fg-soft);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.collection-head__private {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--uiv2-fg-muted);
+}
+
+// ── Статистика по спискам ────────────────────────────────────────────────────
+
+.collection-stats.uiv2-card {
+  padding: 16px 20px;
+}
+
+.collection-stats__bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: 4px 0 16px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.collection-stats__seg {
+  flex-basis: 0;
+  min-width: 4px;
+
+  @each $key in watching, planned, completed, on_hold, dropped, none {
+    &--#{$key} { background: var(--collection-st-#{$key}); }
+  }
+}
+
+.collection-stats__legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collection-stats__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--uiv2-fg-soft);
+}
+
+.collection-stats__item--zero {
+  color: var(--uiv2-fg-muted);
+
+  .collection-stats__dot {
+    opacity: 0.4;
+  }
+}
+
+.collection-stats__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+
+  @each $key in watching, planned, completed, on_hold, dropped, none {
+    &--#{$key} { background: var(--collection-st-#{$key}); }
+  }
+}
+
+.collection-stats__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-stats__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--uiv2-fg-strong);
+}
+
+.collection-stats__item--zero .collection-stats__count {
+  color: var(--uiv2-fg-muted);
+}
+
+.collection-stats__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--uiv2-border-subtle);
+}
+
+.collection-stats__share {
+  font-size: 0.8125rem;
+  color: var(--uiv2-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Релизы ───────────────────────────────────────────────────────────────────
+
+.collection-releases {
+  min-width: 0;
+}
+
+.collection-releases__empty {
+  margin: 0;
+  padding: 32px 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--uiv2-fg-muted);
+}
+
+.collection-releases__grid {
+  width: 100%;
+  min-width: 0;
+}
+
+.collection-releases__grid.release-cards-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 16px 12px;
+}
+
+.collection-releases__grid.release-cards-grid-root--wide {
+  gap: 16px;
+}
+
+.view-collection .uiv2-anime-card {
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.view-collection .uiv2-anime-card__title {
+  overflow-wrap: anywhere;
+}
+
+// ── Комментарии ──────────────────────────────────────────────────────────────
+
+.collection-comments {
+  min-width: 0;
+  padding-bottom: 32px;
+
+  .anix-comments {
+    margin-top: 0;
+  }
+}
+
+// ── Скелетоны ────────────────────────────────────────────────────────────────
+
+.collection-cover--skeleton {
+  border-radius: 20px;
+}
+
+.collection-skel {
+  display: block;
+}
+
+.collection-skel--title {
+  width: 45%;
+  height: 28px;
+}
+
+.collection-skel--meta {
+  width: 30%;
+  height: 16px;
+}
+
+.collection-skel-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .collection-cover {
+    height: 180px;
+    border-radius: 16px;
+  }
+
+  .collection-head__title {
+    font-size: 1.375rem;
+  }
+
+  .collection-stats__legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+  }
+
+  .collection-stats__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -1,0 +1,1611 @@
+<script lang="ts">
+  import { fetchThemePatch } from '../utils/profile-showcase-theme';
+  import { onMount } from 'svelte';
+  import {
+    iconPencil,
+    iconShare,
+    iconAtSign,
+    iconAward,
+    iconBan,
+    iconChevronRight,
+    iconCircleUser,
+    iconEyeOff,
+    iconImage,
+    iconKeyRound,
+    iconLayoutGrid,
+    iconLink,
+    iconLock,
+    iconLogOut,
+    iconMail,
+    iconShieldCheck,
+    iconSmile,
+    iconUserX,
+    iconUsers,
+  } from './icons';
+  import OAuthBrandIcon from './OAuthBrandIcon.svelte';
+  import { showToast } from '../stores/toast';
+  import { banActionAlert, handleBanAction, handleBanActionError, handleBanCode, showBanAlertText } from '../stores/ban-alert';
+  import { refreshAccountBan } from '../stores/account-ban';
+  import { askConfirm } from '../stores/confirm-dialog';
+  import { formatHistoryViewTime } from '../utils/historyFormat';
+  import UiV2BackBar from './uikit-v2/UiV2BackBar.svelte';
+  import UiV2ChoiceSheet, { type UiV2ChoiceOption } from './uikit-v2/UiV2ChoiceSheet.svelte';
+  import UiV2OutlinedField from './uikit-v2/UiV2OutlinedField.svelte';
+  import UserBadge from './UserBadge.svelte';
+  import ProfilePanelHealthView from './ProfilePanelHealthView.svelte';
+  import ProfilePanelHiddenChannelsView from './ProfilePanelHiddenChannelsView.svelte';
+  import ProfilePanelBlocklistView from './ProfilePanelBlocklistView.svelte';
+  import ProfilePanelChangeEmailView from './ProfilePanelChangeEmailView.svelte';
+  import ProfilePanelChangePasswordView from './ProfilePanelChangePasswordView.svelte';
+  import ProfileBadgesView from './profile-badges/ProfileBadgesView.svelte';
+  import { badgeImage } from '../utils/badge-collection';
+  import type { ApiBadge } from '../types/api';
+  import ProfileMediaEditSheet, { type ProfileMediaPreviewInfo } from './profile-media/ProfileMediaEditSheet.svelte';
+  import BlogCreateModal from './feed/BlogCreateModal.svelte';
+
+  type EditScreen = 'menu' | 'status' | 'nickname' | 'social' | 'badge' | 'health' | 'hiddenChannels' | 'blocklist' | 'email' | 'password';
+  type MediaPickerKind = 'avatar' | 'cover';
+
+  interface LoginHistoryItem {
+    id: number;
+    login: string;
+    timestamp: number;
+  }
+
+  interface ThemeOption {
+    id: number;
+    name: string;
+  }
+
+  interface Props {
+    profileId: number;
+    login: string;
+    status?: string;
+    badgeName?: string | null;
+    badgeUrl?: string | null;
+    avatarUrl?: string;
+    coverUrl?: string | null;
+    /** Данные шапки профиля для предпросмотра фото/обложки */
+    profilePreview?: ProfileMediaPreviewInfo;
+    startScreen?: EditScreen;
+    onBack: () => void;
+    onProfilePatched?: (patch: Record<string, unknown>) => void;
+  }
+
+  let {
+    profileId,
+    login,
+    status = '',
+    badgeName = null,
+    badgeUrl = null,
+    avatarUrl = '',
+    coverUrl = null,
+    profilePreview = {},
+    startScreen = 'menu',
+    onBack,
+    onProfilePatched,
+  }: Props = $props();
+
+  type PrivacyVal = 0 | 1 | 2;
+  type PrivacyKind = 'stats' | 'counts' | 'social' | 'friends';
+
+  const PRIVACY_LABELS: Record<number, string> = {
+    0: 'Все пользователи',
+    1: 'Только друзья',
+    2: 'Только я',
+  };
+  const PRIVACY_FR_LABELS: Record<number, string> = {
+    0: 'Все пользователи',
+    1: 'Только я',
+  };
+
+  const PRIVACY_ROWS: { kind: PrivacyKind; title: string }[] = [
+    {
+      kind: 'stats',
+      title: 'Кто видит мою статистику, оценки и историю просмотра',
+    },
+    {
+      kind: 'counts',
+      title: 'Кто видит в профиле мои комментарии, коллекции, видео и друзей',
+    },
+    {
+      kind: 'social',
+      title: 'Кто видит мои социальные сети',
+    },
+    {
+      kind: 'friends',
+      title: 'Кто может отправлять мне заявки в друзья',
+    },
+  ];
+
+  let screen = $state<EditScreen>('menu');
+  $effect(() => {
+    screen = startScreen;
+  });
+  let loadState = $state<'loading' | 'ready' | 'error'>('loading');
+
+  let statusValue = $state('');
+  let statusSaving = $state(false);
+
+  /** Как в Anixart: dialog_change_login maxLength=20, сервер code=2 при коротком/невалидном. */
+  const LOGIN_MIN = 3;
+  const LOGIN_MAX = 20;
+  const LOGIN_RE = /^[A-Za-z0-9_]+$/;
+
+  type LoginCheckStatus = 'idle' | 'same' | 'short' | 'invalid' | 'checking' | 'available' | 'taken';
+
+  let loginValue = $state('');
+  let loginSaving = $state(false);
+  let canChangeLogin = $state(true);
+  let nextChangeAt = $state<number | null>(null);
+  let loginHistory = $state<LoginHistoryItem[]>([]);
+  let loginHistoryState = $state<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  let loginCheckStatus = $state<LoginCheckStatus>('idle');
+  let loginCheckMsg = $state('');
+  let loginCheckSeq = 0;
+
+  let socialValues = $state({
+    vk_page: '',
+    tg_page: '',
+    inst_page: '',
+    tt_page: '',
+    discord_page: '',
+  });
+  let socialSaving = $state(false);
+
+
+  let privacyStats = $state<PrivacyVal>(0);
+  let privacyCounts = $state<PrivacyVal>(0);
+  let privacySocial = $state<PrivacyVal>(0);
+  let privacyFriendRequests = $state<0 | 1>(0);
+  let privacySaving = $state(false);
+  let privacyPicker = $state<{ kind: PrivacyKind; title: string } | null>(null);
+  let showcasePickerOpen = $state(false);
+  let mediaPicker = $state<MediaPickerKind | null>(null);
+  let blogCreateOpen = $state(false);
+  let blogCreateForCover = $state(false);
+
+  let channelId = $state<number | null>(null);
+  let hasCover = $state(false);
+  let emailHint = $state('');
+  let avatarBanned = $state(false);
+  let mediaBusy = $state(false);
+
+  let logoutBusy = $state(false);
+  let accountsPickerOpen = $state(false);
+  let accountsBusy = $state(false);
+  let savedAccounts = $state<{ id: number; login: string; active: boolean }[]>([]);
+
+  let currentBadgeName = $state<string | null>(null);
+  let currentBadgeUrl = $state<string | null>(null);
+  let currentBadgeId = $state<number | null>(null);
+  let themes = $state<ThemeOption[]>([]);
+  let selectedThemeId = $state<number>(1);
+  let themeBusy = $state(false);
+
+  type OAuthService = 'vk' | 'google' | 'telegram' | 'yandex';
+  const OAUTH_SERVICES: {
+    id: OAuthService;
+    title: string;
+    unlinkConfirm: string;
+    linkedMsg: string;
+    unlinkedMsg: string;
+  }[] = [
+    {
+      id: 'vk',
+      title: 'ВКонтакте',
+      unlinkConfirm:
+        'Учётная запись ВКонтакте будет отвязана от этого аккаунта. Вход будет возможен только по логину и паролю, если больше нет привязки к другим сервисам. Вы действительно хотите продолжить?',
+      linkedMsg: 'Учётная запись ВКонтакте была успешно привязана к Вашему аккаунту.',
+      unlinkedMsg: 'Учётная запись ВКонтакте была успешно отвязана от Вашего аккаунта.',
+    },
+    {
+      id: 'google',
+      title: 'Google',
+      unlinkConfirm:
+        'Учётная запись Google будет отвязана от этого аккаунта. Вход будет возможен только по логину и паролю, если больше нет привязки к другим сервисам. Вы действительно хотите продолжить?',
+      linkedMsg: 'Учётная запись Google была успешно привязана к Вашему аккаунту.',
+      unlinkedMsg: 'Учётная запись Google была успешно отвязана от Вашего аккаунта.',
+    },
+    {
+      id: 'telegram',
+      title: 'Telegram',
+      unlinkConfirm:
+        'Учётная запись Telegram будет отвязана от этого аккаунта. Вход будет возможен только по логину и паролю, если больше нет привязки к другим сервисам. Вы действительно хотите продолжить?',
+      linkedMsg: 'Учётная запись Telegram была успешно привязана к Вашему аккаунту.',
+      unlinkedMsg: 'Учётная запись Telegram была успешно отвязана от Вашего аккаунта.',
+    },
+    {
+      id: 'yandex',
+      title: 'Яндекс',
+      unlinkConfirm:
+        'Учётная запись Яндекс будет отвязана от этого аккаунта. Вход будет возможен только по логину и паролю, если больше нет привязки к другим сервисам. Вы действительно хотите продолжить?',
+      linkedMsg: 'Учётная запись Яндекс была успешно привязана к Вашему аккаунту.',
+      unlinkedMsg: 'Учётная запись Яндекс была успешно отвязана от Вашего аккаунта.',
+    },
+  ];
+
+  let boundVk = $state(false);
+  let boundGoogle = $state(false);
+  let boundTelegram = $state(false);
+  let boundYandex = $state(false);
+  let oauthBusy = $state<OAuthService | null>(null);
+
+  function isServiceBound(id: OAuthService): boolean {
+    if (id === 'vk') return boundVk;
+    if (id === 'google') return boundGoogle;
+    if (id === 'telegram') return boundTelegram;
+    return boundYandex;
+  }
+
+  function setServiceBound(id: OAuthService, value: boolean) {
+    if (id === 'vk') boundVk = value;
+    else if (id === 'google') boundGoogle = value;
+    else if (id === 'telegram') boundTelegram = value;
+    else boundYandex = value;
+  }
+
+  function applyBoundFlags(settings: Record<string, unknown>) {
+    boundVk = !!(settings.is_vk_bound ?? settings.isVkBound);
+    boundGoogle = !!(
+      settings.is_google_bound
+      ?? settings.is_goolge_bound
+      ?? settings.isGoogleBound
+    );
+    boundTelegram = !!(settings.is_telegram_bound ?? settings.isTelegramBound);
+    boundYandex = !!(settings.is_yandex_bound ?? settings.isYandexBound);
+  }
+
+  function bindErrorMessage(service: (typeof OAUTH_SERVICES)[number], code?: number, error?: string): string {
+    if (error === 'cancelled') return '';
+    if (error === 'oauth_electron_only') return 'Привязка доступна только в приложении (Electron).';
+    if (error === 'timeout') return 'Время ожидания авторизации истекло.';
+    if (error) return `Ошибка: ${error}`;
+    if (code === 2) return 'Не удалось привязать аккаунт. Попробуйте ещё раз.';
+    if (code === 3) return `Этот аккаунт ${service.title} уже привязан к другой учётной записи`;
+    return `Не удалось привязать ${service.title}`;
+  }
+
+  function unbindErrorMessage(service: (typeof OAUTH_SERVICES)[number], code?: number, error?: string): string {
+    if (error) return `Ошибка: ${error}`;
+    if (code === 2) return `К этой учётной записи не привязан аккаунт ${service.title}`;
+    return `Не удалось отвязать ${service.title}`;
+  }
+
+  async function toggleOAuthService(id: OAuthService) {
+    const service = OAUTH_SERVICES.find((s) => s.id === id);
+    const api = window.anixApi?.auth;
+    if (!service || !api || oauthBusy) return;
+
+    if (isServiceBound(id)) {
+      if (!api.unbindOAuthService) return;
+      const unlinkOk = await askConfirm({
+        title: 'Отвязка сервиса',
+        message: service.unlinkConfirm,
+        confirmLabel: 'Отвязать',
+        cancelLabel: 'Отмена',
+        danger: true,
+      });
+      if (!unlinkOk) return;
+      oauthBusy = id;
+      try {
+        const res = await api.unbindOAuthService(id);
+        if (res?.success) {
+          setServiceBound(id, false);
+          showToast(service.unlinkedMsg);
+        } else if (!res?.cancelled) {
+          showToast(unbindErrorMessage(service, res?.code, res?.error), 'err');
+        }
+      } catch {
+        showToast(`Не удалось отвязать ${service.title}`, 'err');
+      } finally {
+        oauthBusy = null;
+      }
+      return;
+    }
+
+    if (!api.bindOAuthService) return;
+    oauthBusy = id;
+    try {
+      const res = await api.bindOAuthService(id);
+      if (res?.success) {
+        setServiceBound(id, true);
+        showToast(service.linkedMsg);
+      } else if (!res?.cancelled) {
+        const msg = bindErrorMessage(service, res?.code, res?.error);
+        if (msg) showToast(msg, 'err');
+      }
+    } catch {
+      showToast(`Не удалось привязать ${service.title}`, 'err');
+    } finally {
+      oauthBusy = null;
+    }
+  }
+
+  const headTitle = $derived.by(() => {
+    switch (screen) {
+      case 'status': return 'Изменить статус';
+      case 'nickname': return 'Изменить никнейм';
+      case 'social': return 'Социальные сети';
+      case 'badge': return 'Установка значка';
+      case 'health': return 'Здоровье аккаунта';
+      case 'hiddenChannels': return 'Скрытые каналы';
+      case 'blocklist': return 'Блоклист';
+      case 'email': return 'Изменить Email';
+      case 'password': return 'Изменить пароль';
+      default: return 'Редактирование';
+    }
+  });
+
+  const backSegments = $derived(
+    screen === 'menu'
+      ? [
+          { label: headTitle, active: true },
+          { label: login },
+        ]
+      : [{ label: headTitle, active: true }],
+  );
+
+  const statusPreview = $derived(statusValue.trim() || status.trim() || 'Не установлен');
+  const badgePreview = $derived(currentBadgeName?.trim() || 'Не установлен');
+  const showcasePreview = $derived(
+    themes.find((t) => t.id === selectedThemeId)?.name
+      || (selectedThemeId === 2 ? 'Без темы' : selectedThemeId === 1 ? 'Автоматически' : 'Не выбрана'),
+  );
+
+  function goMenu() {
+    screen = 'menu';
+  }
+
+  function onHeadBack() {
+    if (screen === 'menu') onBack();
+    else goMenu();
+  }
+
+  function soon() {
+    showToast('Скоро', 'err');
+  }
+
+  function openBadgeScreen() {
+    screen = 'badge';
+  }
+
+  function openShowcasePicker() {
+    if (themeBusy) return;
+    if (themes.length === 0) {
+      showToast('Список тем витрины недоступен', 'err');
+      return;
+    }
+    showcasePickerOpen = true;
+  }
+
+  function closeShowcasePicker() {
+    showcasePickerOpen = false;
+  }
+
+  const themeOptions = $derived(
+    themes.map((theme) => ({ value: theme.id, label: theme.name })),
+  );
+
+  async function resolveBlogChannelId(): Promise<number | null> {
+    if (channelId && channelId > 0) return channelId;
+    const api = window.anixApi?.channel;
+    if (!api) return null;
+    try {
+      const blog = api.getBlog ? await api.getBlog(profileId) : await api.info(profileId);
+      const fromBlog = Number(
+        (blog as { channel?: { id?: number } })?.channel?.id
+        ?? (blog as { blogInfo?: { channel?: { id?: number } } })?.blogInfo?.channel?.id
+        ?? 0,
+      );
+      if (fromBlog > 0) {
+        channelId = fromBlog;
+        return fromBlog;
+      }
+    } catch {
+      /* no blog yet */
+    }
+    return null;
+  }
+
+  async function openCoverPicker() {
+    if (mediaBusy) return;
+    const id = await resolveBlogChannelId();
+    if (!id) {
+      blogCreateForCover = true;
+      blogCreateOpen = true;
+      return;
+    }
+    mediaPicker = 'cover';
+  }
+
+  function openAvatarPicker() {
+    if (mediaBusy) return;
+    if (avatarBanned) {
+      showToast('Смена фото профиля временно недоступна', 'err');
+      return;
+    }
+    mediaPicker = 'avatar';
+  }
+
+  async function onBlogCreatedFromSettings(newId: number) {
+    if (newId > 0) channelId = newId;
+    blogCreateOpen = false;
+    if (blogCreateForCover) {
+      blogCreateForCover = false;
+      mediaPicker = 'cover';
+    }
+  }
+
+  function closeMediaPicker() {
+    mediaPicker = null;
+  }
+
+  async function saveAvatar(dataUrl: string, name: string) {
+    if (mediaBusy) return;
+    if (!window.anixApi?.settings?.setAvatar) {
+      showToast('Загрузка фото недоступна', 'err');
+      return;
+    }
+    mediaBusy = true;
+    try {
+      const res = await window.anixApi.settings.setAvatar(dataUrl, name);
+      if (res?.code != null && res.code !== 0) {
+        if (handleBanAction(Number(res.code), 'Смена фото профиля')) return;
+        showToast('Не удалось обновить фото профиля', 'err');
+        return;
+      }
+      const nextAvatar = String(res?.avatar ?? '');
+      if (nextAvatar) onProfilePatched?.({ avatar: nextAvatar });
+      closeMediaPicker();
+      showToast('Фото профиля обновлено');
+    } catch (err) {
+      if (handleBanActionError(err, 'Смена фото профиля')) return;
+      showToast('Не удалось обновить фото профиля', 'err');
+    } finally {
+      mediaBusy = false;
+    }
+  }
+
+  async function resetAvatar() {
+    if (mediaBusy || !window.anixApi?.settings?.deleteAvatar) return;
+    mediaBusy = true;
+    try {
+      const res = await window.anixApi.settings.deleteAvatar();
+      if (res?.code != null && res.code !== 0) {
+        if (handleBanAction(Number(res.code), 'Сброс фото профиля')) return;
+        showToast('Не удалось сбросить фото', 'err');
+        return;
+      }
+      onProfilePatched?.({ avatar: String(res?.avatar ?? '') });
+      closeMediaPicker();
+      showToast('Фото профиля сброшено');
+    } catch {
+      showToast('Не удалось сбросить фото', 'err');
+    } finally {
+      mediaBusy = false;
+    }
+  }
+
+  async function ensureBlogChannelId(): Promise<number | null> {
+    const existing = await resolveBlogChannelId();
+    if (existing) return existing;
+    blogCreateForCover = true;
+    blogCreateOpen = true;
+    return null;
+  }
+
+  async function refreshCoverFlag() {
+    try {
+      const blog = window.anixApi?.channel?.getBlog
+        ? await window.anixApi.channel.getBlog(profileId)
+        : null;
+      const cover =
+        (blog as { channel?: { cover?: string } } | null)?.channel?.cover
+        || (blog as { blogInfo?: { channel?: { cover?: string } } } | null)?.blogInfo?.channel?.cover
+        || '';
+      hasCover = !!String(cover).trim();
+      const id = Number((blog as { channel?: { id?: number } } | null)?.channel?.id ?? 0);
+      if (id > 0) channelId = id;
+    } catch {
+      hasCover = false;
+    }
+  }
+
+  async function saveCover(dataUrl: string, name: string) {
+    if (mediaBusy) return;
+    if (!window.anixApi?.channel?.uploadCover) {
+      showToast('Загрузка обложки недоступна', 'err');
+      return;
+    }
+    mediaBusy = true;
+    try {
+      const id = await ensureBlogChannelId();
+      if (!id) {
+        /* диалог улучшения профиля уже открыт, либо API недоступен */
+        return;
+      }
+      const res = await window.anixApi.channel.uploadCover(id, dataUrl, name);
+      if (res?.code != null && res.code !== 0) {
+        if (handleBanAction(Number(res.code), 'Смена обложки')) return;
+        showToast('Не удалось обновить обложку', 'err');
+        return;
+      }
+      const next = String(res?.url ?? '');
+      hasCover = !!next;
+      onProfilePatched?.({ cover: next || null });
+      closeMediaPicker();
+      showToast('Обложка обновлена');
+    } catch (err) {
+      if (handleBanActionError(err, 'Смена обложки')) return;
+      showToast('Не удалось обновить обложку', 'err');
+    } finally {
+      mediaBusy = false;
+    }
+  }
+
+  async function resetCover() {
+    if (mediaBusy || !window.anixApi?.channel?.deleteCover) return;
+    mediaBusy = true;
+    try {
+      const id = channelId || await ensureBlogChannelId();
+      if (!id) {
+        showToast('Канал обложки не найден', 'err');
+        return;
+      }
+      const res = await window.anixApi.channel.deleteCover(id);
+      if (res?.code != null && res.code !== 0) {
+        showToast('Не удалось сбросить обложку', 'err');
+        return;
+      }
+      hasCover = false;
+      onProfilePatched?.({ cover: null });
+      closeMediaPicker();
+      showToast('Обложка сброшена');
+    } catch {
+      showToast('Не удалось сбросить обложку', 'err');
+    } finally {
+      mediaBusy = false;
+    }
+  }
+
+  async function loadSettings() {
+    const api = window.anixApi?.settings;
+    if (!api?.getProfileSettings) {
+      loadState = 'error';
+      return;
+    }
+    loadState = 'loading';
+    try {
+      const [settings, social, loginInfo] = await Promise.all([
+        api.getProfileSettings(),
+        api.getSocial(),
+        api.getLoginInfo(),
+      ]);
+      statusValue = String(settings.status ?? status ?? '');
+      const s = social as Record<string, unknown>;
+      socialValues = {
+        vk_page: String(s.vk_page ?? s.vkPage ?? ''),
+        tg_page: String(s.tg_page ?? s.tgPage ?? ''),
+        inst_page: String(s.inst_page ?? s.instPage ?? ''),
+        tt_page: String(s.tt_page ?? s.ttPage ?? ''),
+        discord_page: String(s.discord_page ?? s.discordPage ?? ''),
+      };
+      loginValue = String(loginInfo.login ?? login);
+      const info = loginInfo as {
+        is_change_avaliable?: boolean;
+        is_change_available?: boolean;
+        next_change_avaliable_at?: number;
+        next_change_available_at?: number;
+      };
+      canChangeLogin = info.is_change_avaliable ?? info.is_change_available ?? true;
+      nextChangeAt = info.next_change_avaliable_at ?? info.next_change_available_at ?? null;
+      privacyStats = Number(settings.privacy_stats ?? 0) as PrivacyVal;
+      privacyCounts = Number(settings.privacy_counts ?? 0) as PrivacyVal;
+      privacySocial = Number(settings.privacy_social ?? 0) as PrivacyVal;
+      privacyFriendRequests = Number(settings.privacy_friend_requests ?? 0) as 0 | 1;
+      applyBoundFlags(settings as Record<string, unknown>);
+
+      const rawThemes = Array.isArray(settings.available_themes) ? settings.available_themes : [];
+      themes = rawThemes.map((t) => {
+        const row = t as { id?: number; name?: string };
+        return { id: Number(row.id ?? 0), name: String(row.name ?? `Тема ${row.id ?? ''}`) };
+      }).filter((t) => t.id > 0);
+      selectedThemeId = Number(settings.selected_theme_id ?? 1) || 1;
+
+      channelId = Number(settings.channel_id ?? 0) || null;
+      emailHint = String(
+        (settings as { email_hint?: string; emailHint?: string }).email_hint
+          ?? (settings as { emailHint?: string }).emailHint
+          ?? '',
+      ).trim();
+      avatarBanned = !!(settings.is_change_avatar_banned);
+
+      const badge = settings.badge as ApiBadge | null | undefined;
+      if (badge && typeof badge === 'object') {
+        currentBadgeId = Number(badge.id) || null;
+        currentBadgeName = String(badge.name ?? currentBadgeName ?? '') || null;
+        currentBadgeUrl = String(badge.image_url ?? currentBadgeUrl ?? '') || null;
+      } else if (!badgeName && !badgeUrl) {
+        currentBadgeId = null;
+        currentBadgeName = null;
+        currentBadgeUrl = null;
+      }
+
+      loadState = 'ready';
+      void refreshCoverFlag();
+    } catch {
+      loadState = 'error';
+    }
+  }
+
+  /** Значок установлен / снят на экране значков (Anixart 10.5) */
+  function handleBadgeChanged(badge: ApiBadge | null) {
+    if (!badge) {
+      currentBadgeId = null;
+      currentBadgeName = null;
+      currentBadgeUrl = null;
+      onProfilePatched?.({ badge: null });
+      return;
+    }
+    const imageUrl = badgeImage(badge, 'anim') ?? badge.image_url ?? '';
+    currentBadgeId = badge.id;
+    currentBadgeName = badge.name ?? null;
+    currentBadgeUrl = imageUrl || null;
+    onProfilePatched?.({
+      badge: { id: badge.id, name: badge.name ?? '', type: badge.type ?? 0, image_url: imageUrl },
+    });
+  }
+
+  async function applyTheme(id: number) {
+    if (themeBusy || !window.anixApi?.settings?.selectTheme) return;
+    if (selectedThemeId === id) {
+      closeShowcasePicker();
+      return;
+    }
+    themeBusy = true;
+    try {
+      const res = await window.anixApi.settings.selectTheme(id);
+      const code = res?.code;
+      if (code === 2) {
+        showToast('Тема не найдена', 'err');
+        return;
+      }
+      if (code === 3) {
+        showToast('Тема недоступна', 'err');
+        return;
+      }
+      if (code != null && code !== 0) {
+        showToast('Не удалось сменить витрину', 'err');
+        return;
+      }
+      selectedThemeId = id;
+      onProfilePatched?.(await fetchThemePatch(profileId, res?.theme as Record<string, unknown> | null | undefined));
+      showToast('Витрина обновлена');
+      closeShowcasePicker();
+    } catch {
+      showToast('Не удалось сменить витрину', 'err');
+    } finally {
+      themeBusy = false;
+    }
+  }
+
+  /** Код ответа из разных форм: { code }, { result }, число. */
+  function responseCode(res: unknown): number {
+    if (res == null) return 0;
+    if (typeof res === 'number') return Number.isFinite(res) ? res : 0;
+    const rec = res as Record<string, unknown>;
+    const n = Number(rec.code ?? rec.status ?? rec.result);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  /** Проверяем, что сервер реально применил изменение: бан или «не сохранилось». */
+  async function statusApplied(next: string): Promise<'ok' | 'banned' | 'not-saved'> {
+    try {
+      const self = (await window.anixApi?.profile?.self?.()) as Record<string, unknown> | undefined;
+      const profile = (self?.profile ?? self ?? {}) as Record<string, unknown>;
+      if (!profile || typeof profile !== 'object' || !('id' in profile)) return 'ok';
+      const now = Math.floor(Date.now() / 1000);
+      const expires = Number(profile.ban_expires ?? 0);
+      const banned = !!profile.is_banned || !!profile.is_perm_banned || expires > now;
+      if (banned) {
+        await refreshAccountBan(true);
+        return 'banned';
+      }
+      if ('status' in profile && String(profile.status ?? '') !== next) return 'not-saved';
+      return 'ok';
+    } catch {
+      return 'ok';
+    }
+  }
+
+  async function saveStatus() {
+    if (statusSaving || !window.anixApi?.settings?.setStatus) return;
+    statusSaving = true;
+    try {
+      const next = statusValue.trim();
+      const res = await window.anixApi.settings.setStatus(next);
+      const code = responseCode(res);
+      if (code !== 0) {
+        if (handleBanAction(code, 'Смена статуса')) return;
+        showToast('Не удалось сохранить статус', 'err');
+        return;
+      }
+      // Ответ «успешный», но при бане сервер статус не применяет — сверяемся с профилем.
+      const check = await statusApplied(next);
+      if (check === 'banned') {
+        showBanAlertText(banActionAlert('Смена статуса'));
+        return;
+      }
+      if (check === 'not-saved') {
+        showToast('Статус не сохранился — сервер отклонил изменение', 'err');
+        return;
+      }
+      showToast('Статус обновлён');
+      onProfilePatched?.({ status: next });
+      goMenu();
+    } catch (err) {
+      if (handleBanActionError(err, 'Смена статуса')) return;
+      showToast('Ошибка при сохранении', 'err');
+    } finally {
+      statusSaving = false;
+    }
+  }
+
+  async function loadLoginHistory() {
+    if (!profileId || !window.anixApi?.profile?.getLoginHistory) {
+      loginHistory = [];
+      loginHistoryState = 'error';
+      return;
+    }
+    loginHistoryState = 'loading';
+    try {
+      const res = await window.anixApi.profile.getLoginHistory(profileId, 0);
+      const rows = Array.isArray(res?.content) ? res.content : [];
+      loginHistory = rows.map((row, i) => {
+        const r = row as Record<string, unknown>;
+        return {
+          id: Number(r.id ?? i),
+          login: String(r.newLogin ?? r.new_login ?? ''),
+          timestamp: Number(r.timestamp ?? 0),
+        };
+      }).filter((row) => row.login);
+      loginHistoryState = 'ready';
+    } catch {
+      loginHistory = [];
+      loginHistoryState = 'error';
+    }
+  }
+
+  let loginHistoryClearArmed = $state(false);
+  let loginHistoryClearBusy = $state(false);
+
+  /** POST profile/preference/login/history/delete (Anixart 10.5); первое нажатие — подтверждение */
+  async function clearLoginHistory() {
+    if (loginHistoryClearBusy || !window.anixApi?.profile?.deleteLoginHistory) return;
+    if (!loginHistoryClearArmed) {
+      loginHistoryClearArmed = true;
+      setTimeout(() => (loginHistoryClearArmed = false), 4000);
+      return;
+    }
+    loginHistoryClearBusy = true;
+    try {
+      const res = await window.anixApi.profile.deleteLoginHistory();
+      if (res?.code != null && res.code !== 0) {
+        if (handleBanCode(Number(res.code), 'loginHistory')) return;
+        throw new Error();
+      }
+      loginHistory = [];
+      showToast('История изменений очищена');
+    } catch {
+      showToast('Не удалось очистить историю', 'err');
+    } finally {
+      loginHistoryClearBusy = false;
+      loginHistoryClearArmed = false;
+    }
+  }
+
+  function fmtHistoryTime(ts: number): string {
+    if (!ts) return 'при регистрации';
+    return formatHistoryViewTime(ts);
+  }
+
+  async function shareProfileLink() {
+    const link = `https://anixart-app.com/profile/${profileId}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast('Ссылка скопирована');
+    } catch {
+      showToast('Не удалось скопировать ссылку', 'err');
+    }
+  }
+
+  function sanitizeLoginInput(raw: string): string {
+    return raw.replace(/[^A-Za-z0-9_]/g, '').slice(0, LOGIN_MAX);
+  }
+
+  function onLoginInput(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    const next = sanitizeLoginInput(el.value);
+    if (el.value !== next) el.value = next;
+    loginValue = next;
+  }
+
+  const canSubmitLogin = $derived(
+    canChangeLogin
+    && !loginSaving
+    && loginCheckStatus === 'available'
+    && loginValue.trim().length >= LOGIN_MIN
+    && loginValue.trim() !== login,
+  );
+
+  async function saveNickname() {
+    if (loginSaving || !window.anixApi?.settings?.changeLogin) return;
+    const val = loginValue.trim();
+    if (!canChangeLogin) {
+      showToast('Смена никнейма пока недоступна', 'err');
+      return;
+    }
+    if (val.length < LOGIN_MIN) {
+      loginCheckStatus = 'short';
+      loginCheckMsg = 'Никнейм слишком короткий';
+      showToast('Никнейм слишком короткий', 'err');
+      return;
+    }
+    if (!LOGIN_RE.test(val)) {
+      loginCheckStatus = 'invalid';
+      loginCheckMsg = 'Никнейм содержит недопустимые символы';
+      showToast('Никнейм слишком короткий или содержит недопустимые символы', 'err');
+      return;
+    }
+    if (val === login || loginCheckStatus === 'taken') {
+      if (loginCheckStatus === 'taken') showToast('Никнейм уже занят', 'err');
+      return;
+    }
+    const nicknameOk = await askConfirm({
+      title: 'Смена никнейма',
+      message: 'Никнейм можно менять раз в 30 дней. Продолжить?',
+      confirmLabel: 'Продолжить',
+      cancelLabel: 'Отмена',
+    });
+    if (!nicknameOk) return;
+    loginSaving = true;
+    try {
+      const res = await window.anixApi.settings.changeLogin(val);
+      if (res.code === 0) {
+        showToast('Никнейм изменён');
+        canChangeLogin = false;
+        loginCheckStatus = 'same';
+        loginCheckMsg = '';
+        onProfilePatched?.({ login: val });
+        void loadLoginHistory();
+      } else {
+        const m: Record<number, string> = {
+          2: 'Никнейм слишком короткий или содержит недопустимые символы',
+          3: 'Никнейм уже занят',
+          4: 'Смена ещё недоступна',
+        };
+        if (res.code === 3) {
+          loginCheckStatus = 'taken';
+          loginCheckMsg = 'Никнейм уже занят';
+        } else if (res.code === 2) {
+          loginCheckStatus = 'invalid';
+          loginCheckMsg = 'Никнейм слишком короткий или содержит недопустимые символы';
+        }
+        if (handleBanAction(Number(res.code ?? 0), 'Смена никнейма')) return;
+        showToast(m[res.code ?? -1] ?? 'Ошибка', 'err');
+      }
+    } catch (err) {
+      if (handleBanActionError(err, 'Смена никнейма')) return;
+      showToast('Ошибка при сохранении', 'err');
+    } finally {
+      loginSaving = false;
+    }
+  }
+
+  function cleanSocialHandle(raw: string, kind: 'vk' | 'tg' | 'inst' | 'tt' | 'discord'): string {
+    let v = raw.trim();
+    if (!v) return '';
+    v = v.replace(/^https?:\/\/(www\.)?/i, '');
+    if (kind === 'vk') v = v.replace(/^vk\.com\//i, '');
+    if (kind === 'tg') v = v.replace(/^(t\.me\/|telegram\.me\/)/i, '');
+    if (kind === 'inst') v = v.replace(/^(instagram\.com\/|instagr\.am\/)/i, '');
+    if (kind === 'tt') v = v.replace(/^tiktok\.com\/@?/i, '');
+    if (kind === 'discord') {
+      v = v.replace(/^(discord\.com\/users\/|discordapp\.com\/users\/)/i, '');
+    } else {
+      v = v.replace(/^@/, '');
+    }
+    return v.split(/[/?#]/)[0]?.trim() ?? '';
+  }
+
+  async function saveSocial() {
+    if (socialSaving || !window.anixApi?.settings?.setSocial) return;
+    socialSaving = true;
+    try {
+      const payload = {
+        vk_page: cleanSocialHandle(socialValues.vk_page, 'vk'),
+        tg_page: cleanSocialHandle(socialValues.tg_page, 'tg'),
+        inst_page: cleanSocialHandle(socialValues.inst_page, 'inst'),
+        tt_page: cleanSocialHandle(socialValues.tt_page, 'tt'),
+        discord_page: cleanSocialHandle(socialValues.discord_page, 'discord'),
+      };
+      socialValues = { ...payload };
+      const res = await window.anixApi.settings.setSocial(payload);
+      if (!res || res.code === 0 || res.code === undefined) {
+        showToast('Социальные сети сохранены');
+        onProfilePatched?.(payload);
+        goMenu();
+      } else {
+        const m: Record<number, string> = {
+          2: 'Некорректный VK',
+          3: 'Некорректный Telegram',
+          4: 'Некорректный Instagram',
+          5: 'Некорректный TikTok',
+          6: 'Некорректный Discord',
+        };
+        showToast(m[res.code] ?? `Ошибка (${res.code})`, 'err');
+      }
+    } catch (err) {
+      showToast(String(err || 'Ошибка при сохранении'), 'err');
+    } finally {
+      socialSaving = false;
+    }
+  }
+
+  function privacyValue(kind: PrivacyKind): number {
+    if (kind === 'stats') return privacyStats;
+    if (kind === 'counts') return privacyCounts;
+    if (kind === 'social') return privacySocial;
+    return privacyFriendRequests;
+  }
+
+  function privacyValueLabel(kind: PrivacyKind): string {
+    const v = privacyValue(kind);
+    if (kind === 'friends') return PRIVACY_FR_LABELS[v] ?? '—';
+    return PRIVACY_LABELS[v] ?? '—';
+  }
+
+  function privacyOptions(kind: PrivacyKind): { value: number; label: string }[] {
+    if (kind === 'friends') {
+      return [0, 1].map((value) => ({ value, label: PRIVACY_FR_LABELS[value] }));
+    }
+    return [0, 1, 2].map((value) => ({ value, label: PRIVACY_LABELS[value] }));
+  }
+
+  function openPrivacyPicker(kind: PrivacyKind, title: string) {
+    if (privacySaving) return;
+    privacyPicker = { kind, title };
+  }
+
+  function closePrivacyPicker() {
+    privacyPicker = null;
+  }
+
+  async function setPrivacy(kind: PrivacyKind, value: number) {
+    const api = window.anixApi?.settings;
+    if (!api || privacySaving) return;
+    if (privacyValue(kind) === value) {
+      closePrivacyPicker();
+      return;
+    }
+    privacySaving = true;
+    try {
+      if (kind === 'stats') {
+        await api.setPrivacyStats(value);
+        privacyStats = value as PrivacyVal;
+      } else if (kind === 'counts') {
+        await api.setPrivacyCounts(value);
+        privacyCounts = value as PrivacyVal;
+      } else if (kind === 'social') {
+        await api.setPrivacySocial(value);
+        privacySocial = value as PrivacyVal;
+      } else {
+        await api.setPrivacyFriendRequests(value);
+        privacyFriendRequests = value as 0 | 1;
+      }
+      showToast('Сохранено');
+      closePrivacyPicker();
+    } catch {
+      showToast('Ошибка', 'err');
+    } finally {
+      privacySaving = false;
+    }
+  }
+
+  async function logout() {
+    if (logoutBusy) return;
+    const who = login?.trim();
+    const ok = await askConfirm({
+      title: who ? `Выход из аккаунта ${who}` : 'Выход из аккаунта',
+      message: `${who ? `Выйти из аккаунта «${who}»` : 'Выйти из текущего аккаунта'} и убрать его из списка быстрой смены? Вернуться в него можно будет только с повторным вводом данных.`,
+      confirmLabel: 'Выйти',
+      cancelLabel: 'Отмена',
+      danger: true,
+    });
+    if (!ok) return;
+    logoutBusy = true;
+    try {
+      await window.anixApi?.auth?.logout?.();
+      // Убираем аккаунт из списка быстрой смены (основная логика — в main-процессе).
+      savedAccounts = [];
+      accountsPickerOpen = false;
+      const { applyAccountSessionChange } = await import('../stores/auth');
+      await applyAccountSessionChange();
+    } catch {
+      showToast('Не удалось выйти', 'err');
+    } finally {
+      logoutBusy = false;
+    }
+  }
+
+  const ADD_ACCOUNT = 'add';
+
+  const otherAccountsCount = $derived(savedAccounts.filter((a) => !a.active).length);
+
+  const accountOptions = $derived<UiV2ChoiceOption[]>([
+    ...savedAccounts.map((a) => ({
+      value: a.id,
+      label: a.login || `ID ${a.id}`,
+      description: a.active ? 'Текущий аккаунт' : undefined,
+    })),
+    { value: ADD_ACCOUNT, label: 'Добавить аккаунт', description: 'Войти в ещё одну учётную запись' },
+  ]);
+
+  async function refreshSavedAccounts() {
+    try {
+      const res = await window.anixApi?.auth?.listAccounts?.();
+      savedAccounts = Array.isArray(res?.accounts) ? res.accounts : [];
+    } catch {
+      savedAccounts = [];
+    }
+  }
+
+  async function openAccountsPicker() {
+    await refreshSavedAccounts();
+    accountsPickerOpen = true;
+  }
+
+  async function onAccountPicked(value: string | number) {
+    if (value === ADD_ACCOUNT) {
+      accountsPickerOpen = false;
+      const { openLoginPrompt } = await import('../stores/auth');
+      openLoginPrompt();
+      return;
+    }
+    const id = Number(value);
+    if (accountsBusy || savedAccounts.find((a) => a.id === id)?.active) {
+      accountsPickerOpen = false;
+      return;
+    }
+    accountsBusy = true;
+    try {
+      const res = await window.anixApi?.auth?.switchAccount?.(id);
+      if (!res?.success) throw new Error('switch failed');
+      if (!res.alreadyActive) {
+        const { applyAccountSessionChange } = await import('../stores/auth');
+        await applyAccountSessionChange();
+        return;
+      }
+      accountsPickerOpen = false;
+    } catch {
+      showToast('Не удалось переключить аккаунт', 'err');
+    } finally {
+      accountsBusy = false;
+    }
+  }
+
+  function fmtNextChange(ts: number | null): string {
+    if (!ts) return '';
+    try {
+      return new Date(ts).toLocaleString('ru-RU', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return '';
+    }
+  }
+
+  $effect(() => {
+    currentBadgeName = badgeName;
+    currentBadgeUrl = badgeUrl;
+  });
+
+  $effect(() => {
+    if (screen === 'nickname') void loadLoginHistory();
+  });
+
+  $effect(() => {
+    if (screen !== 'nickname') return;
+
+    const val = loginValue.trim();
+    const currentLogin = login;
+    const id = profileId;
+
+    if (!val) {
+      loginCheckStatus = 'idle';
+      loginCheckMsg = '';
+      return;
+    }
+    if (val === currentLogin) {
+      loginCheckStatus = 'same';
+      loginCheckMsg = '';
+      return;
+    }
+    if (val.length < LOGIN_MIN) {
+      loginCheckStatus = 'short';
+      loginCheckMsg = `Минимум ${LOGIN_MIN} символа`;
+      return;
+    }
+    if (!LOGIN_RE.test(val)) {
+      loginCheckStatus = 'invalid';
+      loginCheckMsg = 'Никнейм содержит недопустимые символы';
+      return;
+    }
+
+    loginCheckStatus = 'checking';
+    loginCheckMsg = 'Проверка…';
+    const seq = ++loginCheckSeq;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await window.anixApi?.search?.profiles?.(val, 0);
+          if (seq !== loginCheckSeq) return;
+          const rows = Array.isArray(res?.content) ? res.content : [];
+          const taken = rows.some((row) => {
+            const p = row as { id?: number; login?: string };
+            return String(p.login ?? '').toLowerCase() === val.toLowerCase()
+              && Number(p.id) !== id;
+          });
+          loginCheckStatus = taken ? 'taken' : 'available';
+          loginCheckMsg = taken ? 'Никнейм уже занят' : 'Никнейм свободен';
+        } catch {
+          if (seq !== loginCheckSeq) return;
+          loginCheckStatus = 'idle';
+          loginCheckMsg = '';
+        }
+      })();
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  });
+
+  onMount(() => {
+    void loadSettings();
+    void refreshSavedAccounts();
+  });
+</script>
+
+<div class="profile-panel__edit-view">
+  <header class="profile-panel__friends-head">
+    <UiV2BackBar segments={backSegments} onBack={onHeadBack} />
+  </header>
+
+  {#if loadState === 'loading'}
+    <p class="profile-panel__state">Загрузка…</p>
+  {:else if loadState === 'error'}
+    <div class="profile-panel__state">
+      <p>Не удалось загрузить настройки</p>
+      <button type="button" class="profile-panel__retry" onclick={() => void loadSettings()}>Повторить</button>
+    </div>
+  {:else if screen === 'menu'}
+    <div class="profile-panel__edit-menu">
+      <button type="button" class="profile-panel__edit-row" onclick={() => void logout()} disabled={logoutBusy}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconLogOut(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Выйти из учетной записи</span>
+        {#if otherAccountsCount > 0}
+          <span class="profile-panel__edit-row-sub">
+            {login?.trim() ? `Аккаунт «${login.trim()}» — вы перейдёте на другой сохранённый` : 'Вы перейдёте на другой сохранённый аккаунт'}
+          </span>
+        {:else if login?.trim()}
+          <span class="profile-panel__edit-row-sub">Аккаунт «{login.trim()}»</span>
+        {/if}
+        </span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={() => void openAccountsPicker()} disabled={accountsBusy}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconUsers(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Переключиться на другой аккаунт</span>
+        <span class="profile-panel__edit-row-sub">
+          {#if accountsBusy}
+            Переключение…
+          {:else if otherAccountsCount > 0}
+            Сохранённых аккаунтов: {otherAccountsCount}
+          {:else}
+            Добавить аккаунт для быстрой смены
+          {/if}
+        </span>
+        </span>
+      </button>
+
+      <div class="profile-panel__edit-divider" aria-hidden="true"></div>
+
+      <h3 class="profile-panel__edit-section">Персонализация</h3>
+
+      <button type="button" class="profile-panel__edit-row" onclick={openAvatarPicker} disabled={mediaBusy}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconCircleUser(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить фото профиля</span>
+        <span class="profile-panel__edit-row-sub">
+          {#if mediaBusy}
+            Загрузка…
+          {:else if avatarBanned}
+            Смена временно недоступна
+          {:else}
+            Загрузить и обрезать
+          {/if}
+        </span>
+        </span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={() => void openCoverPicker()} disabled={mediaBusy}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconImage(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить обложку</span>
+        <span class="profile-panel__edit-row-sub">{mediaBusy ? 'Загрузка…' : 'Загрузить и обрезать'}</span>
+        </span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={() => { screen = 'status'; }}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconSmile(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить статус</span>
+        <span class="profile-panel__edit-row-sub">{statusPreview}</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={() => { screen = 'nickname'; }}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconAtSign(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить никнейм</span>
+        <span class="profile-panel__edit-row-sub">{loginValue || login}</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={openBadgeScreen}>
+        <span class="profile-panel__edit-row-icon" class:profile-panel__edit-row-icon--badge={!!currentBadgeUrl} aria-hidden="true">
+          {#if currentBadgeUrl}
+            <UserBadge url={currentBadgeUrl} name={currentBadgeName} size="sm" class="profile-panel__edit-badge" />
+          {:else}
+            {@html iconAward(20)}
+          {/if}
+        </span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить значок</span>
+        <span class="profile-panel__edit-row-sub profile-panel__edit-row-sub--badge">
+          {#if currentBadgeUrl}<span class="profile-panel__edit-badge-inline">
+            <UserBadge url={currentBadgeUrl} name={currentBadgeName} size="sm" class="profile-panel__edit-badge" />
+          </span>{/if}
+          {badgePreview}
+        </span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={openShowcasePicker}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconLayoutGrid(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить витрину</span>
+        <span class="profile-panel__edit-row-sub">{showcasePreview}</span>
+        </span>
+      </button>
+
+      <button type="button" class="profile-panel__edit-row" onclick={() => { screen = 'social'; }}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconLink(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Мои социальные сети</span>
+        <span class="profile-panel__edit-row-sub">Укажите ссылки на свои страницы в соц. сетях</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+
+      <div class="profile-panel__edit-divider" aria-hidden="true"></div>
+
+      <h3 class="profile-panel__edit-section">Лента</h3>
+      <button type="button" class="profile-panel__edit-row" onclick={() => { screen = 'hiddenChannels'; }}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconEyeOff(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Скрытые каналы</span>
+        <span class="profile-panel__edit-row-sub">Каналы и блоги, скрытые из ленты</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+
+      <div class="profile-panel__edit-divider" aria-hidden="true"></div>
+
+      <h3 class="profile-panel__edit-section">Приватность</h3>
+      {#each PRIVACY_ROWS as row (row.kind)}
+        <button
+          type="button"
+          class="profile-panel__edit-row"
+          disabled={privacySaving}
+          onclick={() => openPrivacyPicker(row.kind, row.title)}
+        >
+          <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconLock(20)}</span>
+          <span class="profile-panel__edit-row-text">
+          <span class="profile-panel__edit-row-title">{row.title}</span>
+          <span class="profile-panel__edit-row-sub">{privacyValueLabel(row.kind)}</span>
+          </span>
+        </button>
+      {/each}
+      <button type="button" class="profile-panel__edit-row" onclick={() => { screen = 'blocklist'; }}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconBan(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Блоклист</span>
+        <span class="profile-panel__edit-row-sub">Список пользователей, которым запрещён доступ к Вашей странице</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+
+      <div class="profile-panel__edit-divider" aria-hidden="true"></div>
+
+      <h3 class="profile-panel__edit-section">Безопасность</h3>
+      <button type="button" class="profile-panel__edit-row" onclick={() => (screen = 'health')}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconShieldCheck(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Здоровье аккаунта</span>
+        <span class="profile-panel__edit-row-sub">История нарушений и ограничений</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={() => (screen = 'email')}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconMail(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить Email</span>
+        <span class="profile-panel__edit-row-sub">Изменить Email учетной записи</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+      <button type="button" class="profile-panel__edit-row" onclick={() => (screen = 'password')}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconKeyRound(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Изменить пароль</span>
+        <span class="profile-panel__edit-row-sub">Изменить пароль учетной записи</span>
+        </span>
+        <span class="profile-panel__edit-row-chevron" aria-hidden="true">{@html iconChevronRight(16)}</span>
+      </button>
+
+      <div class="profile-panel__edit-divider" aria-hidden="true"></div>
+
+      <h3 class="profile-panel__edit-section">Привязка к сервисам</h3>
+      {#each OAUTH_SERVICES as service (service.id)}
+        <button
+          type="button"
+          class="profile-panel__edit-row profile-panel__edit-row--oauth profile-panel__edit-row--oauth-{service.id}"
+          disabled={oauthBusy !== null}
+          onclick={() => void toggleOAuthService(service.id)}
+        >
+          <span class="profile-panel__oauth-icon" aria-hidden="true">
+            <OAuthBrandIcon provider={service.id} size={18} />
+          </span>
+          <span class="profile-panel__oauth-text">
+            <span class="profile-panel__edit-row-title">{service.title}</span>
+            <span class="profile-panel__edit-row-sub">
+              {#if oauthBusy === service.id}
+                {isServiceBound(service.id) ? 'Отвязка…' : 'Привязка…'}
+              {:else if isServiceBound(service.id)}
+                Привязано
+              {:else}
+                Не привязано
+              {/if}
+            </span>
+          </span>
+          <span
+            class="profile-panel__oauth-dot"
+            class:profile-panel__oauth-dot--on={isServiceBound(service.id) && oauthBusy !== service.id}
+            class:profile-panel__oauth-dot--busy={oauthBusy === service.id}
+            class:profile-panel__oauth-dot--off={!isServiceBound(service.id) && oauthBusy !== service.id}
+            aria-hidden="true"
+          ></span>
+        </button>
+      {/each}
+
+      <div class="profile-panel__edit-divider" aria-hidden="true"></div>
+
+      <h3 class="profile-panel__edit-section">Аккаунт</h3>
+      <button type="button" class="profile-panel__edit-row" onclick={soon}>
+        <span class="profile-panel__edit-row-icon" aria-hidden="true">{@html iconUserX(20)}</span>
+        <span class="profile-panel__edit-row-text">
+        <span class="profile-panel__edit-row-title">Удаление аккаунта</span>
+        <span class="profile-panel__edit-row-sub">Запросить удаление аккаунта или отменить ранее созданный запрос</span>
+        </span>
+      </button>
+    </div>
+  {:else if screen === 'health'}
+    <ProfilePanelHealthView {avatarUrl} />
+  {:else if screen === 'email'}
+    <ProfilePanelChangeEmailView emailHint={emailHint} onDone={goMenu} />
+  {:else if screen === 'password'}
+    <ProfilePanelChangePasswordView onDone={goMenu} />
+  {:else if screen === 'hiddenChannels'}
+    <ProfilePanelHiddenChannelsView />
+  {:else if screen === 'blocklist'}
+    <ProfilePanelBlocklistView />
+  {:else if screen === 'status'}
+    <div class="profile-panel__edit-form">
+      <UiV2OutlinedField
+        label="Статус"
+        bind:value={statusValue}
+        multiline
+        rows={4}
+        maxlength={150}
+      />
+      <button
+        type="button"
+        class="profile-panel__edit-save"
+        disabled={statusSaving}
+        onclick={() => void saveStatus()}
+      >
+        {statusSaving ? 'Сохранение…' : 'Сохранить'}
+      </button>
+    </div>
+  {:else if screen === 'nickname'}
+    <div class="profile-panel__edit-form">
+      <UiV2OutlinedField
+        label="Новый никнейм"
+        bind:value={loginValue}
+        maxlength={LOGIN_MAX}
+        autocomplete="username"
+        spellcheck={false}
+        disabled={!canChangeLogin || loginSaving}
+        error={loginCheckStatus === 'short' || loginCheckStatus === 'invalid' || loginCheckStatus === 'taken'}
+        hint={loginCheckMsg
+          || (!canChangeLogin && nextChangeAt
+            ? `Следующая смена: ${fmtNextChange(nextChangeAt)}`
+            : `Никнейм можно менять раз в 30 дней · от ${LOGIN_MIN} до ${LOGIN_MAX} символов`)}
+        hintTone={loginCheckStatus === 'short' || loginCheckStatus === 'invalid' || loginCheckStatus === 'taken'
+          ? 'error'
+          : loginCheckStatus === 'available'
+            ? 'ok'
+            : 'default'}
+        oninput={onLoginInput}
+      />
+      <div class="profile-panel__edit-actions">
+        <button
+          type="button"
+          class="profile-panel__edit-action"
+          disabled={!canSubmitLogin}
+          onclick={() => void saveNickname()}
+        >
+          <span class="profile-panel__edit-action-icon" aria-hidden="true">{@html iconPencil(16)}</span>
+          {loginSaving ? 'Сохранение…' : 'Изменить'}
+        </button>
+        <button
+          type="button"
+          class="profile-panel__edit-action"
+          onclick={() => void shareProfileLink()}
+        >
+          <span class="profile-panel__edit-action-icon" aria-hidden="true">{@html iconShare(16)}</span>
+          Поделиться
+        </button>
+      </div>
+      <section class="profile-panel__login-history" aria-labelledby="login-history-title">
+        <div class="profile-panel__login-history-head">
+          <h3 id="login-history-title" class="profile-panel__login-history-title">История изменений</h3>
+          {#if loginHistory.length > 0}
+            <button
+              type="button"
+              class="profile-panel__login-history-clear"
+              class:profile-panel__login-history-clear--armed={loginHistoryClearArmed}
+              disabled={loginHistoryClearBusy}
+              onclick={() => void clearLoginHistory()}
+            >
+              {loginHistoryClearArmed ? 'Точно очистить?' : 'Очистить'}
+            </button>
+          {/if}
+        </div>
+        {#if loginHistoryState === 'loading'}
+          <p class="profile-panel__edit-hint">Загрузка…</p>
+        {:else if loginHistoryState === 'error'}
+          <p class="profile-panel__edit-hint">Не удалось загрузить историю</p>
+        {:else if loginHistory.length === 0}
+          <p class="profile-panel__edit-hint">История изменений отсутствует</p>
+        {:else}
+          <ul class="profile-panel__login-history-list">
+            {#each loginHistory as item (item.id)}
+              <li class="profile-panel__login-history-item">
+                <span class="profile-panel__login-history-name">{item.login}</span>
+                <span class="profile-panel__login-history-date">{fmtHistoryTime(item.timestamp)}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+    </div>
+  {:else if screen === 'social'}
+    <div class="profile-panel__edit-form">
+      <label class="profile-panel__edit-field">
+        <span class="profile-panel__edit-field-label">ВКонтакте</span>
+        <input class="profile-panel__edit-input" bind:value={socialValues.vk_page} placeholder="ВКонтакте" />
+      </label>
+      <label class="profile-panel__edit-field">
+        <span class="profile-panel__edit-field-label">Telegram</span>
+        <input class="profile-panel__edit-input" bind:value={socialValues.tg_page} placeholder="Telegram" />
+      </label>
+      <label class="profile-panel__edit-field">
+        <span class="profile-panel__edit-field-label">Instagram</span>
+        <input class="profile-panel__edit-input" bind:value={socialValues.inst_page} placeholder="Instagram" />
+      </label>
+      <label class="profile-panel__edit-field">
+        <span class="profile-panel__edit-field-label">TikTok</span>
+        <input class="profile-panel__edit-input" bind:value={socialValues.tt_page} placeholder="TikTok" />
+      </label>
+      <label class="profile-panel__edit-field">
+        <span class="profile-panel__edit-field-label">Discord</span>
+        <input class="profile-panel__edit-input" bind:value={socialValues.discord_page} placeholder="Discord" />
+      </label>
+      <button
+        type="button"
+        class="profile-panel__edit-save"
+        disabled={socialSaving}
+        onclick={() => void saveSocial()}
+      >
+        {socialSaving ? 'Сохранение…' : 'Сохранить'}
+      </button>
+    </div>
+  {:else if screen === 'badge'}
+    <ProfileBadgesView {profileId} {login} {avatarUrl} onBadgeChanged={handleBadgeChanged} />
+  {/if}
+
+  {#if privacyPicker}
+    {@const picker = privacyPicker}
+    <UiV2ChoiceSheet
+      title={picker.title}
+      options={privacyOptions(picker.kind)}
+      value={privacyValue(picker.kind)}
+      disabled={privacySaving}
+      onClose={closePrivacyPicker}
+      onSelect={(v) => void setPrivacy(picker.kind, Number(v))}
+    />
+  {/if}
+
+  {#if accountsPickerOpen}
+    <UiV2ChoiceSheet
+      title="Аккаунты"
+      options={accountOptions}
+      value={savedAccounts.find((a) => a.active)?.id ?? profileId}
+      disabled={accountsBusy}
+      onClose={() => { accountsPickerOpen = false; }}
+      onSelect={(v) => void onAccountPicked(v)}
+    />
+  {/if}
+
+  {#if showcasePickerOpen}
+    <UiV2ChoiceSheet
+      title="Изменить витрину"
+      options={themeOptions}
+      value={selectedThemeId}
+      disabled={themeBusy}
+      onClose={closeShowcasePicker}
+      onSelect={(v) => void applyTheme(Number(v))}
+    />
+  {/if}
+
+  {#if mediaPicker}
+    <ProfileMediaEditSheet
+      kind={mediaPicker}
+      {login}
+      {avatarUrl}
+      {coverUrl}
+      preview={profilePreview}
+      canReset={mediaPicker === 'avatar' ? !!avatarUrl : hasCover}
+      busy={mediaBusy}
+      onClose={closeMediaPicker}
+      onSave={(dataUrl, name) => (mediaPicker === 'avatar' ? saveAvatar(dataUrl, name) : saveCover(dataUrl, name))}
+      onReset={() => (mediaPicker === 'avatar' ? resetAvatar() : resetCover())}
+    />
+  {/if}
+
+  <BlogCreateModal
+    open={blogCreateOpen}
+    onClose={() => {
+      blogCreateOpen = false;
+      blogCreateForCover = false;
+    }}
+    onCreated={onBlogCreatedFromSettings}
+  />
+</div>

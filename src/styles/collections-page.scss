@@ -1,0 +1,763 @@
+@use 'variables' as *;
+
+.collections-page,
+.view-collections-list {
+  position: relative;
+  max-width: 56rem;
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-bottom: 2rem;
+}
+
+// ——— Хаб коллекций (как в Anixart 11): подборки недели, «созданные вами», «под ваш вкус» ———
+
+.collections-hub__section {
+  margin: 0 0 1.55rem;
+}
+
+.collections-hub__section .uiv2-section-head,
+.collections-page--mine > .uiv2-section-head {
+  margin-bottom: 0.7rem;
+}
+
+// Стрелки карусели — в цветах темы: стандартная тёмная плашка в светлой теме прячет шеврон
+.collections-hub__section .release-page__carousel-arrow {
+  background: color-mix(in srgb, var(--uikit-v2-bg) 78%, transparent);
+  border: 1px solid var(--uiv2-border-subtle);
+  color: var(--uikit-v2-text);
+  box-shadow: 0 8px 22px color-mix(in srgb, #000 14%, transparent);
+  backdrop-filter: blur(12px);
+
+  &:hover {
+    background: var(--uiv2-surface-raised);
+    color: var(--uikit-v2-text);
+  }
+}
+
+.collections-hub__rail-item {
+  flex: 0 0 auto;
+  min-width: 0;
+  scroll-snap-align: start;
+
+  &--wide {
+    width: 18rem;
+  }
+}
+
+// В карусели подпись всегда занимает две строки — метаданные соседних карточек на одной линии
+.collections-hub__rail-item--wide .uiv2-collection__caption-title {
+  min-height: 2.6em;
+}
+
+.uiv2-collection--poster .collections-hub__create-tile.uiv2-collection__media--poster {
+  width: 100%;
+  color: var(--uikit-v2-text);
+  background: color-mix(in srgb, var(--uikit-v2-text) 6%, var(--uikit-v2-bg));
+  backdrop-filter: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--uikit-v2-text) 9%, var(--uikit-v2-bg));
+    border-color: color-mix(in srgb, var(--uikit-v2-text) 20%, transparent);
+  }
+}
+
+// Строка «N всего» + сортировка
+.collections-hub__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.15rem 0 0.9rem;
+}
+
+.collections-hub__total {
+  color: var(--uiv2-fg-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.collections-hub__sort {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--uiv2-border-subtle);
+  border-radius: 999px;
+  background: var(--uiv2-surface-subtle);
+  color: var(--uiv2-fg-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    background: var(--uiv2-surface-raised);
+    color: var(--uikit-v2-text);
+    border-color: var(--uiv2-border-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--uikit-v2-accent) 55%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+.collections-hub__sort-icon,
+.collections-hub__sort-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 0;
+
+  svg {
+    display: block;
+  }
+}
+
+.collections-hub__sort-chevron {
+  opacity: 0.7;
+}
+
+.collections-hub__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1.5rem 1rem;
+  align-items: start;
+}
+
+.collections-page--mine > .uiv2-section-head + .collections-hub__grid {
+  padding-top: 0.15rem;
+}
+
+.collections-page--mine .collections-hub__grid {
+  column-gap: 0.85rem;
+}
+
+.collections-feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 1.1rem 1rem;
+  align-items: stretch;
+
+  & + & {
+    margin-top: 1.1rem;
+  }
+}
+
+.collections-fab {
+  position: fixed;
+  right: max(1rem, calc((100vw - 56rem) / 2 + 1rem));
+  bottom: 1.25rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  padding: 0 1.1rem 0 0.95rem;
+  border: none;
+  border-radius: 999px;
+  background: $color-accent;
+  color: white;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px color-mix(in srgb, $color-accent 35%, transparent);
+  transition: background $transition, transform $transition, box-shadow $transition;
+
+  &:hover {
+    background: $color-accent-hover;
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px color-mix(in srgb, $color-accent 42%, transparent);
+  }
+}
+
+.collections-fab__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.collections-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: $color-text-muted;
+  font-size: 0.9rem;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-text;
+  }
+}
+
+.collection-editor {
+  max-width: 56rem;
+  margin: 0 auto;
+  width: 100%;
+  padding-bottom: 2rem;
+}
+
+.collection-editor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.collection-editor__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  .uiv2-card {
+    padding: 0.85rem;
+  }
+
+  .uiv2-card__head {
+    margin-bottom: 0.7rem;
+  }
+
+  .uiv2-skeleton.collection-editor__cover-skeleton {
+    display: block;
+    height: 26rem;
+  }
+
+  .uiv2-skeleton.collection-editor__rows-skeleton {
+    display: block;
+    height: 18rem;
+  }
+}
+
+.collection-editor__error p {
+  margin: 0 0 0.75rem;
+  color: var(--uiv2-fg-soft);
+}
+
+.collection-editor__cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 15rem;
+  margin-bottom: 0.95rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--uiv2-surface-raised);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .uiv2-btn {
+    position: relative;
+  }
+
+  &--empty {
+    align-items: center;
+    outline: 1px dashed var(--uiv2-border-subtle);
+    outline-offset: -1px;
+  }
+}
+
+.collection-editor__field {
+  margin-bottom: 0.75rem;
+
+  .uiv2-outlined-wrap {
+    margin-bottom: 0.25rem;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.collection-editor__counter {
+  display: block;
+  text-align: right;
+  font-size: 0.72rem;
+  color: var(--uiv2-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.collection-editor__rules {
+  margin: 0.15rem 0 0.1rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--uiv2-fg-muted);
+}
+
+.collection-editor__rules-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--uikit-v2-accent);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+.collection-editor__sort {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.collection-editor__empty {
+  margin: 0;
+  padding: 2rem 1rem 1.25rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--uiv2-fg-muted);
+}
+
+// Строки тайтлов и перетаскивание
+.collection-editor__rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.7rem -0.35rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collection-editor__row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto 3.5rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.45rem 0.5rem 0.45rem 0.25rem;
+  border-radius: 14px;
+  background: var(--uiv2-card-bg);
+  cursor: grab;
+  transition: background-color 0.16s ease;
+
+  &:hover {
+    background: var(--uiv2-surface-raised);
+  }
+
+  @media (hover: none) {
+    cursor: default;
+  }
+}
+
+.collection-editor__rows--active .collection-editor__row {
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.collection-editor__rows--active .collection-editor__row--dragged {
+  z-index: 3;
+  background: var(--uikit-v2-bg, #111);
+  outline: 1px solid color-mix(in srgb, var(--uikit-v2-accent) 55%, transparent);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  cursor: grabbing;
+  transition: none;
+}
+
+.collection-editor__rows--active .collection-editor__row--dropping {
+  box-shadow: none;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.18s ease;
+}
+
+.collection-editor__slot {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border: 1.5px dashed color-mix(in srgb, var(--uikit-v2-accent) 60%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--uikit-v2-accent) 9%, transparent);
+  transition:
+    top 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.2s ease;
+}
+
+body.collection-editor--grabbing {
+  user-select: none;
+
+  * {
+    cursor: grabbing !important;
+  }
+}
+
+.collection-editor__handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--uiv2-fg-muted);
+  cursor: grab;
+  touch-action: none;
+  transition: color 0.16s ease;
+
+  .collection-editor__row:hover &,
+  &:focus-visible {
+    color: var(--uikit-v2-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--uikit-v2-accent);
+    outline-offset: -2px;
+  }
+}
+
+.collection-editor__row-poster {
+  position: relative;
+  width: 3.5rem;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--uiv2-surface-raised);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.collection-editor__row-badge {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.2rem;
+  left: 0.2rem;
+  padding: 0.1rem 0.2rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--uikit-v2-accent) 85%, transparent);
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-editor__row-body {
+  min-width: 0;
+}
+
+.collection-editor__row-title {
+  margin: 0 0 0.12rem;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-editor__row-meta {
+  margin: 0 0 0.2rem;
+  font-size: 0.76rem;
+  color: var(--uiv2-fg-soft);
+}
+
+.collection-editor__row-desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--uiv2-fg-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.uiv2-round-btn.collection-editor__row-remove:hover {
+  color: var(--color-error, #e5484d);
+}
+
+// Поиск тайтлов для коллекции
+.collection-search .uiv2-pill-field {
+  display: flex;
+  width: 100%;
+}
+
+.collection-search__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-height: 22rem;
+  margin-top: 0.45rem;
+  padding: 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--uiv2-surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--uiv2-border-subtle);
+}
+
+.collection-search__row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--uikit-v2-text);
+  font: inherit;
+  text-align: left;
+
+  &--action {
+    cursor: pointer;
+    transition: background-color 0.16s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--uiv2-hover-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--uikit-v2-accent);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+
+  .collection-search__poster {
+    display: block;
+    flex: 0 0 auto;
+    width: 2.25rem;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--uiv2-surface-raised);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .uiv2-skeleton.collection-search__line {
+    display: block;
+    width: 60%;
+    height: 0.8rem;
+  }
+
+  .uiv2-skeleton.collection-search__line--short {
+    width: 35%;
+  }
+}
+
+.collection-search__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.collection-search__title {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-search__meta {
+  overflow: hidden;
+  font-size: 0.74rem;
+  color: var(--uiv2-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-search__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--uiv2-surface-raised);
+  color: var(--uiv2-fg-soft);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.collection-search__row--added .collection-search__mark {
+  background: color-mix(in srgb, var(--uikit-v2-accent) 18%, transparent);
+  color: var(--uikit-v2-accent);
+}
+
+.collection-search__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1.1rem 0.5rem;
+  font-size: 0.82rem;
+  color: var(--uiv2-fg-muted);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.collection-search__more {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 0.3rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-editor__rows--active .collection-editor__row,
+  .collection-editor__rows--active .collection-editor__row--dropping,
+  .collection-editor__slot {
+    transition: none;
+  }
+}
+
+.collection-release-picker {
+  max-width: 56rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.collection-release-picker__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid color-mix(in srgb, $color-border 85%, transparent);
+  border-radius: 12px;
+  background: $color-surface-hover;
+}
+
+.collection-release-picker__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: $color-text;
+  font: inherit;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.collection-release-picker__history {
+  margin-bottom: 1rem;
+}
+
+.collection-release-picker__history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  color: $color-text-muted;
+}
+
+.collection-release-picker__history-clear {
+  border: none;
+  background: transparent;
+  color: $color-accent;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.collection-release-picker__history-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem 0;
+  border: none;
+  background: transparent;
+  color: $color-text;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-accent;
+  }
+}
+
+.collection-release-picker__result {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, $color-border 70%, transparent);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, $color-surface-hover 70%, transparent);
+  }
+}
+
+// Поиск по чужим коллекциям — тот же вид, что у кнопок и поиска в «Списках»
+.view-collections-list .bm-tools {
+  margin: 0;
+}
+
+.view-collections-list .bm-tools__search .uiv2-pill-field {
+  background: var(--uiv2-chrome-bg);
+  box-shadow: var(--uiv2-chrome-shadow);
+}

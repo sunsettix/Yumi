@@ -1,0 +1,107 @@
+@use 'variables' as *;
+
+.page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  // Базовые CSS‑переменные: можно переопределять на конкретной странице/контейнере.
+  --page-scrollbar-offset: 14px;
+  --page-scroll-padding: 0;
+}
+
+.page.uiv2-scroll-area {
+  --uiv2-scroll-offset: var(--page-scrollbar-offset);
+  flex-direction: column;
+}
+
+.page__scroll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding: var(--page-scroll-padding);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+}
+
+.page--padded {
+  --page-scroll-padding: 1.5rem;
+}
+
+/* Лента сама задаёт боковые gutter — сверху как у остальных страниц */
+.page--feed {
+  --page-scroll-padding: 1.5rem 0 0;
+}
+
+@media (max-width: 768px) {
+  .page--padded {
+    --page-scroll-padding: 1rem;
+  }
+
+  .page--feed {
+    --page-scroll-padding: 1rem 0 0;
+  }
+}
+
+// Компактная область с кастомным скроллом (модалки, dropdown)
+.page--scroll-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  --page-scrollbar-offset: 3px;
+}
+
+// Страница чата: padding только по горизонтали
+.page--chat .page__scroll {
+  padding: 0 0;
+}
+
+// AAWA: чат сам скроллит ленту сообщений, composer закреплён снизу
+.page--agent > .page__scroll {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+}
+
+// Комментарии / ответы: скролл внутри списка, composer закреплён снизу
+.page__scroll:has(> .view.anix-comments-page) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  overflow: hidden;
+}
+
+// Отладка в настройках: скролл только у лог-листа, панель заполняет высоту
+.page.profile-panel__page > .page__scroll:has(.debug-settings) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.profile-panel__edit-view:has(.debug-settings) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  padding-bottom: 0.35rem;
+}
+
+// Скроллбары страницы — над контентом страницы, но ниже оверлеев/панелей (70+)
+.page.uiv2-scroll-area > .uiv2-scroll-area__v-track,
+.page.uiv2-scroll-area > .uiv2-scroll-area__h-track {
+  z-index: 4;
+}

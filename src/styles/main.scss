@@ -1,0 +1,126 @@
+@use 'variables' as *;
+@use 'fonts-pc';
+@use 'titlebar';
+@use 'layout';
+@use 'page';
+@use 'checkbox';
+@use 'settings-modal';
+@use 'notifications-modal';
+@use 'lobby-modal';
+@use 'lobby-vote';
+@use 'views';
+@use 'profile';
+@use 'profile-v2';
+@use 'select';
+@use 'collection-page';
+@use 'title-info-popover';
+@use 'user-avatar';
+@use 'search';
+@use 'profile-ui';
+@use 'uikit-v2-theme';
+@use 'profile-panel';
+@use 'watch-modal';
+@use 'watch';
+@use 'uikit';
+@use 'uikit-v2';
+@use 'connection-banner';
+
+@use 'comments';
+@use 'comments-panel';
+@use 'overview';
+@use 'discover-pages';
+@use 'collections-page';
+@use 'bookmarks-v2';
+@use 'downloads';
+@use 'feed';
+@use 'tv';
+@use 'tv-pages';
+@use 'mobile-tokens';
+@use 'mobile-components';
+@use 'mobile-overrides';
+@use 'mobile-auth';
+@use 'auth-desktop';
+@use 'mobile-settings';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  outline: none !important;
+}
+
+*:focus,
+*:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: $font-sans;
+  background: $color-surface;
+  color: $color-text;
+}
+
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+a {
+  color: $color-accent;
+  text-decoration: none;
+  transition: color $transition;
+  &:hover {
+    color: $color-accent-hover;
+  }
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+.beta-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.15rem;
+  padding: 0 0.42rem;
+  border-radius: 74px;
+  appearance: none;
+  background: var(--color-accent, #{$color-accent});
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  flex-shrink: 0;
+  cursor: help;
+
+  &:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px !important;
+  }
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
