@@ -16,7 +16,7 @@ export function clearCachedProfileId(): void {
 }
 
 /**
- * Свой профиль в window.__anixProfile ({ id, login, avatar }) — его читают значки, Anix+, панели.
+ * Свой профиль в window.__anixProfile ({ id, login, avatar }) — его читают значки и панели.
  * Шлёт anix:profileUpdated; без профиля (гость) сбрасывает значение. Возвращает, найден ли профиль.
  */
 export async function loadSelfProfileGlobal(): Promise<boolean> {

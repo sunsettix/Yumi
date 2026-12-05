@@ -4,13 +4,6 @@
   import { openFeedArticle, openFeedChannel } from '../stores/feed-focus';
   import { handleUserProfileClick } from '../stores/user-profile';
   import { fetchAllNotifications, markNotificationsRead } from '../stores/notifications';
-  import {
-    badgeEventToRaw,
-    lastSeenBadgeEventId,
-    loadBadgeEvents,
-    markBadgeEventsSeen,
-  } from '../stores/badge-events';
-  import type { BadgeEvent } from '../services/badges-api';
   import { openSettingsModal } from '../stores/modals';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import TabPeek from './TabPeek.svelte';
@@ -57,7 +50,6 @@
     { id: 'friend', label: 'Друзья' },
     { id: 'comment', label: 'Комменты' },
     { id: 'release', label: 'Релизы' },
-    { id: 'badge', label: 'Значки' },
   ];
 
   let loadState = $state<LoadState>('loading');
@@ -67,7 +59,6 @@
   let revealedSpoilers = $state<Record<string, boolean>>({});
   let filter = $state<NotificationFilterId>('all');
   let markBusy = $state(false);
-  let badgeEvents: BadgeEvent[] = [];
 
   const filterCounts = $derived.by(() => {
     const counts: Record<NotificationFilterId, number> = {
@@ -127,7 +118,6 @@
     if (markBusy || !hasUnread) return;
     markBusy = true;
     try {
-      markBadgeEventsSeen(badgeEvents);
       await markNotificationsRead();
       notifications = notifications.map((raw) => {
         if (raw && typeof raw === 'object') return { ...(raw as object), is_new: false };
@@ -235,13 +225,7 @@
 
     void (async () => {
       try {
-        const [anixart, badges] = await Promise.all([
-          fetchAllNotifications(),
-          loadBadgeEvents(true).catch(() => [] as BadgeEvent[]),
-        ]);
-        badgeEvents = badges;
-        const seenBadge = lastSeenBadgeEventId();
-        const content = [...anixart, ...badges.map((e) => badgeEventToRaw(e, seenBadge))];
+        const content = await fetchAllNotifications();
 
         if (content.length === 0) {
           loadState = 'empty';

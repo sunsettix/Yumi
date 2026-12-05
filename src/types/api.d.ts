@@ -159,7 +159,6 @@ export interface AnixApi {
       body?: unknown;
     }) => Promise<{ ok: boolean; items?: unknown[]; status?: number; error?: string }>;
     /** Chat agent session: the bridge trades the Anixart token for an anixback session id. */
-    agentSession?: (origin: string) => Promise<{ ok: boolean; session?: string; expires_at?: string; status?: number; error?: string }>;
     testOffline: () => Promise<void>;
   };
 

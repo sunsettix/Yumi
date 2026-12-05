@@ -7,7 +7,6 @@
   import { setDiscordContext, refreshDiscordPresence } from '../services/discord-presence';
   import Tabs from '../components/Tabs.svelte';
   import UserBadge from '../components/UserBadge.svelte';
-  import AppBadges from '../components/AppBadges.svelte';
   import Checkbox from '../components/Checkbox.svelte';
   import UiV2PillField from '../components/uikit-v2/UiV2PillField.svelte';
   import { iconSearch, iconX } from '../components/icons';
@@ -323,7 +322,6 @@
                   <span class="search-page__profile-name-row">
                     <span class="search-page__profile-name">{fr.login || ''}</span>
                     <UserBadge url={badgeUrl} name={resolveBadgeName(fr.badge)} profileId={fr.id} size="sm" />
-                    <AppBadges userId={fr.id} size="sm" />
                   </span>
                 </div>
               </button>
@@ -361,7 +359,6 @@
                 <span class="search-page__profile-name-row">
                   <span class="search-page__profile-name">{fr.login || ''}</span>
                   <UserBadge url={badgeUrl} name={resolveBadgeName(fr.badge)} profileId={fr.id} size="sm" />
-                  <AppBadges userId={fr.id} size="sm" />
                   {#if banLabel}
                     <span class="search-page__profile-ban" title={banNotice ?? undefined}>{banLabel}</span>
                   {/if}

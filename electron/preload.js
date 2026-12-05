@@ -221,9 +221,6 @@ contextBridge.exposeInMainWorld('electron', {
   getAppVersion: () => ipcRenderer.invoke('app:getVersion'),
   getVersions: () => ipcRenderer.invoke('app:getVersions'),
   getDeviceId: () => ipcRenderer.invoke('app:getDeviceId'),
-  adminGetSession: () => ipcRenderer.invoke('admin:getSession'),
-  adminSaveSession: (payload) => ipcRenderer.invoke('admin:saveSession', payload),
-  adminClearSession: () => ipcRenderer.invoke('admin:clearSession'),
   getAnixbackEndpoint: () => ipcRenderer.invoke('anix:getAnixbackEndpoint'),
   setAnixbackEndpoint: (mode) => ipcRenderer.invoke('anix:setAnixbackEndpoint', mode),
   fetchReleaseGeoBypass: (releaseId) => ipcRenderer.invoke('anix:releaseInfoGeoBypass', releaseId),
@@ -378,11 +375,6 @@ contextBridge.exposeInMainWorld('electron', {
   toggleMaximizeToolWindow:() => ipcRenderer.invoke('tool:toggleMaximize'),
   closeToolWindow:         () => ipcRenderer.invoke('tool:close'),
   onToolWindowState: (cb) => ipcRenderer.on('tool:windowState', (_, state) => cb(state)),
-  openOverviewVideoEditor: (payload) => ipcRenderer.invoke('overview-editor:open', payload),
-  getOverviewEditorPayload: () => ipcRenderer.invoke('overview-editor:getPayload'),
-  overviewEditorDone: () => ipcRenderer.send('overview-editor:done'),
-  openAdminPanelWindow: () => ipcRenderer.invoke('admin:openWindow'),
-  isAdminPanelWindow: () => ipcRenderer.invoke('admin:isStandaloneWindow'),
   openComposerWindow: (payload) => ipcRenderer.invoke('composer:open', payload ?? {}),
   getComposerPayload: () => ipcRenderer.invoke('composer:getPayload'),
   isComposerWindow: () => ipcRenderer.invoke('composer:isStandaloneWindow'),
@@ -452,9 +444,6 @@ ipcRenderer.on('theme-editor:deleted', (_, themeId) => {
   window.dispatchEvent(new CustomEvent('anix:themeEditorDeleted', { detail: { themeId } }));
 });
 
-ipcRenderer.on('overview-editor:done', () => {
-  window.dispatchEvent(new CustomEvent('anix:overviewEditorDone'));
-});
 
 ipcRenderer.on('composer:setPayload', (_, payload) => {
   window.dispatchEvent(new CustomEvent('anix:composer-payload', { detail: payload ?? null }));
@@ -494,7 +483,6 @@ contextBridge.exposeInMainWorld('anixApi', {
     checkConnection: () => ipcRenderer.invoke('anix:checkConnection'),
     appPresence: (payload) => ipcRenderer.invoke('anix:appPresence', payload),
     watchProgress: (request) => ipcRenderer.invoke('anix:watchProgress', request),
-    agentSession: (origin) => ipcRenderer.invoke('anix:agentSession', origin),
     testOffline: () => ipcRenderer.invoke('anix:testOffline'),
   },
 

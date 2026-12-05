@@ -313,12 +313,6 @@ ipcMain.handle('anix:watchProgress', (_event, request) => {
   return requestWatchProgress(request, cfg.token, cfg.profileId);
 });
 
-// Сессия чат-агента: токен Anixart меняется на id сессии здесь, в рендерер не уходит.
-ipcMain.handle('anix:agentSession', (_event, origin) => {
-  const { requestAgentSession } = require('../lib/anixapp-agent');
-  const cfg = config.loadConfig();
-  return requestAgentSession(origin, cfg.token, cfg.profileId);
-});
 
 // Лёгкая проверка соединения с API.
 // Если токена ещё нет (пользователь не залогинен) — считаем соединение доступным,
@@ -871,28 +865,6 @@ ipcMain.handle('anix:testOffline', async () => {
 
 ipcMain.handle('app:getDeviceId', () => {
   return config.getOrCreateDeviceId();
-});
-
-ipcMain.handle('admin:getSession', () => {
-  const raw = config.getRawConfig();
-  return {
-    token: raw.adminSessionToken ?? null,
-    userId: raw.adminSessionUserId ?? null,
-  };
-});
-
-ipcMain.handle('admin:saveSession', (_, payload) => {
-  if (!payload || typeof payload !== 'object') return false;
-  config.saveConfig({
-    adminSessionToken: payload.token ?? null,
-    adminSessionUserId: payload.userId ?? null,
-  });
-  return true;
-});
-
-ipcMain.handle('admin:clearSession', () => {
-  config.saveConfig({ adminSessionToken: null, adminSessionUserId: null });
-  return true;
 });
 
 ipcMain.handle('anix:getAnixbackEndpoint', () => {

@@ -9,7 +9,7 @@
     resolveCustomBgUrl,
     resolveCustomVideoUrl,
     type OverviewOverride,
-  } from '../../services/overview-overrides';
+  } from '../../utils/overview-override';
   import {
     clearSteamSlideMediaInflight,
     getSteamSlideMedia,

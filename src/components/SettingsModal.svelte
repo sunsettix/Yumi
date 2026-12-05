@@ -28,14 +28,11 @@
     iconRefreshCw,
     iconClipboardList,
     iconCodeXml,
-    iconGift,
-    iconMessageCircle,
     iconLink,
     iconInfo,
     iconChevronRight,
   } from './icons';
   import { navigate } from '../stores/navigation';
-  import { openSupportModal } from '../stores/support-promo';
   import { getSettingsPanelWidthPx, setSettingsPanelWidthPx } from '../prefs';
   import { requestOpenExternal } from '../utils/external-link';
 
@@ -98,7 +95,7 @@
     {
       title: 'Система',
       rows: [
-        { tab: 'behavior', title: 'Поведение', sub: 'Трей, ускорение и сведения о GPU', icon: iconSlidersHorizontal },
+        { tab: 'behavior', title: 'Поведение', sub: 'Трей и аппаратное ускорение', icon: iconSlidersHorizontal },
         { tab: 'discord', title: 'Discord Rich Presence', sub: 'Что вы смотрите — в статусе Discord', icon: iconSignal },
         { tab: 'update', title: 'Обновление', sub: 'Проверка обновлений, сборки и история версий', icon: iconRefreshCw },
         { tab: 'debug', title: 'Отладка', sub: 'Логи приложения и сети', icon: iconClipboardList },
@@ -107,8 +104,6 @@
     {
       title: 'AnixApp',
       rows: [
-        { title: 'Поддержать AnixApp', icon: iconGift, action: () => openSupportModal() },
-        { title: 'Канал в Telegram', icon: iconMessageCircle, action: () => requestOpenExternal('https://t.me/anixapp') },
         { title: 'Исходный код на GitHub', icon: iconLink, action: () => requestOpenExternal('https://github.com/Anixapp-Community/anixapp') },
         { tab: 'about', title: 'О программе', icon: iconInfo },
       ],

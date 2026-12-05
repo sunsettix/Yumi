@@ -5,7 +5,6 @@
  * The ping goes through the bridge (`anixApi.client.appPresence`), which attaches the token.
  */
 import { getAnixbackDirectOrigin } from './anixback-endpoint';
-import { invalidateBadges } from './badges-api';
 
 type PresenceEvent = 'launch' | 'heartbeat' | 'quit';
 
@@ -84,10 +83,6 @@ async function ping(event: PresenceEvent): Promise<void> {
       event,
       user_id: userId,
     });
-    if (res?.badge_granted && userId) {
-      invalidateBadges(userId);
-      window.dispatchEvent(new CustomEvent('anix:appBadgesChanged', { detail: { userId } }));
-    }
     const sec = Number(res?.heartbeat_sec);
     if (Number.isFinite(sec) && sec >= 30 && sec * 1000 !== heartbeatMs) {
       heartbeatMs = sec * 1000;

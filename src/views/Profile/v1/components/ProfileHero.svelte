@@ -4,7 +4,6 @@
   import { openProfileHealthPanel, openProfilePanel, profilePanelPendingEditScreen } from '../../../../stores/profile-panel';
   import { fetchCdnJson, toCdnProxyUrl } from '../../../../utils/posterUrl';
   import { iconBan, iconUser } from '../../../../components/icons';
-  import AppBadges from '../../../../components/AppBadges.svelte';
   import BadgeTip from '../../../../components/BadgeTip.svelte';
 
   interface Props {
@@ -98,7 +97,6 @@
           {/if}
           </BadgeTip>
         {/if}
-        <AppBadges userId={Number(profile.id)} size="md" />
 
         {#if profile.level != null}
           <span class="profile__level">{profile.level}ур</span>

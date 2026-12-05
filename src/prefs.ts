@@ -335,7 +335,6 @@ function normalizeSidebarNavLayout(input: Partial<SidebarNavLayout> | null | und
  * If they hide it later, it stays hidden (the flag is per item, set on first insert).
  */
 const NEW_NAV_ITEMS: ReadonlyArray<{ id: SidebarNavId; after: SidebarNavId; flag: string }> = [
-  { id: 'agent', after: 'overview', flag: 'anixapp.sidebarNav.added.agent' },
 ];
 
 function withNewNavItems(layout: SidebarNavLayout): SidebarNavLayout {

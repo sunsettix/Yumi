@@ -53,7 +53,6 @@
   import Home from './views/Home.svelte';
   import Overview from './views/Overview.svelte';
   import FluoPage from './views/Fluo/page.svelte';
-  import AgentPage from './views/Agent/page.svelte';
   import Feed from './views/Feed.svelte';
   import FeedComposerWindow from './views/FeedComposerWindow.svelte';
   import Popular from './views/Popular.svelte';
@@ -72,17 +71,10 @@
   import Collection from './views/Collection.svelte';
   import Search from './views/Search.svelte';
   import { isSearchTab, type SearchTab } from './search-controller';
-  import Uikit from './views/Uikit.svelte';
-  import UikitV2 from './views/UikitV2.svelte';
-  import AnnouncementChat from './views/AnnouncementChat/page.svelte';
-  import AdminLoginPage from './views/Admin/LoginPage.svelte';
-  import AdminPanelPage from './views/Admin/PanelPage.svelte';
   import Downloads from './views/Downloads.svelte';
   import WebPlayerShell from './components/WebPlayerShell.svelte';
   import { isEmbeddedWebPlayer, playerWindowOpener } from './utils/watch-nav';
   import { startAppPresence } from './services/app-presence';
-  import SupportModal from './components/SupportModal.svelte';
-  import SupportPromo from './components/SupportPromo.svelte';
 
   import SettingsModal from './components/SettingsModal.svelte';
   import NotificationsModal from './components/NotificationsModal.svelte';
@@ -91,14 +83,11 @@
   import Toast from './components/Toast.svelte';
   import BanAlertDialog from './components/BanAlertDialog.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
-  import DevPagesPanel from './components/DevPagesPanel.svelte';
 
   initTheme();
 
   // ── Routing state ─────────────────────────────────────────────────────────
   let path = $state(getPath());
-  /** Ctrl+/ — список всех страниц (разметка на удаление). */
-  let devPagesOpen = $state(false);
   let collectionsWeek = $state(false);
   let searchQ = $state('');
   let searchTab = $state<SearchTab>('releases');
@@ -232,7 +221,6 @@
   const articleMatch          = $derived(path.match(/^\/article\/(\d+)$/));
   const channelMatch          = $derived(path.match(/^\/channel\/(\d+)$/));
   const collectionEditMatch   = $derived(path.match(/^\/collections\/edit\/(\d+)$/));
-  const announcementChatMatch = $derived(path.match(/^\/announcement\/([^/]+)\/chat$/));
   /** Страница тайтла/коллекции: сюда же ведёт маршрут комментариев — на ПК их открывает правая панель. */
   const releaseRouteId = $derived(
     releaseMatch?.[1]
@@ -835,16 +823,6 @@
 
     window.addEventListener('keydown', handleZoomKeydown);
 
-    function handleDevPagesKeydown(e: KeyboardEvent) {
-      const mod = e.ctrlKey || (isMac && e.metaKey);
-      // code — физическая клавиша (на русской раскладке key там «.»)
-      if (!mod || (e.code !== 'Slash' && e.key !== '/')) return;
-      e.preventDefault();
-      devPagesOpen = !devPagesOpen;
-    }
-
-    window.addEventListener('keydown', handleDevPagesKeydown);
-
     // Auth сначала (локальный токен), потом сеть — страницы ждут authReady
     setConnectionChecking();
     void (async () => {
@@ -883,7 +861,6 @@
       handlers.forEach(([evt, fn]) => window.removeEventListener(evt, fn));
       window.removeEventListener('lobby:wsJoined', onWsJoined);
       window.removeEventListener('keydown', handleZoomKeydown);
-      window.removeEventListener('keydown', handleDevPagesKeydown);
       window.removeEventListener('offline', onBrowserOffline);
       window.removeEventListener('online', onBrowserOnline);
       window.removeEventListener('anix:refresh-page', onSoftRefresh);
@@ -896,11 +873,7 @@
 </script>
 
 {#snippet appRoutes()}
-    {#if announcementChatMatch}
-      {#key announcementChatMatch[1]}
-        <AnnouncementChat id={announcementChatMatch[1]} />
-      {/key}
-    {:else if relatedMatch}
+    {#if relatedMatch}
       {#key relatedMatch[1]}
         <Related id={parseInt(relatedMatch[1], 10)} />
       {/key}
@@ -954,16 +927,10 @@
       {#key collectionRouteId}
         <Collection id={collectionRouteId} />
       {/key}
-    {:else if path === '/admin/panel'}
-      <AdminPanelPage />
-    {:else if path === '/admin'}
-      <AdminLoginPage />
     {:else if path === '/overview'}
       <Overview />
     {:else if path === '/fluo'}
       <FluoPage />
-    {:else if path === '/agent'}
-      <AgentPage />
     {:else if path === '/feed/write'}
       <!-- Запись пишется в отдельном окне редактора -->
       <Feed />
@@ -997,10 +964,6 @@
       <NotificationsModal page />
     {:else if path === '/downloads'}
       <Downloads />
-    {:else if path === '/uikit'}
-      <Uikit />
-    {:else if path === '/uikit-v2'}
-      <UikitV2 />
     {:else}
       <Home />
     {/if}
@@ -1061,14 +1024,6 @@
 <Toast />
 <BanAlertDialog />
 <ConfirmDialog />
-{#if devPagesOpen}
-  <DevPagesPanel currentPath={path} onClose={() => (devPagesOpen = false)} />
-{/if}
-<!-- Anix+: модалка (алмаз в боковой панели) и одноразовое уведомление после входа -->
-{#if !isEmbeddedWebPlayer() && path !== '/feed/composer'}
-  <SupportModal />
-  <SupportPromo />
-{/if}
 
 <style>
   .app-auth-boot {

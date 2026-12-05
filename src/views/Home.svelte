@@ -15,8 +15,6 @@
   import type { ReleaseCardData } from '../types/release';
   import { mapReleaseRawToCard } from '../utils/release-card';
   import { toIpcArgs } from '../utils/ipc-args';
-  import { fetchAnnouncements, type Announcement } from '../services/announcements';
-  import AnnouncementBanner from '../components/AnnouncementBanner.svelte';
   import HomeContinueWatching from '../components/HomeContinueWatching.svelte';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import { isAuthenticated } from '../stores/auth';
@@ -236,7 +234,6 @@
   let scrollEl: HTMLElement | null = null;
   let scrollListener: (() => void) | null = null;
   let wrapEl: HTMLElement | undefined = $state();
-  let announcements = $state<Announcement[]>([]);
 
   const isMyTab = $derived(activeTab === 'my');
   const showMyTabEmpty = $derived(isMyTab && !customTabConfigured);
@@ -454,11 +451,6 @@
     }
   }
 
-  async function loadAnnouncements() {
-    const list = await fetchAnnouncements();
-    announcements = list;
-  }
-
   async function handleRandom() {
     if (!window.anixApi || randomLoading) return;
     randomLoading = true;
@@ -480,7 +472,6 @@
     }
     resetList();
     errorMsg = '';
-    void loadAnnouncements();
     if (activeTab === 'my' && !isHomeCustomTabConfigured(customTabData)) {
       loadState = 'unconfigured';
       return;
@@ -502,7 +493,6 @@
     window.addEventListener('anix:cardLayoutChanged', onLayoutChanged);
     window.addEventListener('anix:homeCustomTabChanged', onHomeCustomTabChangedEvent);
     window.addEventListener('anix:refresh-page', forceRefreshHome);
-    void loadAnnouncements();
 
     // Soft refresh remount: не поднимать stale snapshot из кэша.
     const cached = isViewStatePersistBlocked() ? null : findBestHomeCache();
@@ -546,13 +536,6 @@
 </script>
 
 <div class="view view-home" bind:this={wrapEl}>
-  {#if announcements.length > 0}
-    <div class="ann-list">
-      {#each announcements as ann (ann.id)}
-        <AnnouncementBanner announcement={ann} />
-      {/each}
-    </div>
-  {/if}
   <Tabs
     tabs={homeTabs}
     activeId={activeTab} swipe={tabSwipe}

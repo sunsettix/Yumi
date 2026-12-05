@@ -1,7 +1,6 @@
 <script lang="ts">
   import UserAvatar from '../UserAvatar.svelte';
   import UserBadge from '../UserBadge.svelte';
-  import AppBadges from '../AppBadges.svelte';
 
   type Props = {
     title: string;
@@ -76,7 +75,6 @@
       <UserBadge url={badgeUrl} name={badgeName} {profileId} size="xs" />
     {/if}
     {#if profileId}
-      <AppBadges userId={profileId} size="xs" />
     {/if}
   </span>
 </button>
