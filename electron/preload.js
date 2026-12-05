@@ -238,6 +238,7 @@ contextBridge.exposeInMainWorld('electron', {
   regenerateDevBridgeToken: () => ipcRenderer.invoke('dev:regenerateBridgeToken'),
   // Discord Rich Presence update from renderer
   discordUpdate: (data) => ipcRenderer.send('discord:update', data),
+  discordIsConfigured: () => ipcRenderer.invoke('discord:isConfigured'),
   // Theme editor
   openThemeEditor: (opts) => ipcRenderer.invoke('theme-editor:open', opts ?? {}),
   themeEditorSaved: (themeId) => ipcRenderer.send('theme-editor:saved', themeId),
@@ -347,10 +348,6 @@ contextBridge.exposeInMainWorld('anixApi', {
 
   auth: {
     signIn: (username, password) => ipcRenderer.invoke('anix:login', username, password),
-    signInWithVk: () => ipcRenderer.invoke('anix:loginVk'),
-    signInWithGoogle: () => ipcRenderer.invoke('anix:loginGoogle'),
-    signInWithTelegram: () => ipcRenderer.invoke('anix:loginTelegram'),
-    signInWithYandex: () => ipcRenderer.invoke('anix:loginYandex'),
     qrLoginStart: () => ipcRenderer.invoke('anix:qrLoginStart'),
     qrLoginPoll: () => ipcRenderer.invoke('anix:qrLoginPoll'),
     qrLoginCancel: () => ipcRenderer.invoke('anix:qrLoginCancel'),
@@ -361,12 +358,6 @@ contextBridge.exposeInMainWorld('anixApi', {
     restore: (data) => ipcRenderer.invoke('anix:restore', data),
     restoreVerify: (payload) => ipcRenderer.invoke('anix:restoreVerify', payload),
     restoreResend: (payload) => ipcRenderer.invoke('anix:restoreResend', payload),
-    completeOAuthSignUp: (payload) => ipcRenderer.invoke('anix:oauthCompleteSignUp', payload),
-    clearOAuthPending: () => ipcRenderer.invoke('anix:oauthClearPending'),
-    submitOAuthUrl: (url) => ipcRenderer.invoke('anix:oauthSubmitUrl', url),
-    cancelOAuth: () => ipcRenderer.invoke('anix:oauthCancel'),
-    bindOAuthService: (provider) => ipcRenderer.invoke('anix:bindOAuthService', provider),
-    unbindOAuthService: (provider) => ipcRenderer.invoke('anix:unbindOAuthService', provider),
     logout: () => ipcRenderer.invoke('anix:logout'),
     getStatus: () => ipcRenderer.invoke('anix:getAuthStatus'),
     listAccounts: () => ipcRenderer.invoke('anix:listAccounts'),

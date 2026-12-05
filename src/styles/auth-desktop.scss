@@ -116,22 +116,22 @@ html:not(.tv-mode, .mobile-mode) {
     font-size: 0.875rem;
   }
 
-  .auth-oauth {
+  .auth-alt {
     margin-top: 1.5rem;
   }
 
-  .auth-oauth__divider {
+  .auth-alt__divider {
     margin-bottom: 0.75rem;
     font-size: 0.8125rem;
     letter-spacing: 0;
     text-transform: none;
   }
 
-  .auth-oauth__icons {
+  .auth-alt__icons {
     gap: 0.5rem;
   }
 
-  .auth-oauth__icon-btn {
+  .auth-alt__icon-btn {
     flex: 1 1 0;
     width: auto;
     height: 3.5rem;
@@ -147,20 +147,11 @@ html:not(.tv-mode, .mobile-mode) {
     &:active:not(:disabled) {
       transform: scale(0.97);
     }
-
-    &--busy {
-      transform: none;
-    }
   }
 
-  .auth-oauth__icon-face {
+  .auth-alt__icon-face {
     width: 2rem;
     height: 2rem;
-  }
-
-  .auth-oauth__spinner {
-    inset: 0;
-    border-radius: 1rem;
   }
 
   // Абзац под карточкой: поверх неё он наезжал бы на форму в низком окне

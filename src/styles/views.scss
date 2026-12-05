@@ -888,11 +888,11 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-.auth-oauth {
+.auth-alt {
   margin-top: 1.15rem;
 }
 
-.auth-oauth__divider {
+.auth-alt__divider {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -916,14 +916,14 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-.auth-oauth__icons {
+.auth-alt__icons {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.85rem;
 }
 
-.auth-oauth__icon-btn {
+.auth-alt__icon-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -936,7 +936,7 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   background: transparent;
   cursor: pointer;
   animation: auth-icon-in 0.48s $auth-ease both;
-  animation-delay: calc(0.16s + var(--oauth-i, 0) * 0.05s);
+  animation-delay: 0.16s;
   transition:
     transform 0.22s $auth-ease,
     opacity 0.22s $auth-ease,
@@ -956,26 +956,15 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
     outline-offset: 3px;
   }
 
-  &:disabled:not(.auth-oauth__icon-btn--busy) {
+  &:disabled {
     opacity: 0.45;
     cursor: default;
     transform: none;
     filter: none;
   }
-
-  &--busy {
-    cursor: wait;
-    transform: scale(1.04);
-  }
-
-  &--dimmed {
-    opacity: 0.28;
-    transform: scale(0.94);
-    filter: grayscale(0.35);
-  }
 }
 
-.auth-oauth__icon-face {
+.auth-alt__icon-face {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -984,19 +973,10 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   border-radius: 999px;
   overflow: hidden;
   background: transparent;
-
-  .oauth-brand-icon {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
-    user-select: none;
-  }
 }
 
-// QR — такой же круг, как у брендовых иконок (белый, как у Google)
-.auth-oauth__icon-btn--qr .auth-oauth__icon-face {
+// QR — белый круг с кодом
+.auth-alt__icon-btn--qr .auth-alt__icon-face {
   background: #fff;
   color: #1f1f1f;
 
@@ -1057,24 +1037,14 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   font-variant-numeric: tabular-nums;
 }
 
-.auth-oauth__spinner {
-  position: absolute;
-  inset: -3px;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  border-top-color: $color-accent;
-  animation: auth-spin 0.7s linear infinite;
-  pointer-events: none;
-}
-
-.auth-oauth__suggestions {
+.auth-alt__suggestions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin: -0.35rem 0 0.9rem;
 }
 
-.auth-oauth__chip {
+.auth-alt__chip {
   padding: 0.25rem 0.55rem;
   border: 1px solid $color-border;
   border-radius: 999px;
@@ -1168,12 +1138,6 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-@keyframes auth-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes auth-shake {
 
   0%,
@@ -1198,8 +1162,7 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   .auth__title,
   .auth-form__error,
   .auth-form__info,
-  .auth-oauth__icon-btn,
-  .auth-oauth__spinner,
+  .auth-alt__icon-btn,
   .auth-cover-grid__track,
   .auth-cover-tile__panel,
   .auth-cover-stage,
@@ -1214,9 +1177,9 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   .auth__morph,
   .auth__morph-inner,
-  .auth-oauth__icon-btn,
+  .auth-alt__icon-btn,
   .auth__close,
-  .auth-oauth__chip,
+  .auth-alt__chip,
   .auth-link,
   .auth-cover-tile,
   .auth-cover-tile__img,

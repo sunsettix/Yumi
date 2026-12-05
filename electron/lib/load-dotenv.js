@@ -23,10 +23,8 @@ function parseEnv(contents) {
   return out;
 }
 
-/** Подхватывает anixapp/.env в dev и вшитые секреты из oauth-env.generated.js. */
-function loadLocalEnv() {
-  if (loadLocalEnv.done) return;
-  loadLocalEnv.done = true;
+/** Переменные из .env в корне проекта; уже заданные в окружении не перезаписываются. */
+function applyDotEnv() {
   const file = path.join(__dirname, '..', '..', '.env');
   try {
     if (fs.existsSync(file)) {
@@ -40,11 +38,18 @@ function loadLocalEnv() {
   } catch {
     /* ignore */
   }
+}
+
+/** .env в dev и значения, вшитые при сборке в env.generated.js (scripts/inject-env.js). */
+function loadLocalEnv() {
+  if (loadLocalEnv.done) return;
+  loadLocalEnv.done = true;
+  applyDotEnv();
 
   try {
-    const generated = require('./oauth-env.generated');
+    const generated = require('./env.generated');
     if (generated && typeof generated === 'object') {
-      for (const key of ['FIREBASE_API_KEY', 'ANIXART_PROXY_APP_KEY', 'ANIXAPP_PROXY_KEY']) {
+      for (const key of ['FIREBASE_API_KEY']) {
         const val = String(generated[key] || '').trim();
         if (val && (process.env[key] == null || process.env[key] === '')) {
           process.env[key] = val;
@@ -56,4 +61,4 @@ function loadLocalEnv() {
   }
 }
 
-module.exports = { parseEnv, loadLocalEnv };
+module.exports = { parseEnv, applyDotEnv, loadLocalEnv };

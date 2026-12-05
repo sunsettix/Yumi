@@ -115,7 +115,7 @@ registerSourceStreamScheme();
 registerNotificationSoundScheme();
 applyGpuFlags();
 
-// Deep links (anixart://…) need a single instance so the OS hands URLs to a running app.
+// Deep links (yumi://…) need a single instance so the OS hands URLs to a running app.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();

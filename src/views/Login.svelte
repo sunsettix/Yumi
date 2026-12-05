@@ -1,9 +1,8 @@
 <script lang="ts">
   import { tick, onMount } from 'svelte';
   import UiV2OutlinedField from '../components/uikit-v2/UiV2OutlinedField.svelte';
-  import OAuthBrandIcon from '../components/OAuthBrandIcon.svelte';
   import AuthCoverGrid from '../components/AuthCoverGrid.svelte';
-  import type { AuthCodeResult, OAuthSignInResult } from '../types/api';
+  import type { AuthCodeResult } from '../types/api';
   import { iconDownload, iconQrCode } from '../components/icons';
   import { checkForUpdate, type UpdateInfo } from '../services/update-checker';
   import type { AppUpdateProgress } from '../types/electron';
@@ -40,22 +39,13 @@
   const tv = false;
   const mobile = false;
 
-  type OAuthProvider = 'vk' | 'google' | 'telegram' | 'yandex';
   type AuthPanel =
     | 'signin'
     | 'register'
     | 'registerVerify'
     | 'forgot'
     | 'forgotVerify'
-    | 'oauthSignup'
     | 'qr';
-
-  const OAUTH_PROVIDERS: { id: OAuthProvider; label: string }[] = [
-    { id: 'vk', label: 'Войти через VK' },
-    { id: 'google', label: 'Войти через Google' },
-    { id: 'telegram', label: 'Войти через Telegram' },
-    { id: 'yandex', label: 'Войти через Яндекс' },
-  ];
 
   const FADE_MS = 180;
   const SIZE_MS = 320;
@@ -76,7 +66,6 @@
   let errorText = $state('');
   let infoText = $state('');
   let isSubmitting = $state(false);
-  let oauthBusy = $state<OAuthProvider | null>(null);
 
   let regLogin = $state('');
   let regEmail = $state('');
@@ -92,10 +81,6 @@
   let restoreCode = $state('');
   let restoreHash = $state('');
 
-  let signupProvider = $state<OAuthProvider | null>(null);
-  let signupLogin = $state('');
-  let signupEmail = $state('');
-
   /** Вход по QR через Anixart 11+ (телефон с Anixart подтверждает PIN-кодом). */
   type QrLoginState = 'loading' | 'waiting' | 'scanned' | 'expired' | 'declined' | 'error';
   const QR_CODE_EXPIRED = 2;
@@ -109,13 +94,6 @@
   const canQrLogin = typeof window !== 'undefined' && !!window.anixApi?.auth?.qrLoginStart;
 
   const hasApi = typeof window !== 'undefined' && !!window.anixApi;
-
-  const providerLabel: Record<OAuthProvider, string> = {
-    vk: 'VK',
-    google: 'Google',
-    telegram: 'Telegram',
-    yandex: 'Яндекс',
-  };
 
   function prefersReducedMotion(): boolean {
     return typeof window !== 'undefined'
@@ -271,21 +249,6 @@
     panelBusy = false;
   }
 
-  function mapOAuthError(result: OAuthSignInResult | null | undefined, provider: OAuthProvider): string {
-    if (!result) return `Ошибка входа через ${providerLabel[provider]}.`;
-    if (result.cancelled) return '';
-    if (result.error === 'oauth_electron_only' || result.error === 'oauth_unavailable') {
-      return 'Вход через сервисы недоступен в этой сборке — обновите приложение.';
-    }
-    if (result.error === 'timeout') return 'Время ожидания авторизации истекло.';
-    if (result.error) return `Ошибка: ${result.error}`;
-    const code = result.code;
-    if (code === 2) return `${providerLabel[provider]} отклонил вход. Попробуйте ещё раз или выберите другой сервис.`;
-    if (code === -1) return `Ошибка входа через ${providerLabel[provider]} (нет ответа API).`;
-    if (code != null) return `Ошибка входа через ${providerLabel[provider]} (код ${code}).`;
-    return `Ошибка входа через ${providerLabel[provider]}.`;
-  }
-
   function mapRegisterError(code?: number, error?: string): string {
     if (error === 'fields_required') return 'Заполните все поля.';
     if (error) return `Ошибка: ${error}`;
@@ -353,25 +316,6 @@
     return 'Не удалось сменить пароль.';
   }
 
-  function mapOAuthSignupError(code?: number, error?: string): string {
-    if (error === 'login_email_required') return 'Укажите никнейм и email.';
-    if (error === 'no_pending_oauth') return 'Сессия OAuth истекла. Войдите через сервис ещё раз.';
-    if (error) return `Ошибка: ${error}`;
-    const map: Record<number, string> = {
-      2: 'Некорректный запрос.',
-      4: 'Некорректный никнейм.',
-      5: 'Некорректный email.',
-      6: 'Никнейм уже занят.',
-      7: 'Email уже занят.',
-      8: 'Код уже отправлен.',
-      9: 'Email-сервис недоступен.',
-      10: 'Слишком много регистраций.',
-    };
-    if (code != null && map[code]) return map[code];
-    if (code != null) return `Ошибка регистрации (код ${code}).`;
-    return 'Не удалось завершить регистрацию.';
-  }
-
   async function doSignIn(user: string, pass: string) {
     if (!user.trim() || !pass) return;
     if (!window.anixApi || isSubmitting) return;
@@ -402,94 +346,6 @@
   async function handleSignIn(e: SubmitEvent) {
     e.preventDefault();
     await doSignIn(login, password);
-  }
-
-  async function handleOAuth(provider: OAuthProvider) {
-    if (!window.anixApi || oauthBusy || isSubmitting) return;
-    errorText = '';
-    oauthBusy = provider;
-
-    try {
-      const api = window.anixApi.auth;
-      const result =
-        provider === 'vk'
-          ? await api.signInWithVk()
-          : provider === 'google'
-            ? await api.signInWithGoogle()
-            : provider === 'telegram'
-              ? await api.signInWithTelegram()
-              : await api.signInWithYandex();
-
-      if (result?.success) {
-        finishSuccess();
-        return;
-      }
-      if (result?.cancelled) return;
-
-      if (result?.needsSignup) {
-        signupProvider = provider;
-        signupEmail = result.email?.trim() || '';
-        signupLogin = result.suggestedLogins?.[0] || '';
-        suggestedLogins = result.suggestedLogins || [];
-        goPanel('oauthSignup');
-        return;
-      }
-
-      errorText = mapOAuthError(result, provider);
-    } catch (err) {
-      errorText = formatAnixError(err);
-    } finally {
-      oauthBusy = null;
-    }
-  }
-
-  async function handleOAuthSignUp(e: SubmitEvent) {
-    e.preventDefault();
-    if (!window.anixApi || !signupProvider) return;
-    if (!signupLogin.trim() || !signupEmail.trim()) {
-      errorText = 'Укажите никнейм и email.';
-      return;
-    }
-
-    errorText = '';
-    isSubmitting = true;
-    try {
-      const result = await window.anixApi.auth.completeOAuthSignUp({
-        login: signupLogin.trim(),
-        email: signupEmail.trim(),
-      });
-      if (result?.success) {
-        finishSuccess();
-        return;
-      }
-      if (result?.needsVerify) {
-        errorText =
-          'Аккаунт создан, но нужно подтверждение email из приложения Anixart. Попробуйте войти через сервис после подтверждения.';
-        return;
-      }
-      if (result?.suggestedLogins?.length) {
-        suggestedLogins = result.suggestedLogins;
-        if (!signupLogin.trim()) signupLogin = result.suggestedLogins[0];
-      }
-      errorText = mapOAuthSignupError(result?.code, result?.error);
-    } catch (err) {
-      errorText = formatAnixError(err);
-    } finally {
-      isSubmitting = false;
-    }
-  }
-
-  async function cancelOAuthSignup() {
-    signupProvider = null;
-    signupLogin = '';
-    signupEmail = '';
-    suggestedLogins = [];
-    goPanel('signin');
-    try {
-      await window.anixApi?.auth.clearOAuthPending();
-    } catch {
-      /* ignore */
-    }
   }
 
   async function handleRegister(e: SubmitEvent) {
@@ -728,10 +584,7 @@
   const isRegister = $derived(panel === 'register');
 
   const subtitle = $derived.by(() => {
-    if (panel === 'oauthSignup' && signupProvider) {
-      return `Завершите регистрацию через ${providerLabel[signupProvider]}`;
-    }
-    if (panel === 'register') return 'Создайте аккаунт Anixart по почте или через сервис.';
+    if (panel === 'register') return 'Создайте аккаунт Anixart по почте.';
     if (panel === 'registerVerify') return 'Подтвердите email кодом из письма';
     if (panel === 'forgot') return 'Восстановление пароля';
     if (panel === 'forgotVerify') return 'Введите код подтверждения из письма';
@@ -740,7 +593,7 @@
     return 'Нужно войти по почте или никнейму Anixart.';
   });
 
-  const busy = $derived(isSubmitting || !!oauthBusy);
+  const busy = $derived(isSubmitting);
   const hasWindowApi = typeof window !== 'undefined' && !!window.electron?.window;
   let appVersion = $state('');
   let updateInfo: UpdateInfo | null = $state(null);
@@ -967,11 +820,11 @@
                     tvImeLock={tv}
                   />
                   {#if suggestedLogins.length}
-                    <div class="auth-oauth__suggestions" role="list">
+                    <div class="auth-alt__suggestions" role="list">
                       {#each suggestedLogins as suggestion}
                         <button
                           type="button"
-                          class="auth-oauth__chip"
+                          class="auth-alt__chip"
                           disabled={busy}
                           onclick={() => { regLogin = suggestion; }}
                         >
@@ -1064,49 +917,22 @@
                   </span>
                 </button>
 
-                {#if !tv}
-                <div
-                  class="auth-oauth"
-                  aria-label={isRegister ? 'Регистрация через сервисы' : 'Вход через сервисы'}
-                >
-                  <p class="auth-oauth__divider">
-                    <span>{isRegister ? 'Способы регистрации' : 'Способы входа'}</span>
+                {#if !isRegister && canQrLogin}
+                <div class="auth-alt" aria-label="Другие способы входа">
+                  <p class="auth-alt__divider">
+                    <span>Или</span>
                   </p>
-                  <div class="auth-oauth__icons" role="group" aria-label="Сервисы">
-                    {#each OAUTH_PROVIDERS as provider, i (provider.id)}
-                      <button
-                        type="button"
-                        class="auth-oauth__icon-btn auth-oauth__icon-btn--{provider.id}"
-                        class:auth-oauth__icon-btn--busy={oauthBusy === provider.id}
-                        class:auth-oauth__icon-btn--dimmed={oauthBusy && oauthBusy !== provider.id}
-                        style="--oauth-i: {i}"
-                        disabled={busy}
-                        aria-label="{isRegister ? 'Регистрация' : 'Войти'} через {providerLabel[provider.id]}"
-                        title="{isRegister ? 'Регистрация' : 'Войти'} через {providerLabel[provider.id]}"
-                        onclick={() => handleOAuth(provider.id)}
-                      >
-                        <span class="auth-oauth__icon-face">
-                          <OAuthBrandIcon provider={provider.id} size={28} />
-                        </span>
-                        {#if oauthBusy === provider.id}
-                          <span class="auth-oauth__spinner" aria-hidden="true"></span>
-                        {/if}
-                      </button>
-                    {/each}
-                    {#if !isRegister && canQrLogin}
-                      <button
-                        type="button"
-                        class="auth-oauth__icon-btn auth-oauth__icon-btn--qr"
-                        class:auth-oauth__icon-btn--dimmed={!!oauthBusy}
-                        style="--oauth-i: {OAUTH_PROVIDERS.length}"
-                        disabled={busy}
-                        aria-label="Войти по QR-коду с телефона"
-                        title="Войти по QR-коду с телефона"
-                        onclick={openQrLogin}
-                      >
-                        <span class="auth-oauth__icon-face">{@html iconQrCode(22)}</span>
-                      </button>
-                    {/if}
+                  <div class="auth-alt__icons" role="group" aria-label="Другие способы входа">
+                    <button
+                      type="button"
+                      class="auth-alt__icon-btn auth-alt__icon-btn--qr"
+                      disabled={busy}
+                      aria-label="Войти по QR-коду с телефона"
+                      title="Войти по QR-коду с телефона"
+                      onclick={openQrLogin}
+                    >
+                      <span class="auth-alt__icon-face">{@html iconQrCode(22)}</span>
+                    </button>
                   </div>
                 </div>
                 {/if}
@@ -1316,60 +1142,6 @@
                 </p>
               </form>
 
-            {:else if panel === 'oauthSignup'}
-              <form class="auth-form" onsubmit={handleOAuthSignUp}>
-                <UiV2OutlinedField
-                  label="Никнейм"
-                  bind:value={signupLogin}
-                  autocomplete="username"
-                  required
-                  disabled={busy}
-                  tvImeLock={tv}
-                />
-                {#if suggestedLogins.length}
-                  <div class="auth-oauth__suggestions" role="list">
-                    {#each suggestedLogins as suggestion}
-                      <button
-                        type="button"
-                        class="auth-oauth__chip"
-                        disabled={busy}
-                        onclick={() => { signupLogin = suggestion; }}
-                      >
-                        {suggestion}
-                      </button>
-                    {/each}
-                  </div>
-                {/if}
-                <UiV2OutlinedField
-                  label="Почта"
-                  type="email"
-                  bind:value={signupEmail}
-                  autocomplete="email"
-                  required
-                  disabled={busy}
-                  tvImeLock={tv}
-                />
-                {#if errorText}
-                  <p class="auth-form__error" role="alert">{errorText}</p>
-                {/if}
-                <button
-                  type="submit"
-                  class="uiv2-btn uiv2-btn--lg uiv2-btn--primary uiv2-btn--block auth-form__submit"
-                  disabled={busy}
-                >
-                  <span class="uiv2-btn__label">{isSubmitting ? 'Регистрация…' : 'Создать аккаунт'}</span>
-                </button>
-                <div class="auth-form__guest-wrap">
-                  <button
-                    type="button"
-                    class="uiv2-btn uiv2-btn--lg uiv2-btn--chrome uiv2-btn--block"
-                    disabled={busy}
-                    onclick={() => cancelOAuthSignup()}
-                  >
-                    <span class="uiv2-btn__label">Назад</span>
-                  </button>
-                </div>
-              </form>
             {/if}
               </div>
             {/key}

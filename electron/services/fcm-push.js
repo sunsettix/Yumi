@@ -308,10 +308,19 @@ function handleIncoming(envelope) {
   }
 }
 
+let loggedNoKey = false;
+
 async function ensureReceiver() {
   if (receiver) return receiver;
 
   const firebase = getAnixartFirebaseConfig();
+  if (!firebase.apiKey) {
+    if (!loggedNoKey) {
+      loggedNoKey = true;
+      logger.info('fcm', 'fcm disabled: no FIREBASE_API_KEY');
+    }
+    return null;
+  }
   const store = loadStore();
   const credentials = store.credentials || undefined;
   const persistentIds = Array.isArray(store.persistentIds) ? store.persistentIds.slice(-200) : [];
@@ -406,7 +415,7 @@ async function syncInternal() {
     return getStatus();
   }
 
-  await ensureReceiver();
+  if (!(await ensureReceiver())) return getStatus();
   let creds = loadStore().credentials;
   try {
     if (receiver) creds = await receiver.registerIfNeeded();

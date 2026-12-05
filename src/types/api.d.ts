@@ -1,32 +1,5 @@
 // ── Structured API (window.anixApi) — grouped endpoints ──
 
-export type OAuthSignInResult = {
-  success: boolean;
-  code?: number;
-  cancelled?: boolean;
-  error?: string;
-  needsSignup?: boolean;
-  email?: string | null;
-  suggestedLogins?: string[] | null;
-};
-
-export type OAuthSignUpResult = {
-  success: boolean;
-  code?: number;
-  error?: string;
-  needsVerify?: boolean;
-  hash?: string;
-  codeTimestampExpires?: number;
-  suggestedLogins?: string[] | null;
-};
-
-export type OAuthBindResult = {
-  success: boolean;
-  code?: number;
-  cancelled?: boolean;
-  error?: string;
-};
-
 export type AuthCodeResult = {
   success: boolean;
   code?: number;
@@ -115,10 +88,6 @@ export interface AnixApi {
 
   auth: {
     signIn: (username: string, password: string) => Promise<{ success: boolean; code?: number }>;
-    signInWithVk: () => Promise<OAuthSignInResult>;
-    signInWithGoogle: () => Promise<OAuthSignInResult>;
-    signInWithTelegram: () => Promise<OAuthSignInResult>;
-    signInWithYandex: () => Promise<OAuthSignInResult>;
     /** Вход по QR (Anixart 11+): ПК показывает QR, телефон подтверждает PIN-кодом. */
     qrLoginStart?: () => Promise<{
       success: boolean;
@@ -170,12 +139,6 @@ export interface AnixApi {
       password: string;
       hash: string;
     }) => Promise<AuthCodeResult>;
-    completeOAuthSignUp: (payload: { login: string; email: string }) => Promise<OAuthSignUpResult>;
-    clearOAuthPending: () => Promise<{ ok: boolean }>;
-    submitOAuthUrl: (url: string) => Promise<{ success: boolean; code?: number; error?: string }>;
-    cancelOAuth: () => Promise<{ ok: boolean }>;
-    bindOAuthService: (provider: 'vk' | 'google' | 'telegram' | 'yandex') => Promise<OAuthBindResult>;
-    unbindOAuthService: (provider: 'vk' | 'google' | 'telegram' | 'yandex') => Promise<OAuthBindResult>;
     logout: () => Promise<void | { switched?: boolean; profileId?: number }>;
     getStatus: () => Promise<{ hasToken: boolean }>;
     listAccounts: () => Promise<{

@@ -4,11 +4,8 @@ const path = require('path');
 const state = require('./app-state');
 const logger = require('../logger');
 
-const PROTOCOL = 'anixart';
-/** VK ID redirect scheme из Anixart Android (VKIDRedirectScheme). */
-const VK_ID_PROTOCOL = 'vk54701760';
-
-const EXTRA_PROTOCOLS = [VK_ID_PROTOCOL];
+/** Своя схема: anixart:// принадлежит официальному клиенту Anixart. */
+const PROTOCOL = 'yumi';
 
 /** @type {string | null} */
 let pendingUrl = null;
@@ -53,7 +50,6 @@ function findDeepLinkInArgv(argv) {
   for (const arg of argv) {
     if (typeof arg !== 'string') continue;
     if (arg.startsWith(`${PROTOCOL}://`)) return arg;
-    if (arg.startsWith(`${VK_ID_PROTOCOL}://`)) return arg;
   }
   return null;
 }
@@ -63,7 +59,7 @@ function findDeepLinkInArgv(argv) {
  * @param {string} protocol
  */
 function registerOneProtocol(app, protocol) {
-  // dev-prev не перехватывает anixart:// у установленной версии.
+  // dev-prev не перехватывает yumi:// у установленной версии.
   if (process.env.ANIXAPP_DEV_PREV === '1') return;
   if (process.defaultApp) {
     if (process.argv.length >= 2) {
@@ -81,9 +77,6 @@ function registerOneProtocol(app, protocol) {
 function registerProtocolClient(app) {
   try {
     registerOneProtocol(app, PROTOCOL);
-    for (const p of EXTRA_PROTOCOLS) {
-      registerOneProtocol(app, p);
-    }
   } catch (err) {
     logger.error('deep-link', `register failed: ${err?.message || err}`);
   }
@@ -93,17 +86,6 @@ function registerProtocolClient(app) {
  * @param {string} url
  */
 function deliverDeepLink(url) {
-  // OAuth callback из браузера: anixart://oauth/… или vk54701760://…
-  try {
-    const { handleOAuthDeepLink } = require('./oauth-login');
-    if (handleOAuthDeepLink(url)) {
-      logger.info('deep-link', 'oauth handled', { url: String(url).slice(0, 80) });
-      return;
-    }
-  } catch (err) {
-    logger.warn('deep-link', 'oauth handler error', { error: String(err?.message || err) });
-  }
-
   const parsed = parseDeepLink(url);
   if (!parsed) {
     logger.warn('deep-link', 'ignored url', { url });
@@ -190,7 +172,6 @@ function handleSecondInstanceArgv(commandLine) {
 
 module.exports = {
   PROTOCOL,
-  VK_ID_PROTOCOL,
   parseDeepLink,
   findDeepLinkInArgv,
   setupDeepLinks,

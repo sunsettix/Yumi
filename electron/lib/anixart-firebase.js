@@ -2,7 +2,7 @@
 
 /**
  * Firebase-проект официального Anixart Android (из google-services / strings.xml).
- * Тот же apiKey, что в OAuth AnixApp — публичный клиентский ключ APK.
+ * DEFAULT_API_KEY — публичный клиентский ключ из APK; FIREBASE_API_KEY в .env его переопределяет.
  */
 
 const DEFAULT_API_KEY = 'AIzaSyBFPckWOsp0MEqb_1gwszvM1ILdUixM-uw';
@@ -11,7 +11,7 @@ function getFirebaseApiKey() {
   const fromEnv = String(process.env.FIREBASE_API_KEY || '').trim();
   if (fromEnv) return fromEnv;
   try {
-    const generated = require('./oauth-env.generated');
+    const generated = require('./env.generated');
     const key = String(generated && generated.FIREBASE_API_KEY || '').trim();
     if (key) return key;
   } catch { /* ignore */ }

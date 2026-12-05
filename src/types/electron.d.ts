@@ -436,6 +436,8 @@ declare global {
       sendPlayerHotkeys?: (hotkeys: PlayerHotkeysSettings) => void;
       // Discord Rich Presence
       discordUpdate?: (data: DiscordUpdatePayload) => void;
+      /** false, пока в electron/lib/brand.js не указан DISCORD_CLIENT_ID. */
+      discordIsConfigured?: () => Promise<boolean>;
       // Theme editor
       openThemeEditor?: (opts: { themeId?: string; isNew?: boolean }) => Promise<void>;
       themeEditorSaved?: (themeId: string) => void;

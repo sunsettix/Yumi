@@ -145,63 +145,6 @@ function createAnixBridgeCore(options = {}) {
     });
   }
 
-  // ── Вход через сервисы: токен сервиса получает телефон (нативное окно AnixOAuth), здесь — только Anixart ──
-  /** @type {{ provider: string, token: string, email: string | null } | null} */
-  let pendingOAuthSignup = null;
-
-  async function loginWithOAuthToken(provider, rawToken) {
-    const token = String(rawToken || '').trim();
-    if (!token) return { success: false, error: `${provider}_no_token` };
-    pendingOAuthSignup = null;
-    const auth = createClient({ token: undefined }).endpoints.auth;
-    let res;
-    if (provider === 'vk') res = await auth.signInWithVk({ vkAccessToken: token });
-    else if (provider === 'google') res = await auth.signInWithGoogle({ googleIdToken: token });
-    else if (provider === 'telegram') res = await auth.signInWithTelegram({ telegramIdToken: token });
-    else if (provider === 'yandex') res = await auth.signInWithYandex({ yandexAccessToken: token });
-    else return { success: false, error: 'unknown_provider' };
-    if (res?.code === DefaultResult.Ok && res?.profileToken?.token) {
-      applyLoginSuccess(res.profile, res.profileToken.token);
-      return { success: true };
-    }
-    if (res?.code === 3 /* OAuthAuthResult.NotRegistered */) {
-      pendingOAuthSignup = { provider, token, email: res?.email || null };
-      return {
-        success: false,
-        needsSignup: true,
-        code: res.code,
-        email: res?.email || null,
-        suggestedLogins: Array.isArray(res?.suggested_logins) ? res.suggested_logins : null,
-      };
-    }
-    return { success: false, code: res?.code };
-  }
-
-  async function completeOAuthSignUp(payload) {
-    const pending = pendingOAuthSignup;
-    if (!pending) return { success: false, error: 'no_pending_oauth' };
-    const login = String(payload?.login || '').trim();
-    const email = String(payload?.email || pending.email || '').trim();
-    if (!login || !email) return { success: false, error: 'login_email_required' };
-    const auth = createClient({ token: undefined }).endpoints.auth;
-    const { provider, token } = pending;
-    let res;
-    if (provider === 'vk') res = await auth.signUpWithVk({ login, email, vkAccessToken: token });
-    else if (provider === 'google') res = await auth.signUpWithGoogle({ login, email, googleIdToken: token });
-    else if (provider === 'telegram') res = await auth.signUpWithTelegram({ login, email, telegramIdToken: token });
-    else res = await auth.signUpWithYandex({ login, email, yandexAccessToken: token });
-    if (res?.code === DefaultResult.Ok && res?.profileToken?.token) {
-      pendingOAuthSignup = null;
-      applyLoginSuccess(res.profile, res.profileToken.token);
-      return { success: true };
-    }
-    const suggestedLogins = Array.isArray(res?.suggested_logins) ? res.suggested_logins : null;
-    if (res?.hash) {
-      return { success: false, code: res.code, needsVerify: true, hash: res.hash, codeTimestampExpires: res.codeTimestampExpires, suggestedLogins };
-    }
-    return { success: false, code: res?.code, suggestedLogins };
-  }
-
   function createClient({ baseUrl, token } = {}) {
     const cfg = loadConfig();
     const client = attachLegacyEndpoints(new Anixart({
@@ -480,62 +423,6 @@ function createAnixBridgeCore(options = {}) {
       }
       return { success: false, code: res?.code };
     },
-    'anix:loginVk': async () => ({
-      success: false,
-      error: 'oauth_electron_only',
-    }),
-    'anix:loginGoogle': async () => ({
-      success: false,
-      error: 'oauth_electron_only',
-    }),
-    'anix:loginTelegram': async () => ({
-      success: false,
-      error: 'oauth_electron_only',
-    }),
-    'anix:loginYandex': async () => ({
-      success: false,
-      error: 'oauth_electron_only',
-    }),
-    'anix:bindOAuthService': async () => ({
-      success: false,
-      error: 'oauth_electron_only',
-    }),
-    'anix:unbindOAuthService': h(async (c, provider) => {
-      const p = String(provider || '').toLowerCase();
-      const pref = c.getClient().endpoints.profilePreference;
-      let res;
-      if (p === 'vk') res = await pref.vkUnbind();
-      else if (p === 'google') res = await pref.googleUnbind();
-      else if (p === 'telegram') res = await pref.telegramUnbind();
-      else if (p === 'yandex') res = await pref.yandexUnbind();
-      else return { success: false, error: 'unknown_provider' };
-      const code = res?.code ?? -1;
-      if (code === 0) return { success: true, code };
-      return { success: false, code };
-    }),
-    'anix:loginOAuthToken': async (_c, [provider, token]) => loginWithOAuthToken(String(provider || '').toLowerCase(), token),
-    'anix:bindOAuthToken': h(async (c, provider, rawToken) => {
-      const p = String(provider || '').toLowerCase();
-      const token = String(rawToken || '').trim();
-      if (!token) return { success: false, error: `${p}_no_token` };
-      const pref = c.getClient().endpoints.profilePreference;
-      let res;
-      if (p === 'vk') res = await pref.vkBind({ accessToken: token });
-      else if (p === 'google') res = await pref.googleBind({ idToken: token });
-      else if (p === 'telegram') res = await pref.telegramBind({ idToken: token });
-      else if (p === 'yandex') res = await pref.yandexBind({ accessToken: token });
-      else return { success: false, error: 'unknown_provider' };
-      const code = res?.code ?? -1;
-      if (code === 0) return { success: true, code };
-      return { success: false, code };
-    }),
-    'anix:oauthCompleteSignUp': async (_c, [payload]) => completeOAuthSignUp(payload),
-    'anix:oauthClearPending': async () => {
-      pendingOAuthSignup = null;
-      return { ok: true };
-    },
-    'anix:oauthSubmitUrl': async () => ({ success: false, error: 'oauth_electron_only' }),
-    'anix:oauthCancel': async () => ({ ok: true }),
     'anix:logout': async () => {
       // То же, что «удалить из списка» для активного аккаунта
       const activeId = Number(loadConfig().profileId) || 0;

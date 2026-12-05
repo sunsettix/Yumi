@@ -32,7 +32,7 @@ yarn-error.log*
 .env.local
 .env.*.local
 auth.json
-electron/lib/oauth-env.generated.js
+electron/lib/env.generated.js
 
 # IDE
 .idea/

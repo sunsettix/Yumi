@@ -89,6 +89,8 @@ ipcMain.handle('app:getSettings', () => {
   }
 });
 
+ipcMain.handle('discord:isConfigured', () => !!discordRpc?.isConfigured?.());
+
 ipcMain.handle('app:saveSettings', (_, settings) => {
   if (settings && typeof settings === 'object') {
     const payload = { ...settings };

@@ -1,11 +1,11 @@
 'use strict';
 
 /**
- * Discord Rich Presence service for AnixApp.
+ * Discord Rich Presence.
  * Gracefully degrades if @xhayper/discord-rpc is not installed or Discord is not running.
  *
- * App ID: 1483170633197027571
- * Required Discord assets (upload at discordapp.com/developers/applications):
+ * App ID: DISCORD_CLIENT_ID in electron/lib/brand.js. Empty → never connects (see README).
+ * Required Discord assets (upload at discord.com/developers/applications):
  *   - logo  — app logo (1024×1024)
  *   - play  — play icon (512×512)
  *   - pause — pause icon (512×512)
@@ -18,7 +18,14 @@
  *       We set type: 3 anyway in case Discord starts respecting it.
  */
 
-const CLIENT_ID = '1483170633197027571';
+const { DISCORD_CLIENT_ID } = require('./lib/brand');
+
+const CLIENT_ID = String(DISCORD_CLIENT_ID || '').trim();
+
+/** Без своего Application ID статус в Discord выключен. */
+function isConfigured() {
+  return CLIENT_ID !== '';
+}
 
 let DiscordRpcLib = null;
 try {
@@ -87,7 +94,7 @@ function setMainWindow(win) {
 
 /** Connect to Discord IPC. Auto-reconnects every 30 s if Discord is not running. */
 async function connect() {
-  if (!DiscordRpcLib || destroyed || paused || rpc) return;
+  if (!CLIENT_ID || !DiscordRpcLib || destroyed || paused || rpc) return;
 
   try {
     rpc = new DiscordRpcLib.Client({ clientId: CLIENT_ID, transport: { type: 'ipc' } });
@@ -388,6 +395,7 @@ function destroy() {
 }
 
 module.exports = {
+  isConfigured,
   connect,
   setMainWindow,
   focusWindow,

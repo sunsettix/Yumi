@@ -2,7 +2,7 @@
  * Браузерный dev-режим: тот же window.anixApi, что в Electron preload,
  * но вызовы идут в Vite middleware /__anix/invoke (vite/anix-web-bridge-plugin.mjs).
  */
-import type { AnixApi, OAuthBindResult, OAuthSignInResult } from '../types/api';
+import type { AnixApi } from '../types/api';
 
 function invokeUrl(): string {
   if (typeof window === 'undefined') return '/__anix/invoke';
@@ -22,16 +22,6 @@ async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
   return json.data as T;
 }
 
-type OAuthProvider = 'vk' | 'google' | 'telegram' | 'yandex';
-
-function oauthSignIn(_provider: OAuthProvider, channel: string): Promise<OAuthSignInResult> {
-  return invoke(channel);
-}
-
-function oauthBind(provider: OAuthProvider): Promise<OAuthBindResult> {
-  return invoke('anix:bindOAuthService', provider);
-}
-
 function buildWebAnixApi(): AnixApi {
   return {
     client: {
@@ -49,10 +39,6 @@ function buildWebAnixApi(): AnixApi {
 
     auth: {
       signIn: (username, password) => invoke('anix:login', username, password),
-      signInWithVk: () => oauthSignIn('vk', 'anix:loginVk'),
-      signInWithGoogle: () => oauthSignIn('google', 'anix:loginGoogle'),
-      signInWithTelegram: () => oauthSignIn('telegram', 'anix:loginTelegram'),
-      signInWithYandex: () => oauthSignIn('yandex', 'anix:loginYandex'),
       qrLoginStart: () => invoke('anix:qrLoginStart'),
       qrLoginPoll: () => invoke('anix:qrLoginPoll'),
       qrLoginCancel: () => invoke('anix:qrLoginCancel'),
@@ -67,12 +53,6 @@ function buildWebAnixApi(): AnixApi {
       restore: (data) => invoke('anix:restore', data),
       restoreVerify: (payload) => invoke('anix:restoreVerify', payload),
       restoreResend: (payload) => invoke('anix:restoreResend', payload),
-      completeOAuthSignUp: (payload) => invoke('anix:oauthCompleteSignUp', payload),
-      clearOAuthPending: () => invoke('anix:oauthClearPending'),
-      submitOAuthUrl: (url: string) => invoke('anix:oauthSubmitUrl', url),
-      cancelOAuth: () => invoke('anix:oauthCancel'),
-      bindOAuthService: (provider) => oauthBind(provider),
-      unbindOAuthService: (provider: string) => invoke('anix:unbindOAuthService', provider),
       logout: () => invoke('anix:logout'),
       listAccounts: () => invoke('anix:listAccounts'),
       switchAccount: (profileId: number) => invoke('anix:switchAccount', profileId),

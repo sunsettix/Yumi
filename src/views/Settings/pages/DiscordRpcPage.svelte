@@ -74,6 +74,7 @@
 
   let hasElectron = $state(false);
   let loaded = $state(false);
+  let configured = $state(false);
   let settings = $state<DiscordRpcSettings>(defaultDiscordRpcSettings());
 
   const navigationEnabled = $derived(settings.discordRpcEnabled && settings.discordRpcShowBrowsing);
@@ -81,6 +82,7 @@
   async function loadSettings() {
     if (!window.electron?.getSettings) return;
     hasElectron = true;
+    configured = (await window.electron.discordIsConfigured?.()) === true;
     const raw = await window.electron.getSettings();
     settings = normalizeDiscordRpcSettings(raw as unknown as Record<string, unknown>);
     loaded = true;
@@ -127,6 +129,19 @@
     <p class="uiv2-settings__status">Статус Discord работает только в десктоп-приложении AnixApp.</p>
   {:else if !loaded}
     <p class="uiv2-settings__status">Загрузка…</p>
+  {:else if !configured}
+    <section class="uiv2-settings__block">
+      <h3 class="uiv2-settings__title">Основное</h3>
+      <div class="uiv2-settings__group">
+        <UiV2SettingsToggle
+          label="Статус в Discord"
+          description="Статус в Discord появится, когда в electron/lib/brand.js будет указан DISCORD_CLIENT_ID (см. README)"
+          checked={false}
+          disabled
+          onChange={() => {}}
+        />
+      </div>
+    </section>
   {:else}
     <section class="uiv2-settings__block">
       <h3 class="uiv2-settings__title">Основное</h3>
