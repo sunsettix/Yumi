@@ -89,7 +89,7 @@ function startFetchAAppBridge(logger) {
       try { pathname = new URL(req.url || '/', 'http://127.0.0.1').pathname; } catch { /* keep */ }
 
       if (req.method === 'GET' && (pathname === '/health' || pathname === '/status')) {
-        sendJson(res, 200, { ok: true, app: 'AnixApp', port: FETCHAAPP_PORT }, origin.echo);
+        sendJson(res, 200, { ok: true, app: 'Yumi', port: FETCHAAPP_PORT }, origin.echo);
         return;
       }
 
@@ -120,7 +120,7 @@ function startFetchAAppBridge(logger) {
 
     httpServer.on('error', (err) => {
       if (err && err.code === 'EADDRINUSE') {
-        logger?.warn?.('fetchaapp', `port ${FETCHAAPP_PORT} busy — расширение откроет AnixApp через протокол`);
+        logger?.warn?.('fetchaapp', `port ${FETCHAAPP_PORT} busy — расширение откроет Yumi через протокол`);
         resolve(null);
         return;
       }

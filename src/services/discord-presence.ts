@@ -74,7 +74,7 @@ export function resolveRoutePresence(input: DiscordPresenceRouteInput): Resolved
   };
 
   if (path === '/') {
-    return { ipcType: 'page', pageKey: 'discordRpcPageHome', details: 'AnixApp', state: 'Главная' };
+    return { ipcType: 'page', pageKey: 'discordRpcPageHome', details: 'Yumi', state: 'Главная' };
   }
   if (path === '/overview') {
     return { ipcType: 'page', pageKey: 'discordRpcPageOverview', details: 'Обзор', state: 'В приложении' };
@@ -200,7 +200,7 @@ export function resolveRoutePresence(input: DiscordPresenceRouteInput): Resolved
   if (/^\/announcement\/[^/]+\/chat$/.test(path)) {
     return { ipcType: 'page', pageKey: 'discordRpcPageAnnouncement', details: 'Объявление', state: 'Чат' };
   }
-  return { ipcType: 'page', pageKey: 'discordRpcPageOther', details: 'AnixApp', state: 'В приложении' };
+  return { ipcType: 'page', pageKey: 'discordRpcPageOther', details: 'Yumi', state: 'В приложении' };
 }
 
 function applyResolved(settings: DiscordRpcSettings, resolved: ResolvedPresence) {
@@ -210,7 +210,7 @@ function applyResolved(settings: DiscordRpcSettings, resolved: ResolvedPresence)
   const sendGenericInApp = () => {
     discordUpdate({
       type: 'page',
-      details: 'AnixApp',
+      details: 'Yumi',
       state: 'В приложении',
       showImages,
     });

@@ -29,7 +29,7 @@ function createMainWindow(deps) {
       sandbox: false,
       backgroundThrottling: true,
     },
-    title: 'AnixApp',
+    title: 'Yumi',
     show: false,
     ...devWindowOptions(),
   };

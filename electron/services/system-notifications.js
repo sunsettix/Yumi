@@ -382,7 +382,7 @@ function createService(deps) {
     ];
     const rawList = Array.isArray(customItems) && customItems.length
       ? customItems.map((s) => ({
-        title: String(s?.title || 'AnixApp'),
+        title: String(s?.title || 'Yumi'),
         body: String(s?.body || ''),
         kind: String(s?.kind || 'default'),
         image: typeof s?.image === 'string' && s.image ? s.image : SAMPLE_POSTER,
@@ -916,7 +916,7 @@ function createService(deps) {
     try {
       const fallback = getIconPath();
       const iconPath = await resolveToastIconPath(image, fallback);
-      const safeTitle = title || 'AnixApp';
+      const safeTitle = title || 'Yumi';
       const safeBody = body || '';
       const crop = imageCrop === 'none' ? 'none' : 'circle';
 
@@ -1110,7 +1110,7 @@ function createService(deps) {
     const { wantNative, wantBanner, wantSound } = resolveCallMode(settings, payload.kind);
     if (!wantNative && !wantBanner && !wantSound) return;
 
-    const title = payload.title || 'AnixApp';
+    const title = payload.title || 'Yumi';
     const displayBody = settings.showPreview
       ? (settings.bannerStyle === 'minimal' ? '' : (payload.body || ''))
       : 'У вас новое уведомление';
@@ -1248,7 +1248,7 @@ function createService(deps) {
           deepLink: { type: 'profile-badge', id: 0 },
         },
         default: {
-          title: 'AnixApp',
+          title: 'Yumi',
           body: 'Превью баннера и системного тоста',
           kind: 'default',
           image: SAMPLE_POSTER,

@@ -33,7 +33,7 @@ function patchPathPrefixedBaseUrl(client) {
 }
 
 /**
- * Совместимость AnixApp (AnixartJS 0.1.x API) → AnixApi 0.3.x
+ * Совместимость со старым API (AnixartJS 0.1.x) → AnixApi 0.3.x
  * @param {import('anixapi').Anixart} client
  */
 function attachLegacyEndpoints(client) {

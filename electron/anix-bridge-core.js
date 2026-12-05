@@ -43,8 +43,8 @@ function writeJson(file, data) {
 }
 
 function createAnixBridgeCore(options = {}) {
-  const configPath = options.configPath ?? path.join(os.homedir(), '.anixapp', 'web-config.json');
-  const userDataPath = options.userDataPath ?? path.join(os.homedir(), '.anixapp', 'web-user-data');
+  const configPath = options.configPath ?? path.join(os.homedir(), '.yumi', 'web-config.json');
+  const userDataPath = options.userDataPath ?? path.join(os.homedir(), '.yumi', 'web-user-data');
   ensureDir(userDataPath);
   const watchProgressStore = createWatchProgressStore(path.join(userDataPath, 'watch-progress.json'));
 
@@ -213,7 +213,7 @@ function createAnixBridgeCore(options = {}) {
       const { baseUrl } = c.loadConfig();
       const client = c.createClient({ baseUrl, token: undefined });
       if (typeof client.endpoints.auth.qrCreate !== 'function') return { success: false, code: -2 };
-      const res = await client.endpoints.auth.qrCreate({ device: 'AnixApp · Web' });
+      const res = await client.endpoints.auth.qrCreate({ device: 'Yumi · Web' });
       if (res?.code !== DefaultResult.Ok || !res?.key || !res?.secret) {
         qrLoginSession = null;
         return { success: false, code: res?.code };

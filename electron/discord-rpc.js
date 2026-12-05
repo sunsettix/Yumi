@@ -196,7 +196,7 @@ function setBrowsing(startTimestamp) {
     details: 'Просматривает аниме',
     state: 'В главном меню',
     largeImageKey: 'logo',
-    largeImageText: 'AnixApp — Anixart клиент',
+    largeImageText: 'Yumi — Anixart клиент',
     startTimestamp: startTimestamp ?? Math.floor(Date.now() / 1000),
     instance: false,
   });
@@ -211,7 +211,7 @@ function setPage({ details, state: pageState }) {
     details: safeStr(details) || 'В приложении',
     state: safeStr(pageState) || undefined,
     largeImageKey: 'logo',
-    largeImageText: 'AnixApp — Anixart клиент',
+    largeImageText: 'Yumi — Anixart клиент',
     startTimestamp: Math.floor(Date.now() / 1000),
     instance: false,
   });
@@ -233,9 +233,9 @@ function setViewingRelease({ title, posterUrl, state: pageState }) {
     details: safeStr(truncate(title || 'Аниме')),
     state: safeStr(pageState || 'Просматривает страницу аниме'),
     largeImageKey: _imageKey(posterUrl),
-    largeImageText: truncate(title || 'AnixApp', 128),
+    largeImageText: truncate(title || 'Yumi', 128),
     smallImageKey: 'logo',
-    smallImageText: 'AnixApp',
+    smallImageText: 'Yumi',
     instance: false,
   });
 }
@@ -259,7 +259,7 @@ function setViewingProfile({ username, avatarUrl, isSelf, state: pageState }) {
     largeImageKey: _imageKey(avatarUrl),
     largeImageText: displayName,
     smallImageKey: 'logo',
-    smallImageText: 'AnixApp',
+    smallImageText: 'Yumi',
     instance: false,
   });
 }
@@ -270,9 +270,9 @@ function setViewingCollection({ title, imageUrl, state: pageState }) {
     details: safeStr(truncate(title || 'Коллекция')),
     state: safeStr(pageState || 'Просматривает коллекцию'),
     largeImageKey: _imageKey(imageUrl),
-    largeImageText: truncate(title || 'AnixApp', 128),
+    largeImageText: truncate(title || 'Yumi', 128),
     smallImageKey: 'logo',
-    smallImageText: 'AnixApp',
+    smallImageText: 'Yumi',
     instance: false,
   });
 }
@@ -314,7 +314,7 @@ function setWatching({ title, ep, sourceName, dubberName, paused, currentTime, d
     details: safeStr(truncate(title || 'Аниме')),
     state: stateText,
     largeImageKey: poster,
-    largeImageText: truncate(title || 'AnixApp', 128),
+    largeImageText: truncate(title || 'Yumi', 128),
     smallImageKey: paused ? 'pause' : 'play',
     smallImageText: paused ? 'На паузе' : 'Воспроизводится',
     instance: false,

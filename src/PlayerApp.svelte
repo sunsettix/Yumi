@@ -38,7 +38,7 @@
     <span class="player-titlebar__logo" aria-hidden="true">
       <img src="logo/512x512.png" alt="" class="player-titlebar__logo-img" />
     </span>
-    <span class="player-titlebar__title">AnixApp</span>
+    <span class="player-titlebar__title">Yumi</span>
   </div>
   <div class="player-titlebar__controls">
     <UiV2Tooltip text={pinned ? 'Открепить окно (P)' : 'Поверх всех окон (P)'} placement="bottom" showDelay={80}>

@@ -2345,7 +2345,7 @@
     if (!pipActive) return;
     const title = (watchState.title || '').trim();
     const episode = pipEpisodeLabel;
-    const label = title && episode ? `${title} · ${episode}` : (title || 'AnixApp');
+    const label = title && episode ? `${title} · ${episode}` : (title || 'Yumi');
     document.title = label;
     window.electron?.setPlayerWindowTitle?.({ title, episode });
   }
@@ -2365,7 +2365,7 @@
 
   function restoreAfterPip() {
     setPipChrome(false);
-    document.title = 'AnixApp — Просмотр';
+    document.title = 'Yumi — Просмотр';
     window.electron?.setPlayerWindowTitle?.({ title: '', episode: '' });
     if (pipWasUpscale && player.upscaleEnabled) void startUpscale();
     pipWasUpscale = false;

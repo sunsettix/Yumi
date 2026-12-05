@@ -5,7 +5,7 @@ const state = require('../lib/app-state');
 const { showMainWindowAndSend } = require('./main-window');
 
 // app.name в dev берётся из package.json («anixapp»), поэтому название задано явно.
-const APP_NAME = 'AnixApp';
+const { APP_NAME } = require('../lib/brand');
 
 // Разделы для меню «Переход» присылает рендерер — это те же пункты, что в боковой панели.
 const MAX_NAV_ITEMS = 32;

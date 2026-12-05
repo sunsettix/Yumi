@@ -14,8 +14,6 @@
   import { requestOpenExternal } from '../utils/external-link';
   import { GITHUB_ISSUES_URL } from '../constants/brand';
 
-  const DISCORD_INVITE = 'https://discord.gg/qdFMFxzU9A';
-
   interface Props {
     allowWeb?: boolean;
     onChoose: (kind: MobilePlayerKind, remember: boolean, playerId?: ExternalPlayerId) => void;
@@ -220,17 +218,12 @@
           </ul>
         {/if}
         <p class="dpc-suggest__text">
-          Нужен другой плеер? Напишите issue на GitHub или в Discord <strong>#баги-запросы</strong>.
+          Нужен другой плеер? Напишите issue на GitHub.
         </p>
         <ul class="dpc-suggest__links">
           <li>
             <button type="button" class="dpc-suggest__btn" onclick={() => openLink(GITHUB_ISSUES_URL)}>
               GitHub Issues
-            </button>
-          </li>
-          <li>
-            <button type="button" class="dpc-suggest__btn" onclick={() => openLink(DISCORD_INVITE)}>
-              Discord · #баги-запросы
             </button>
           </li>
         </ul>
@@ -367,9 +360,6 @@
     font-size: 0.9rem;
     line-height: 1.45;
     color: var(--uikit-v2-text, #f2f2f7);
-  }
-  .dpc-suggest__text strong {
-    font-weight: 650;
   }
   .dpc-suggest__links {
     list-style: none;

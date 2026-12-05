@@ -26,7 +26,7 @@ function createThemeEditorWindow(themeId, isNew) {
     frame: false,
     titleBarStyle: 'hidden',
     ...macTitleBarOptions(44),
-    title: 'AnixApp — Редактор темы',
+    title: 'Yumi — Редактор темы',
     show: false,
     resizable: true,
     webPreferences: {
@@ -108,10 +108,10 @@ ipcMain.handle('tool:openUpscale', () => {
 // ——— Article composer window ———
 
 function composerWindowTitle(payload) {
-  if (payload?.isSuggestion) return 'AnixApp — Предложение записи';
-  if (payload?.editArticle?.id) return 'AnixApp — Редактирование';
-  if (payload?.repostArticle?.id) return 'AnixApp — Репост';
-  return 'AnixApp — Новая запись';
+  if (payload?.isSuggestion) return 'Yumi — Предложение записи';
+  if (payload?.editArticle?.id) return 'Yumi — Редактирование';
+  if (payload?.repostArticle?.id) return 'Yumi — Репост';
+  return 'Yumi — Новая запись';
 }
 
 function createComposerWindow(payload) {

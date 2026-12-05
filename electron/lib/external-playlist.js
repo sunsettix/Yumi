@@ -45,7 +45,7 @@ function writeTempM3uPlaylist(entries, opts = {}) {
 }
 
 function episodePlaylistTitle(releaseTitle, position, episodeName) {
-  const base = String(releaseTitle || '').trim() || 'AnixApp';
+  const base = String(releaseTitle || '').trim() || 'Yumi';
   const ep = Number(position);
   const epLabel = Number.isFinite(ep) ? `${ep} серия` : 'серия';
   const name = String(episodeName || '').trim();

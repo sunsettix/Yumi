@@ -20,7 +20,7 @@ const RELEASE_IDS = (process.argv.slice(2).map(Number).filter(Boolean).length
   ? process.argv.slice(2).map(Number).filter(Boolean)
   : [17419, 1605, 20290, 1387]);
 
-const cfgPath = path.join(os.homedir(), '.anixapp', 'web-config.json');
+const cfgPath = path.join(os.homedir(), '.yumi', 'web-config.json');
 const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const client = attachLegacyEndpoints(new Anixart({
   baseUrl: cfg.baseUrl || 'https://api-s.anixsekai.com',

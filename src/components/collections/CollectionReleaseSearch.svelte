@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Поиск тайтлов для редактора коллекции: каталог AnixApp, при его недоступности — поиск Anixart. */
+  /** Поиск тайтлов для редактора коллекции через поиск Anixart. */
   import { onDestroy } from 'svelte';
   import { iconCheck, iconPlus, iconSearch } from '../icons';
   import UiV2Button from '../uikit-v2/UiV2Button.svelte';

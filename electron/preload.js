@@ -24,7 +24,7 @@ ipcRenderer.on('player:fullscreen', (_, isFullscreen) => {
 });
 
 ipcRenderer.on('player:windowTitle', (_, title) => {
-  const label = typeof title === 'string' && title.trim() ? title.trim() : 'AnixApp';
+  const label = typeof title === 'string' && title.trim() ? title.trim() : 'Yumi';
   document.title = label;
 });
 

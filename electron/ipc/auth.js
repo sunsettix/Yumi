@@ -13,7 +13,7 @@ const QR_STATUS_CONFIRMED = 2;
 
 function qrDeviceName() {
   const os = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[process.platform] || process.platform;
-  return `AnixApp · ${os}`;
+  return `Yumi · ${os}`;
 }
 
 function register(deps) {

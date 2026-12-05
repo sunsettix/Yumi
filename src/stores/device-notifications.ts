@@ -259,7 +259,7 @@ function buildPersonalizedTest(
     default:
       return {
         id,
-        title: 'AnixApp',
+        title: 'Yumi',
         body: pickText([
           'Так выглядят уведомления на этом устройстве',
           'Превью баннера и системного тоста',
@@ -540,7 +540,7 @@ async function showWebNotification(title: string, body: string): Promise<boolean
       permission = await Notification.requestPermission();
     }
     if (permission !== 'granted') return false;
-    const n = new Notification(title || 'AnixApp', {
+    const n = new Notification(title || 'Yumi', {
       body: body || '',
       silent: !get(deviceNotificationSettings).soundEnabled,
     });
@@ -567,10 +567,10 @@ export async function sendTestDeviceNotification(kind?: string): Promise<void> {
   try {
     const [people, favorites] = await Promise.all([loadTestPeople(), loadTestFavorites()]);
     const payload = buildPersonalizedTest(key, people, favorites);
-    const ok = await showWebNotification(payload.title || 'AnixApp', payload.body || '');
+    const ok = await showWebNotification(payload.title || 'Yumi', payload.body || '');
     if (!ok) await previewNotificationSound(get(deviceNotificationSettings).soundId);
   } catch {
-    await showWebNotification('AnixApp', 'Тестовое уведомление');
+    await showWebNotification('Yumi', 'Тестовое уведомление');
   }
 }
 
@@ -610,7 +610,7 @@ export async function showDeviceNotification(payload: DeviceNotificationPayload)
   }
 
   if (!s.useNativeNotifications) return;
-  const title = payload.title || 'AnixApp';
+  const title = payload.title || 'Yumi';
   const body = s.showPreview ? (payload.body || '') : '';
   await showWebNotification(title, body);
 }
@@ -663,7 +663,7 @@ function notificationTitle(kind: string): string {
     case 'badge':
       return 'Новое достижение';
     default:
-      return 'AnixApp';
+      return 'Yumi';
   }
 }
 

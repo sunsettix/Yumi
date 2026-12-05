@@ -126,7 +126,7 @@
 
 <div class="uiv2-settings">
   {#if !hasElectron}
-    <p class="uiv2-settings__status">Статус Discord работает только в десктоп-приложении AnixApp.</p>
+    <p class="uiv2-settings__status">Статус Discord работает только в десктоп-приложении Yumi.</p>
   {:else if !loaded}
     <p class="uiv2-settings__status">Загрузка…</p>
   {:else if !configured}
@@ -148,14 +148,14 @@
       <div class="uiv2-settings__group">
         <UiV2SettingsToggle
           label="Статус в Discord"
-          description="Показывать в профиле Discord, чем вы заняты в AnixApp. Нужен запущенный Discord на этом ПК."
+          description="Показывать в профиле Discord, чем вы заняты в Yumi. Нужен запущенный Discord на этом ПК."
           checked={settings.discordRpcEnabled}
           onChange={(checked) => save({ discordRpcEnabled: checked })}
         />
 
         <UiV2SettingsToggle
           label="Где вы в приложении"
-          description="Показывать текущий раздел в статусе. Если выключить — в Discord будет просто «AnixApp · В приложении»."
+          description="Показывать текущий раздел в статусе. Если выключить — в Discord будет просто «Yumi · В приложении»."
           checked={settings.discordRpcShowBrowsing}
           disabled={!settings.discordRpcEnabled}
           onChange={(checked) => save({ discordRpcShowBrowsing: checked })}
@@ -236,7 +236,7 @@
 
         <UiV2SettingsToggle
           label="Обложки и аватары"
-          description="Постер аниме или аватар профиля вместо логотипа AnixApp."
+          description="Постер аниме или аватар профиля вместо логотипа Yumi."
           checked={settings.discordRpcShowImages}
           disabled={!settings.discordRpcEnabled}
           onChange={(checked) => save({ discordRpcShowImages: checked })}

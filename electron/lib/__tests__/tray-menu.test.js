@@ -122,8 +122,8 @@ describe('countActiveDownloads', () => {
 
 describe('trayTooltip', () => {
   it('добавляет число загрузок, только если они идут', () => {
-    assert.equal(trayTooltip(baseModel()), 'AnixApp');
-    assert.equal(trayTooltip(baseModel({ activeDownloads: 2 })), 'AnixApp — загрузки: 2');
+    assert.equal(trayTooltip(baseModel()), 'Yumi');
+    assert.equal(trayTooltip(baseModel({ activeDownloads: 2 })), 'Yumi — загрузки: 2');
   });
 });
 
@@ -138,7 +138,7 @@ describe('buildTrayTemplate', () => {
       'Тайтл 1 · 7 серия',
       'Тайтл 2 · 7 серия',
       'Вся история',
-      'Открыть AnixApp',
+      'Открыть Yumi',
       'Поиск',
       'Закладки',
       'Расписание',
@@ -155,7 +155,7 @@ describe('buildTrayTemplate', () => {
     const { actions } = makeActions();
     const t = buildTrayTemplate(baseModel({ loggedIn: false, history, accounts: [] }), actions, 'linux');
     assert.deepEqual(labels(t), [
-      'Открыть AnixApp',
+      'Открыть Yumi',
       'Поиск',
       'Расписание',
       'Загрузки',
@@ -169,10 +169,10 @@ describe('buildTrayTemplate', () => {
   it('без истории блок «Продолжить просмотр» не показывается', () => {
     const { actions } = makeActions();
     const t = buildTrayTemplate(baseModel(), actions, 'darwin');
-    assert.equal(t[0].label, 'Открыть AnixApp');
+    assert.equal(t[0].label, 'Открыть Yumi');
   });
 
-  it('macOS: серия в sublabel, постер иконкой, «Завершить AnixApp»', () => {
+  it('macOS: серия в sublabel, постер иконкой, «Завершить Yumi»', () => {
     const { actions } = makeActions();
     const icon = { fake: 'image' };
     const t = buildTrayTemplate(baseModel({ history, icons: { 1: icon } }), actions, 'darwin');
@@ -180,7 +180,7 @@ describe('buildTrayTemplate', () => {
     assert.equal(item.sublabel, '7 серия · AniLibria');
     assert.equal(item.icon, icon);
     assert.equal(t.find((i) => i.label === 'Тайтл 2').icon, undefined);
-    assert.equal(t[t.length - 1].label, 'Завершить AnixApp');
+    assert.equal(t[t.length - 1].label, 'Завершить Yumi');
   });
 
   it('Linux: постеры не ставит', () => {
@@ -217,7 +217,7 @@ describe('buildTrayTemplate', () => {
     const click = (label) => t.find((i) => i.label === label).click();
     click('Тайтл 1 · 7 серия');
     click('Вся история');
-    click('Открыть AnixApp');
+    click('Открыть Yumi');
     click('Поиск');
     click('Закладки');
     click('Расписание');

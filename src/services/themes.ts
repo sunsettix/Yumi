@@ -213,7 +213,7 @@ export function applyThemeById(id: string): void {
 
 // ── Theme Seed ─────────────────────────────────────────────────────────────────
 
-const SEED_PREFIX = 'AnixApp-TH';
+const SEED_PREFIX = 'Yumi-TH';
 
 /** Order of color keys packed into a seed. */
 const SEED_KEYS: Array<keyof ThemeVars> = [

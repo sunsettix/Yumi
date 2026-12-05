@@ -233,7 +233,7 @@ export function mountNotificationBanner(root: HTMLElement): void {
 
     const image = typeof item.image === 'string' ? item.image.trim() : '';
     const plainBody = toPlainText(item.body || '');
-    const kindLabel = (item.title || 'AnixApp').trim();
+    const kindLabel = (item.title || 'Yumi').trim();
     const bodyHtml = toSafeBodyHtml(plainBody || kindLabel);
     const timeStr = formatTime(item.time);
 
@@ -358,7 +358,7 @@ export function mountNotificationBanner(root: HTMLElement): void {
     const bodyEl = el.querySelector('.uiv2-notif-toast__body');
     const timeEl = el.querySelector('.uiv2-notif-toast__time');
     if (kindEl && item.title) kindEl.textContent = item.title;
-    if (bodyEl) bodyEl.innerHTML = toSafeBodyHtml(plain || item.title || 'AnixApp');
+    if (bodyEl) bodyEl.innerHTML = toSafeBodyHtml(plain || item.title || 'Yumi');
     if (timeEl) timeEl.textContent = formatTime(item.time);
     if (item.image) {
       const url = bgUrl(item.image);

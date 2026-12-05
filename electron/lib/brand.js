@@ -2,7 +2,7 @@
 
 /**
  * Имя, репозиторий и идентификаторы Yumi — в одном месте.
- * Yumi основан на AnixApp от Maks1mio (PolyForm Noncommercial 1.0.0).
+ * Yumi основан на проекте Maks1mio/anixapp (PolyForm Noncommercial 1.0.0).
  */
 module.exports = {
   APP_NAME: 'Yumi',

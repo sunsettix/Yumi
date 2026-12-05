@@ -1081,7 +1081,7 @@
               class:upd__logo--boss-hit={bossFighting}
               class:upd__logo--unlocked={keygenUnlocked}
               style={logoStyle}
-              aria-label={keygenUnlocked ? 'Логотип — 5 ударов для реванша' : 'Логотип AnixApp'}
+              aria-label={keygenUnlocked ? 'Логотип — 5 ударов для реванша' : 'Логотип Yumi'}
               tabindex={keygenOpen ? -1 : 0}
               onpointerdown={onLogoPointerDown}
               onpointerup={onLogoPointerUp}

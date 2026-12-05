@@ -65,7 +65,7 @@ function writeReadme(dir) {
     fs.writeFileSync(
       marker,
       [
-        'AnixApp — папка диагностики',
+        'Yumi — папка диагностики',
         '',
         'live-YYYY-MM-DDTHH-mm-ss.jsonl  — журнал одной сессии запуска',
         `${CURRENT_POINTER}                 — имя текущего файла сессии`,
@@ -638,7 +638,7 @@ function buildReadme({ device, counts, eventCount }) {
   const paths = getPaths();
 
   return [
-    'AnixApp — диагностический архив',
+    'Yumi — диагностический архив',
     '================================',
     '',
     'Что внутри:',
@@ -658,7 +658,7 @@ function buildReadme({ device, counts, eventCount }) {
     '  Логины, пути домашней папки и содержимое файлов не включаются.',
     '',
     'Кратко об устройстве:',
-    `  Приложение:  AnixApp ${device.app?.version || '—'}`,
+    `  Приложение:  Yumi ${device.app?.version || '—'}`,
     `  ОС:          ${osLine}`,
     `  CPU:         ${cpu} × ${device.cpu?.cores || '?'}`,
     `  RAM:         ${ram} (свободно ${device.memory?.freeGb ?? '—'} ГБ)`,
@@ -706,7 +706,7 @@ async function exportZipWithDialog(browserWindow) {
   if (confirm.response !== 0) return { ok: false, canceled: true };
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const defaultPath = path.join(app.getPath('documents'), `anixapp-diagnostics-${stamp}.zip`);
+  const defaultPath = path.join(app.getPath('documents'), `yumi-diagnostics-${stamp}.zip`);
   const { canceled, filePath } = await dialog.showSaveDialog(parent, {
     title: 'Сохранить диагностику',
     defaultPath,

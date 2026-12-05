@@ -409,7 +409,7 @@ export function renderThemeEditor(): HTMLElement {
   const seedImportInput = document.createElement('input');
   seedImportInput.type        = 'text';
   seedImportInput.className   = 'te-seed-import-input';
-  seedImportInput.placeholder = 'AnixApp-TH… (вставить чужой сид)';
+  seedImportInput.placeholder = 'Yumi-TH… (вставить чужой сид)';
   seedImportInput.spellcheck  = false;
 
   const seedApplyBtn = document.createElement('button');

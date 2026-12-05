@@ -202,7 +202,7 @@ function sourceWebPlayerShellHtml(episodeUrl, opts = {}) {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-  const initialTitle = String(opts.title || 'AnixApp')
+  const initialTitle = String(opts.title || 'Yumi')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -773,7 +773,7 @@ async function nodeDirectEmbedHint(releaseId, sourceId, ep) {
 function sourceWebLoadingHtml(message) {
   const text = String(message || 'Загрузка…');
   return `data:text/html;charset=utf-8,${encodeURIComponent(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AnixApp</title></head>
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Yumi</title></head>
 <body style="margin:0;background:#0d0d0d;color:#ccc;font:15px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">
 <p>${text.replace(/</g, '&lt;')}</p></body></html>`,
   )}`;
@@ -861,7 +861,7 @@ async function openStandaloneSourceWindow(params, url, referer, ses) {
   const win = new BrowserWindow({
     width: 1280,
     height: 720,
-    title: String(params.title || 'AnixApp'),
+    title: String(params.title || 'Yumi'),
     autoHideMenuBar: true,
     webPreferences: {
       session: ses,
@@ -917,7 +917,7 @@ async function createSourceWebPlayerWindow(params) {
     frame: false,
     titleBarStyle: 'hidden',
     ...macTitleBarOptions(),
-    title: String(params.title || 'AnixApp — Веб-плеер'),
+    title: String(params.title || 'Yumi — Веб-плеер'),
     backgroundColor: '#0d0d0d',
     show: true,
     webPreferences: {
@@ -1067,7 +1067,7 @@ async function createPlayerWindow(params) {
     frame: false,
     titleBarStyle: 'hidden',
     ...macTitleBarOptions(),
-    title: 'AnixApp — Просмотр',
+    title: 'Yumi — Просмотр',
     backgroundColor: '#0d0d0d',
     show: false,
     webPreferences: {
@@ -1425,7 +1425,7 @@ function playerWindowTitle(payload) {
   const title = String(payload?.title ?? '').trim();
   const episode = String(payload?.episode ?? '').trim();
   if (title && episode) return `${title} · ${episode}`;
-  return title || 'AnixApp — Просмотр';
+  return title || 'Yumi — Просмотр';
 }
 
 ipcMain.on('player:setWindowTitle', (event, payload) => {

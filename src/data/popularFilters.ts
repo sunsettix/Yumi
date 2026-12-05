@@ -25,7 +25,7 @@ export const POPULAR_SOURCE_TABS: readonly { id: PopularSource; label: string }[
   { id: 'anixart', label: 'Anixart' },
 ];
 
-/** Этих типов нет в условиях вкладок Anixart: только каталог AnixApp. */
+/** Этих типов нет в условиях вкладок Anixart: они были только в каталоге сервера оригинала. */
 export function isAnixappOnlyTab(tab: PopularViewTab): tab is 'series' | 'specials' {
   return tab === 'series' || tab === 'specials';
 }
@@ -89,7 +89,7 @@ export function popularSortOptions(source: PopularSource): SortOption[] {
   return SORT_OPTIONS[source];
 }
 
-/** Фильтры живут только в режиме AnixApp: при смене источника выбор сохраняется на потом. */
+/** Фильтры живут только в режиме каталога оригинала: при смене источника выбор сохраняется на потом. */
 export function withSource(f: PopularFilters, source: PopularSource): PopularFilters {
   return { ...f, source };
 }
@@ -168,7 +168,7 @@ export function popularFilterArgs(tab: PopularViewTab, f: PopularFilters): Recor
   return body;
 }
 
-/** Условия вкладки для каталога AnixApp (у него нет фильтра по числу серий). */
+/** Условия вкладки для каталога оригинала (у него нет фильтра по числу серий). */
 const BROWSE_TAB: Record<PopularViewTab, { statusId?: number; categoryId?: number }> = {
   all: {},
   ongoing: { statusId: 2 },

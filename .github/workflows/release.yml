@@ -8,7 +8,8 @@ permissions:
   contents: write
 
 jobs:
-  # ── Windows (.exe) ──────────────────────────────────────────
+  # Сборка установщика Windows и публикация релиза по тегу v*.
+  # Секретов кроме GITHUB_TOKEN не нужно: см. README, «Необязательные настройки».
   build-windows:
     runs-on: windows-latest
     steps:
@@ -27,182 +28,12 @@ jobs:
       - run: yarn build:win
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          ANIXART_PROXY_APP_KEY: ${{ secrets.ANIXART_PROXY_APP_KEY }}
-          ANIXBACK_PROXY_TARGET: ${{ secrets.ANIXBACK_PROXY_TARGET }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-artifacts
-          path: |
-            release/*.exe
-            release/latest.yml
-            release/*.blockmap
-
-  # ── Linux (.deb) ────────────────────────────────────────────
-  build-linux-deb:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: yarn
-
-      - name: Set version from tag
-        run: node scripts/set-version-from-tag.js
-
-      - run: yarn install --frozen-lockfile
-
-      - run: yarn build:linux-deb
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          ANIXART_PROXY_APP_KEY: ${{ secrets.ANIXART_PROXY_APP_KEY }}
-          ANIXBACK_PROXY_TARGET: ${{ secrets.ANIXBACK_PROXY_TARGET }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-deb-artifacts
-          path: release/*.deb
-
-  # ── Linux AppImage ──────────────────────────────────────────
-  build-linux-appimage:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: yarn
-
-      - name: Set version from tag
-        run: node scripts/set-version-from-tag.js
-
-      - run: yarn install --frozen-lockfile
-
-      - run: yarn build:linux-appimage
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          ANIXART_PROXY_APP_KEY: ${{ secrets.ANIXART_PROXY_APP_KEY }}
-          ANIXBACK_PROXY_TARGET: ${{ secrets.ANIXBACK_PROXY_TARGET }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-appimage-artifacts
-          path: release/*.AppImage
-
-  # ── Linux Arch (.pkg.tar.zst) ───────────────────────────────
-  build-linux-arch:
-    runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install build dependencies
-        run: |
-          pacman -Syu --noconfirm
-          pacman -S --noconfirm base-devel nodejs npm git fakeroot libxcrypt-compat
-          npm install -g yarn
-
-      - name: Set version from tag
-        run: node scripts/set-version-from-tag.js
-
-      - name: Create non-root build user
-        run: |
-          useradd -m builder
-          echo 'builder ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
-          chown -R builder:builder .
-
-      - name: Install dependencies
-        run: su builder -c 'yarn install --frozen-lockfile'
-
-      - name: Write secrets to .env
-        env:
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
-          ANIXART_PROXY_APP_KEY: ${{ secrets.ANIXART_PROXY_APP_KEY }}
-          ANIXBACK_PROXY_TARGET: ${{ secrets.ANIXBACK_PROXY_TARGET }}
-        run: |
-          printf 'FIREBASE_API_KEY=%s\n' "$FIREBASE_API_KEY" > .env
-          printf 'VITE_GIPHY_API_KEY=%s\n' "$VITE_GIPHY_API_KEY" >> .env
-          printf 'ANIXART_PROXY_APP_KEY=%s\n' "$ANIXART_PROXY_APP_KEY" >> .env
-          printf 'ANIXBACK_PROXY_TARGET=%s\n' "$ANIXBACK_PROXY_TARGET" >> .env
-          chown builder:builder .env
-
-      - name: Build Arch package
-        run: su builder -c 'yarn build:linux-arch'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          ANIXART_PROXY_APP_KEY: ${{ secrets.ANIXART_PROXY_APP_KEY }}
-          ANIXBACK_PROXY_TARGET: ${{ secrets.ANIXBACK_PROXY_TARGET }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-arch-artifacts
-          path: |
-            release/*.pacman
-            release/*.pkg.tar.zst
-
-  # ── macOS (.dmg, arm64 + x64) ───────────────────────────────
-  build-macos:
-    strategy:
-      matrix:
-        # Нативная сборка под каждую архитектуру: ffmpeg-static ставит бинарник только для хоста
-        os: [macos-latest, macos-15-intel]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: yarn
-
-      - name: Set version from tag
-        run: node scripts/set-version-from-tag.js
-
-      - run: yarn install --frozen-lockfile
-
-      - run: yarn build:mac
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VITE_GIPHY_API_KEY: ${{ secrets.VITE_GIPHY_API_KEY }}
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          ANIXART_PROXY_APP_KEY: ${{ secrets.ANIXART_PROXY_APP_KEY }}
-          ANIXBACK_PROXY_TARGET: ${{ secrets.ANIXBACK_PROXY_TARGET }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-${{ matrix.os }}-artifacts
-          path: release/*.dmg
-
-  # ── Create GitHub Release ───────────────────────────────────
-  create-release:
-    needs: [build-windows, build-linux-deb, build-linux-appimage, build-linux-arch, build-macos]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-
-      - name: List artifacts
-        run: ls -la artifacts/
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*
+          files: |
+            release/*.exe
+            release/latest.yml
+            release/*.blockmap
           generate_release_notes: true
           draft: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -11,7 +11,7 @@
     name: string;
     /** URL значка Anixart (картинка или Lottie .json) */
     url?: string | null;
-    /** Готовый src картинки (значки AnixApp) */
+    /** Готовый src картинки значка */
     imageSrc?: string | null;
     onhover?: () => void;
     children: Snippet;

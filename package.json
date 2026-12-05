@@ -1,9 +1,9 @@
 {
-    "name": "anixapp",
-    "desktopName": "anixapp.desktop",
-    "version": "0.1.68",
-    "description": "Быстрый клиент для просмотра аниме на базе Anixart API",
-    "repository": "github:Anixapp-Community/anixapp",
+    "name": "yumi",
+    "desktopName": "yumi.desktop",
+    "version": "0.1.0",
+    "description": "Yumi — клиент для просмотра аниме на базе Anixart API",
+    "repository": "github:sunsettix/yumi",
     "main": "electron/main.js",
     "scripts": {
         "install:no-esbuild-postinstall": "cross-env ESBUILD_SKIP_POSTINSTALL=1 yarn install",
@@ -38,7 +38,7 @@
         "anixart",
         "electron"
     ],
-    "author": "",
+    "author": "sunsettix",
     "license": "PolyForm-Noncommercial-1.0.0",
     "devDependencies": {
         "@electron/rebuild": "^4.2.1",
@@ -106,8 +106,8 @@
         "uuid": "^11.1.1"
     },
     "build": {
-        "appId": "com.anixapp.client",
-        "productName": "AnixApp",
+        "appId": "io.github.sunsettix.yumi",
+        "productName": "Yumi",
         "directories": {
             "output": "release"
         },
@@ -141,8 +141,8 @@
             ],
             "icon": "public/logo",
             "category": "Network",
-            "maintainer": "Maks1mio",
-            "executableName": "anixapp",
+            "maintainer": "sunsettix",
+            "executableName": "yumi",
             "syncDesktopName": true
         },
         "deb": {

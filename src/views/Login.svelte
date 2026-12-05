@@ -683,8 +683,8 @@
       <span class="titlebar__logo" aria-hidden="true">
         <img src="logo/512x512.png" alt="" class="titlebar__logo-img" />
       </span>
-      <div class="titlebar__brand" title={appVersion ? `AnixApp v${appVersion}` : 'AnixApp'}>
-        <span class="titlebar__title">AnixApp</span>
+      <div class="titlebar__brand" title={appVersion ? `Yumi v${appVersion}` : 'Yumi'}>
+        <span class="titlebar__title">Yumi</span>
         {#if appVersion}
           <span class="titlebar__version">v{appVersion}</span>
         {/if}
@@ -786,7 +786,7 @@
       {#if !tv}
         <img class="auth__logo" src="logo/512x512.png" alt="" />
       {/if}
-      <h1 class="auth__title">AnixApp</h1>
+      <h1 class="auth__title">Yumi</h1>
 
       <div class="auth__morph" bind:this={morphEl}>
         <div

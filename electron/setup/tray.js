@@ -53,7 +53,7 @@ function createTray(deps) {
   if (!image) return;
 
   state.tray = new Tray(image);
-  state.tray.setToolTip('AnixApp');
+  state.tray.setToolTip('Yumi');
 
   const showWindow = () => {
     // macOS: окно может быть закрыто при живом приложении — создаём заново

@@ -278,7 +278,7 @@
           ? 'Неактивно, пока включены системные уведомления ОС'
           : hasBannerShell
             ? 'Стиль карточки, угол экрана и размер стека'
-            : 'Стиль карточки для уведомлений AnixApp'}
+            : 'Стиль карточки для уведомлений Yumi'}
       </p>
       <div class="uiv2-settings__group">
         <UiV2Select
@@ -419,7 +419,7 @@
 
             <UiV2SettingsToggle
               label="Пока приложение открыто"
-              description="Показывать уведомления и когда AnixApp уже в фокусе"
+              description="Показывать уведомления и когда Yumi уже в фокусе"
               checked={settings.showWhenFocused}
               disabled={!deviceOn}
               onChange={(v) => save({ showWhenFocused: v })}
@@ -443,7 +443,7 @@
               >
                 <UiV2SettingsToggle
                   label="Карточки в углу"
-                  description="Свои баннеры AnixApp поверх окон"
+                  description="Свои баннеры Yumi поверх окон"
                   checked={settings.customBannersEnabled}
                   disabled={!deviceOn || appNotifsInactive}
                   onChange={(v) =>

@@ -101,7 +101,7 @@ function downloadFile(url, destPath, onProgress) {
   return new Promise((resolve, reject) => {
     const follow = (target, left) => {
       const lib = target.startsWith('https') ? https : http;
-      const req = lib.get(target, { headers: { 'User-Agent': 'AnixApp/ffmpeg-installer' } }, (res) => {
+      const req = lib.get(target, { headers: { 'User-Agent': 'Yumi/ffmpeg-installer' } }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume();
           if (left <= 0) { reject(new Error('Слишком много редиректов при скачивании FFmpeg')); return; }

@@ -455,7 +455,7 @@ ipcMain.handle('anix:getDirectVideoLink', async (_, embedUrl) => {
 });
 
 function getDefaultDownloadDirectory() {
-  return path.join(app.getPath('videos'), 'Anixapp');
+  return path.join(app.getPath('videos'), 'Yumi');
 }
 
 function ensureDownloadDirectory(dir) {

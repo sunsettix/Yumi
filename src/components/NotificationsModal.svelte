@@ -381,7 +381,7 @@
               </div>
               <div class="notifications-modal__main">
                 <div class="notifications-modal__content">
-                  <div class="notifications-modal__text">Скачивание обновления AnixApp</div>
+                  <div class="notifications-modal__text">Скачивание обновления Yumi</div>
                   <div class="notifications-modal__time">Пожалуйста, подождите…</div>
                   <div class="notifications-modal__progress">
                     <div class="notifications-modal__progress-bar" style="width:{percent}%"></div>

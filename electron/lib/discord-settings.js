@@ -15,7 +15,7 @@ function createDiscordSettings(discordRpc) {
 
   function setDiscordGenericInApp() {
     if (!discordRpc) return;
-    discordRpc.setPage({ details: 'AnixApp', state: 'В приложении' });
+    discordRpc.setPage({ details: 'Yumi', state: 'В приложении' });
   }
 
   function initDiscordRpc() {

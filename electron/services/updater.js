@@ -13,7 +13,7 @@ function register() {
 // Определяем платформу и скачиваем соответствующий пакет.
 
 /**
- * Определяет способ установки AnixApp на текущей Linux-системе.
+ * Определяет способ установки Yumi на текущей Linux-системе.
  * Приоритет: flatpak → appimage → pacman (Arch/AUR) → deb (Debian/Ubuntu) → appimage (fallback)
  */
 function getLinuxInstallType() {
@@ -43,7 +43,7 @@ function getUpdateAssetPatterns() {
     return patterns;
   }
   if (process.platform === 'darwin') {
-    // Сборки раздельные по архитектуре: AnixApp-<version>-mac-arm64.dmg / -x64.dmg
+    // Сборки раздельные по архитектуре: Yumi-<version>-mac-arm64.dmg / -x64.dmg
     return [new RegExp(`(${process.arch}|universal)\\.dmg(\\?|$)`, 'i')];
   }
   return [/\.exe(\?|$)/i];
@@ -145,7 +145,7 @@ function githubGetJsonRaw(urlPath, redirectsLeft = 3) {
     ? urlPath
     : `https://api.github.com${urlPath}`;
   const headers = {
-    'User-Agent': 'AnixApp-Updater',
+    'User-Agent': 'Yumi-Updater',
     Accept: 'application/vnd.github.v3+json',
   };
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
@@ -386,9 +386,9 @@ function parseContentDispositionFileName(header) {
 
 function fallbackInstallerName(versionOrNull) {
   const ver = String(versionOrNull || '').replace(/^v/i, '').replace(/[^\w.\-]+/g, '');
-  if (process.platform === 'darwin') return ver ? `AnixApp-${ver}.dmg` : 'AnixApp.dmg';
-  if (process.platform === 'linux') return ver ? `AnixApp-${ver}.AppImage` : 'AnixApp.AppImage';
-  return ver ? `AnixApp-Setup-${ver}.exe` : 'AnixApp-Setup.exe';
+  if (process.platform === 'darwin') return ver ? `Yumi-${ver}.dmg` : 'Yumi.dmg';
+  if (process.platform === 'linux') return ver ? `Yumi-${ver}.AppImage` : 'Yumi.AppImage';
+  return ver ? `Yumi-Setup-${ver}.exe` : 'Yumi-Setup.exe';
 }
 
 /**
@@ -430,7 +430,7 @@ async function downloadInstaller(versionOrNull, downloadUrlOverride, fileNameHin
         const lib = String(url).startsWith('http://') ? http : https;
         const req = lib.get(
           url,
-          { headers: { 'User-Agent': 'AnixApp-Updater' } },
+          { headers: { 'User-Agent': 'Yumi-Updater' } },
           (res) => {
             // GitHub assets redirect 302 → CDN — follow redirects
             if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
@@ -567,7 +567,7 @@ ipcMain.handle('app:installUpdate', async () => {
       return;
     }
 
-    // ── macOS: открываем .dmg — пользователь перетаскивает AnixApp в «Программы» ──
+    // ── macOS: открываем .dmg — пользователь перетаскивает Yumi в «Программы» ──
     if (process.platform === 'darwin') {
       const err = await shell.openPath(state.pendingInstallerPath);
       if (err) {

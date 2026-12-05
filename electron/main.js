@@ -16,17 +16,17 @@ loadLocalEnv();
 
 const { app, BrowserWindow, shell } = require('electron');
 
+const { APP_NAME, APP_ID } = require('./lib/brand');
+
 /** Имя в системных уведомлениях / доке вместо «Electron». */
-const APP_DISPLAY_NAME = 'AnixApp';
+const APP_DISPLAY_NAME = APP_NAME;
 const { isDevPrev, applyDevPrevProfile } = require('./lib/dev-prev-profile');
 const DEV_PREV = isDevPrev();
-// dev-prev — отдельная группа на панели задач, чтобы не склеиваться с установленным AnixApp.
-const APP_USER_MODEL_ID = DEV_PREV ? 'com.anixapp.client.dev-prev' : 'com.anixapp.client';
+// dev-prev — отдельная группа на панели задач, чтобы не склеиваться с установленным Yumi.
+const APP_USER_MODEL_ID = DEV_PREV ? `${APP_ID}.dev-prev` : APP_ID;
 app.setName(APP_DISPLAY_NAME);
-// setName меняет и путь userData: оставляем прежнюю папку «anixapp», иначе на Linux
-// после обновления теряются данные, а на macOS не показываются картинки в уведомлениях
-// (путь с «AnixApp» не совпадает по регистру с папкой на диске).
-app.setPath('userData', path.join(app.getPath('appData'), 'anixapp'));
+// Данные — в %APPDATA%\Yumi, отдельно от установленного клиента-оригинала.
+app.setPath('userData', path.join(app.getPath('appData'), APP_NAME));
 try { process.title = APP_DISPLAY_NAME; } catch { /* ignore */ }
 if (process.platform === 'win32') {
   app.setAppUserModelId(APP_USER_MODEL_ID);
@@ -35,7 +35,7 @@ if (process.platform === 'win32') {
 /** Windows: без ярлыка с AUMID тосты подписываются как «Electron». */
 function ensureWindowsNotificationIdentity() {
   if (process.platform !== 'win32') return;
-  // Ярлык AnixApp.lnk общий с установленной версией — dev-prev его не перезаписывает.
+  // Ярлык Yumi.lnk общий с установленной версией — dev-prev его не перезаписывает.
   if (DEV_PREV) return;
   try {
     const fs = require('fs');
@@ -50,7 +50,7 @@ function ensureWindowsNotificationIdentity() {
     const shortcutPath = path.join(programs, `${APP_DISPLAY_NAME}.lnk`);
     const appRoot = path.join(electronDir, '..');
     // В сборке public/logo лежит внутри app.asar — Windows не читает иконки из архива
-    // и рисует пустой лист. Берём иконку, встроенную в AnixApp.exe.
+    // и рисует пустой лист. Берём иконку, встроенную в Yumi.exe.
     const iconPath = app.isPackaged ? process.execPath : getIconPath();
     const options = {
       target: process.execPath,

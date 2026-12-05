@@ -70,7 +70,7 @@ function countActiveDownloads(snapshot) {
 }
 
 function trayTooltip(model) {
-  return model.activeDownloads > 0 ? `AnixApp — загрузки: ${model.activeDownloads}` : 'AnixApp';
+  return model.activeDownloads > 0 ? `Yumi — загрузки: ${model.activeDownloads}` : 'Yumi';
 }
 
 function truncate(text, max = TITLE_MAX_LENGTH) {
@@ -118,7 +118,7 @@ function buildTrayTemplate(model, actions, platform) {
     template.push(separator);
   }
 
-  template.push({ label: 'Открыть AnixApp', click: () => actions.openWindow() });
+  template.push({ label: 'Открыть Yumi', click: () => actions.openWindow() });
   template.push({ label: 'Поиск', click: () => actions.send({ action: 'search' }) });
   if (model.loggedIn) template.push({ label: 'Закладки', click: () => actions.send({ id: 'bookmarks' }) });
   template.push({ label: 'Расписание', click: () => actions.send({ action: 'schedule' }) });
@@ -155,7 +155,7 @@ function buildTrayTemplate(model, actions, platform) {
   template.push(separator);
 
   template.push({ label: 'Настройки', click: () => actions.openSettings() });
-  template.push({ label: isMac ? 'Завершить AnixApp' : 'Выход', click: () => actions.quit() });
+  template.push({ label: isMac ? 'Завершить Yumi' : 'Выход', click: () => actions.quit() });
   return template;
 }
 

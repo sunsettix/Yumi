@@ -1,5 +1,5 @@
 /**
- * Выбор плеера на телефоне («Выберите плеер»): веб-плеер источника, АниксПлеер (наш AnixApp Player по Intent API),
+ * Выбор плеера на телефоне («Выберите плеер»): веб-плеер источника, АниксПлеер (Android-плеер оригинала по Intent API),
  * встроенный плеер (/watch на hls.js) и сторонний (системный выбор). Настройка хранится локально.
  */
 import { launchPlayer, playerWindowOpener, type WatchLaunchParams } from './watch-nav';
@@ -180,7 +180,7 @@ function headersObject(pairs: string[]): Record<string, string> {
 }
 
 function episodeTitle(releaseTitle: string, position: number, episodeName?: string): string {
-  const base = String(releaseTitle || '').trim() || 'AnixApp';
+  const base = String(releaseTitle || '').trim() || 'Yumi';
   const epLabel = `${position} серия`;
   const name = String(episodeName || '').trim();
   if (name && name !== epLabel && !/^\d+$/.test(name)) return `${base} — ${epLabel} (${name})`;

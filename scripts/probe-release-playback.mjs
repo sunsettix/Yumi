@@ -14,7 +14,7 @@ const { attachLegacyEndpoints } = require('../electron/anix-legacy-endpoints.js'
 const { getDirectVideoLink, isHtmlPlayerPage } = require('../electron/lib/direct-video-link.js');
 
 const RELEASE_ID = Number(process.argv[2] || 17419);
-const cfgPath = path.join(os.homedir(), '.anixapp', 'web-config.json');
+const cfgPath = path.join(os.homedir(), '.yumi', 'web-config.json');
 // Без входа в dev-мост конфига нет — проверяем гостем.
 const cfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : {};
 

@@ -108,7 +108,7 @@
     if (installType === 'appimage') return 'Файл скачан — приложение заменится и перезапустится';
     if (installType === 'pacman')   return 'Откроется окно pkexec (ввод пароля root)';
     if (installType === 'flatpak')  return 'Запустится flatpak update';
-    if (isMac) return 'Откроется образ .dmg — перетащите AnixApp в «Программы»';
+    if (isMac) return 'Откроется образ .dmg — перетащите Yumi в «Программы»';
     return 'Откроется установщик пакета';
   }
 
@@ -261,8 +261,8 @@
     <span class="titlebar__logo" aria-hidden="true">
       <img src="logo/512x512.png" alt="" class="titlebar__logo-img" />
     </span>
-    <div class="titlebar__brand" title={appVersion ? `AnixApp v${appVersion}` : 'AnixApp'}>
-      <span class="titlebar__title">AnixApp</span>
+    <div class="titlebar__brand" title={appVersion ? `Yumi v${appVersion}` : 'Yumi'}>
+      <span class="titlebar__title">Yumi</span>
       {#if appVersion}
         <span class="titlebar__version">v{appVersion}</span>
       {/if}

@@ -131,7 +131,7 @@
   let sheetOpen = $state(false);
   let closing = $state(false);
   let panelWidthPx = $state(getSettingsPanelWidthPx());
-  let appVersion = $state('AnixApp');
+  let appVersion = $state('Yumi');
   let componentsLine = $state('');
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
   let bossLocked = $state(false);
@@ -205,7 +205,7 @@
 
     if (typeof window.electron?.getVersions === 'function') {
       void window.electron.getVersions().then((v) => {
-        if (v.app) appVersion = `AnixApp v${v.app}`;
+        if (v.app) appVersion = `Yumi v${v.app}`;
         const parts: string[] = [];
         if (v.electron) parts.push(`Electron ${v.electron}`);
         if (v.chrome) parts.push(`Chrome ${v.chrome}`);
@@ -216,7 +216,7 @@
       }).catch(() => {});
     } else if (typeof window.electron?.getAppVersion === 'function') {
       void window.electron.getAppVersion().then((v: string) => {
-        if (v) appVersion = `AnixApp v${v}`;
+        if (v) appVersion = `Yumi v${v}`;
       }).catch(() => {});
     }
   });
