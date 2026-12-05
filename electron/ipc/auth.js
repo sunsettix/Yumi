@@ -306,11 +306,14 @@ ipcMain.handle('anix:appPresence', (_event, payload) => {
   return sendAnixappPresence(payload, cfg.token, cfg.profileId);
 });
 
-// Таймкоды просмотра в anixback: токен добавляется здесь, в рендерер он не уходит.
+// Где пользователь остановился в сериях — локально, в userData/watch-progress.json.
+let watchProgressStore = null;
 ipcMain.handle('anix:watchProgress', (_event, request) => {
-  const { requestWatchProgress } = require('../lib/anixapp-watch-progress');
-  const cfg = config.loadConfig();
-  return requestWatchProgress(request, cfg.token, cfg.profileId);
+  const { app } = require('electron');
+  const path = require('path');
+  const { createWatchProgressStore, handleWatchProgressRequest } = require('../lib/watch-progress-store');
+  watchProgressStore ??= createWatchProgressStore(path.join(app.getPath('userData'), 'watch-progress.json'));
+  return handleWatchProgressRequest(watchProgressStore, config.loadConfig().profileId, request);
 });
 
 

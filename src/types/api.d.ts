@@ -151,9 +151,8 @@ export interface AnixApi {
       event: 'launch' | 'heartbeat' | 'quit';
       user_id: number | null;
     }) => Promise<{ ok: boolean; verified?: string; badge_granted?: boolean; heartbeat_sec?: number; error?: string }>;
-    /** Watch progress in anixback; the bridge attaches the Anixart token. */
+    /** Где пользователь остановился в сериях; хранится локально (electron/lib/watch-progress-store.js). */
     watchProgress?: (request: {
-      origin: string;
       method: 'GET' | 'PUT';
       query?: Record<string, string | number>;
       body?: unknown;

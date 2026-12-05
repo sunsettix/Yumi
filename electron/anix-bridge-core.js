@@ -14,7 +14,7 @@ const homeCustomFilter = require('./home-custom-filter');
 const { getDirectVideoLink } = require('./lib/direct-video-link');
 const { resolveViaAnixback } = require('./lib/stream-resolve-remote');
 const { sendAnixappPresence } = require('./lib/anixapp-presence');
-const { requestWatchProgress } = require('./lib/anixapp-watch-progress');
+const { createWatchProgressStore, handleWatchProgressRequest } = require('./lib/watch-progress-store');
 
 const DEFAULT_BASE_URL = 'https://api-s.anixsekai.com';
 
@@ -48,6 +48,7 @@ function createAnixBridgeCore(options = {}) {
   const configPath = options.configPath ?? path.join(os.homedir(), '.anixapp', 'web-config.json');
   const userDataPath = options.userDataPath ?? path.join(os.homedir(), '.anixapp', 'web-user-data');
   ensureDir(userDataPath);
+  const watchProgressStore = createWatchProgressStore(path.join(userDataPath, 'watch-progress.json'));
 
   let anixart = null;
 
@@ -277,8 +278,7 @@ function createAnixBridgeCore(options = {}) {
       return sendAnixappPresence(payload, cfg.token, cfg.profileId);
     },
     'anix:watchProgress': async (c, [request]) => {
-      const cfg = c.loadConfig();
-      return requestWatchProgress(request, cfg.token, cfg.profileId);
+      return handleWatchProgressRequest(watchProgressStore, c.loadConfig().profileId, request);
     },
     'anix:checkConnection': async (c) => {
       const token = c.loadConfig().token;

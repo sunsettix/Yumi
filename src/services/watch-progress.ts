@@ -1,5 +1,4 @@
-/** Where the user stopped in each episode (anixback); the bridge attaches the Anixart token. */
-import { getAnixbackDirectOrigin, whenAnixbackEndpointReady } from './anixback-endpoint';
+/** Где пользователь остановился в каждой серии. Хранится локально в main-процессе (watch-progress.json). */
 
 export interface WatchProgress {
   release_id: number;
@@ -27,17 +26,9 @@ export function isResumable(p: Pick<WatchProgress, 'position_sec' | 'duration_se
   return p.position_sec >= MIN_RESUME_SEC && !isWatchFinished(p);
 }
 
-let endpointKnown = false;
-
+/** Вызов уходит синхронно: последнее сохранение случается, пока окно плеера закрывается. */
 function send(method: 'GET' | 'PUT', extra: { query?: Record<string, number>; body?: unknown }) {
-  const request = () =>
-    window.anixApi?.client?.watchProgress?.({ origin: getAnixbackDirectOrigin(), method, ...extra });
-  // Once known, the call goes out synchronously: the last save happens while the player window closes.
-  if (endpointKnown) return request();
-  return whenAnixbackEndpointReady().then(() => {
-    endpointKnown = true;
-    return request();
-  });
+  return window.anixApi?.client?.watchProgress?.({ method, ...extra });
 }
 
 /** Timecodes of a release, newest first; `null` when they could not be read. */
@@ -52,7 +43,7 @@ export async function fetchWatchProgress(releaseId: number, episode?: number): P
   }
 }
 
-/** Overwrites the timecode of this episode; `false` when it did not reach the server. */
+/** Перезаписывает позицию в этой серии; `false`, если сохранить не удалось. */
 export async function saveWatchProgress(progress: WatchProgress): Promise<boolean> {
   try {
     const res = await send('PUT', { body: progress });
