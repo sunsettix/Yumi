@@ -4,9 +4,6 @@
  * Anixart token of a real launch) and the online / new-users analytics.
  * The ping goes through the bridge (`anixApi.client.appPresence`), which attaches the token.
  */
-import { isCapacitorNative } from '../native/anix-api-native';
-import { isMobileMode } from '../platform/mobile';
-import { isTvBuild } from '../platform/tv';
 import { getAnixbackDirectOrigin } from './anixback-endpoint';
 import { invalidateBadges } from './badges-api';
 
@@ -45,8 +42,6 @@ function installId(): string {
 }
 
 function platform(): string {
-  if (isTvBuild()) return 'android-tv';
-  if (isMobileMode() || isCapacitorNative()) return 'android';
   const p = window.electron?.platform;
   if (p === 'win32') return 'windows';
   if (p === 'darwin') return 'macos';

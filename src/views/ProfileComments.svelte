@@ -2,7 +2,6 @@
   import UiV2BackBar from '../components/uikit-v2/UiV2BackBar.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
-  import { isMobileMode } from '../platform/mobile';
   import TabPeek from '../components/TabPeek.svelte';
   import { createTabPrefetch, tabNeighbors, TAB_PEEK_ITEMS } from '../utils/tab-prefetch.svelte';
   import { navigate, goBack } from '../stores/navigation';
@@ -299,7 +298,7 @@
   const peekTabs = $derived(tabNeighbors(COMMENT_TABS.map((t) => t.id), activeTab));
 
   $effect(() => {
-    if (!isMobileMode() || loadState !== 'ready') return;
+    if (!false || loadState !== 'ready') return;
     const { prev, next } = peekTabs;
     untrack(() => {
       if (prev) tabPrefetch.ensure(prev);
@@ -323,7 +322,7 @@
     patched = {};
     const scroller = wrapEl?.closest('.page__scroll');
     if (scroller) scroller.scrollTop = 0;
-    const seed = isMobileMode() ? tabPrefetch.get(tabId) : undefined;
+    const seed = false ? tabPrefetch.get(tabId) : undefined;
     totalCount = 0;
     if (seed?.length) {
       // У заранее загруженной вкладки нет общего числа — список показываем сразу, «N всего» догружаем
@@ -403,7 +402,7 @@
     </div>
 
     <div class="search-page__results">
-      <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: isMobileMode(), activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+      <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
         {#if loadState === 'loading'}
           <div class="search-page__loading">Загрузка…</div>
         {:else if loadState === 'error'}

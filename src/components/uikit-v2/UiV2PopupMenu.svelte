@@ -7,8 +7,6 @@
   import { uiv2CustomScroll } from '../../actions/uiv2CustomScroll';
   import { tick } from 'svelte';
   import { iconArrowLeft, iconCheck, iconChevronRight, iconSearch, iconX } from '../icons';
-  import { isMobileMode } from '../../platform/mobile';
-  import { pushBackHandler } from '../../platform/mobile-back';
   import UiV2Tooltip from './UiV2Tooltip.svelte';
   import UiV2Skeleton from './UiV2Skeleton.svelte';
 
@@ -226,8 +224,8 @@
   }
 
   // ── Телефон и планшет: то же меню шторкой снизу, подменю открываются внутри неё ──────────────
-  const sheetMode = $derived(sheet || isMobileMode());
-  const sheetStaysInPlace = $derived(sheetInPlace && !isMobileMode());
+  const sheetMode = $derived(sheet || false);
+  const sheetStaysInPlace = $derived(sheetInPlace && !false);
 
   function sheetHost(node: HTMLElement) {
     return sheetStaysInPlace ? undefined : portal(node);
@@ -256,14 +254,6 @@
     if (openSubId) popSheetLevel();
     else onClose?.();
   }
-
-  $effect(() => {
-    if (!open || !sheetMode) return;
-    return pushBackHandler(() => {
-      onSheetBack();
-      return true;
-    });
-  });
 
   async function toggleSearch() {
     searchOpen = !searchOpen;

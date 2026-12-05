@@ -14,7 +14,6 @@
   import UiV2RoundButton from './UiV2RoundButton.svelte';
   import UiV2PopupMenu, { type UiV2PopupMenuItem } from './UiV2PopupMenu.svelte';
   import { showToast } from '../../stores/toast';
-  import { isMobileMode } from '../../platform/mobile';
   import {
     buildReleaseDefaultMenuItems,
     copyTextToClipboard,
@@ -25,8 +24,6 @@
   import { formatHistoryViewTime } from '../../utils/historyFormat';
   import { isReleaseAnnounce } from '../../utils/release-card';
   import { toPosterDisplayUrl, type PosterThumbPreset } from '../../utils/posterUrl';
-  import { isTvMode } from '../../platform/tv';
-  import { tvLazyPoster } from '../../actions/tvLazyPoster';
   import PosterImage from '../PosterImage.svelte';
 
   export type UiV2AnimeCardVariant = 'vertical' | 'horizontal';
@@ -297,7 +294,6 @@
   const displayPosterUrl = $derived(
     posterUrl ? toPosterDisplayUrl(posterUrl, posterThumb) : null,
   );
-  const deferPoster = isTvMode();
   const myVoteValue = $derived(
     typeof myVote === 'number' && myVote > 0 ? Math.min(5, Math.round(myVote)) : null,
   );
@@ -321,7 +317,7 @@
   const horizontalMeta = $derived.by((): string => {
     if (historyMetaParts.length) return historyMetaParts.join(' · ');
     // Мобильный список: коротко, как в референсе («19 эп • 4.9★»); год/страна/статус — на странице релиза.
-    if (isMobileMode()) return ep || status || '';
+    if (false) return ep || status || '';
     return [
       ep,
       year != null && year !== '' ? String(year) : null,
@@ -538,11 +534,7 @@
   >
     <div class="uiv2-anime-card__poster">
       {#if displayPosterUrl}
-        {#if deferPoster}
-          <img alt="" decoding="async" use:tvLazyPoster={displayPosterUrl} />
-        {:else}
-          <PosterImage src={posterUrl} thumb={posterThumb} alt="" loading="lazy" />
-        {/if}
+        <PosterImage src={posterUrl} thumb={posterThumb} alt="" loading="lazy" />
       {:else}
         <span class="uiv2-anime-card__poster-fallback" aria-hidden="true"></span>
       {/if}
@@ -642,11 +634,7 @@
     <div class="uiv2-anime-card__media">
       <div class="uiv2-anime-card__poster uiv2-anime-card__poster--h">
         {#if displayPosterUrl}
-          {#if deferPoster}
-            <img alt="" decoding="async" use:tvLazyPoster={displayPosterUrl} />
-          {:else}
-            <PosterImage src={posterUrl} thumb={posterThumb} alt="" loading="lazy" />
-          {/if}
+          <PosterImage src={posterUrl} thumb={posterThumb} alt="" loading="lazy" />
         {:else}
           <span class="uiv2-anime-card__poster-fallback" aria-hidden="true"></span>
         {/if}

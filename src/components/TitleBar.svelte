@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { resolveCdnAssetUrl } from '../utils/posterUrl';
-  import { iconArrowLeft, iconArrowRight, iconRefreshCw, iconBell, iconCalendar, iconTv, iconUser, iconSettings, iconDownload } from './icons';
+  import { iconArrowLeft, iconArrowRight, iconRefreshCw, iconBell, iconCalendar, iconUser, iconSettings, iconDownload } from './icons';
   import { checkForUpdate, type UpdateInfo } from '../services/update-checker';
   import type { AppUpdateProgress } from '../types/electron';
   import { isMac } from '../utils/platform';
-  import { enterBigPicture } from '../platform/tv';
   import { isAuthenticated } from '../stores/auth';
   import { goBack, goForward, refreshCurrentPage } from '../stores/navigation';
   import { notificationUnreadCount, refreshNotificationUnreadCount } from '../stores/notifications';
@@ -372,24 +371,6 @@
       {/if}
     {/if}
 
-    {#if hasWindowApi}
-      <!-- TV-интерфейс в разработке: предупреждаем, чтобы о его багах не сообщали -->
-      <UiV2Tooltip
-        title="Режим большого экрана"
-        meta="Beta"
-        description="Очень сырая сборка: идёт активная разработка. Сообщать о багах в этом режиме пока не нужно."
-      >
-        <button
-          type="button"
-          class="titlebar__menu-item"
-          id="titlebar-big-picture"
-          aria-label="Режим большого экрана (бета)"
-          onclick={enterBigPicture}
-        >
-          {@html iconTv(18)}
-        </button>
-      </UiV2Tooltip>
-    {/if}
 
     <UiV2Tooltip text="Расписание">
       <button

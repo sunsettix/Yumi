@@ -1,10 +1,8 @@
 /**
- * Browser / Capacitor API — тот же window.anixApi, что в Electron preload.
- * Dev: Vite middleware /__anix/invoke.
- * Android TV: нативный мост (anixapi + CapacitorHttp).
+ * Браузерный dev-режим: тот же window.anixApi, что в Electron preload,
+ * но вызовы идут в Vite middleware /__anix/invoke (vite/anix-web-bridge-plugin.mjs).
  */
 import type { AnixApi, OAuthBindResult, OAuthSignInResult } from '../types/api';
-import { getNativeInvoke, initNativeAnixApi } from '../native/anix-api-native';
 
 function invokeUrl(): string {
   if (typeof window === 'undefined') return '/__anix/invoke';
@@ -12,9 +10,6 @@ function invokeUrl(): string {
 }
 
 async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
-  const native = getNativeInvoke();
-  if (native) return native(channel, args) as Promise<T>;
-
   const res = await fetch(invokeUrl(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -29,34 +24,12 @@ async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 type OAuthProvider = 'vk' | 'google' | 'telegram' | 'yandex';
 
-/**
- * Телефон: токен сервиса берём нативным окном входа (AnixOAuth) здесь, а мосту — локальному или
- * Vite /__anix в live-APK — отдаём уже готовый токен. Без плагина — прежние каналы (desktop-dev / TV).
- */
-async function nativeOAuthToken(provider: OAuthProvider): Promise<{ token?: string; result?: unknown } | null> {
-  const oauth = await import('../native/anix-oauth');
-  if (!oauth.isNativeOAuthAvailable()) return null;
-  try {
-    return { token: await oauth.getOAuthToken(provider) };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { result: msg === 'cancelled' ? { success: false, cancelled: true } : { success: false, error: msg } };
-  }
+function oauthSignIn(_provider: OAuthProvider, channel: string): Promise<OAuthSignInResult> {
+  return invoke(channel);
 }
 
-async function oauthSignIn(provider: OAuthProvider, fallbackChannel: string): Promise<OAuthSignInResult> {
-  const got = await nativeOAuthToken(provider);
-  if (!got) return invoke(fallbackChannel);
-  if (got.result) return got.result as OAuthSignInResult;
-  return invoke('anix:loginOAuthToken', provider, got.token);
-}
-
-async function oauthBind(provider: OAuthProvider): Promise<OAuthBindResult> {
-  const p = provider;
-  const got = await nativeOAuthToken(p);
-  if (!got) return invoke('anix:bindOAuthService', provider);
-  if (got.result) return got.result as OAuthBindResult;
-  return invoke('anix:bindOAuthToken', p, got.token);
+function oauthBind(provider: OAuthProvider): Promise<OAuthBindResult> {
+  return invoke('anix:bindOAuthService', provider);
 }
 
 function buildWebAnixApi(): AnixApi {
@@ -434,11 +407,6 @@ function buildWebAnixApi(): AnixApi {
 /** Подключает window.anixApi: Capacitor/TV production или Vite dev-bridge. */
 export async function initWebAnixApi(): Promise<boolean> {
   if (typeof window === 'undefined' || window.anixApi || window.electron) return false;
-
-  if (await initNativeAnixApi()) {
-    window.anixApi = buildWebAnixApi();
-    return true;
-  }
 
   try {
     const health = await fetch(`${window.location.origin}/__anix/health`, {

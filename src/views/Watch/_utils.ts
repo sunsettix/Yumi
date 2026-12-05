@@ -1,7 +1,5 @@
 import { setEmbedMediaContext, getEmbedCookie } from './core/hls-media-context';
 import { normalizeSkipMarks, type SkipMarks } from './_skipMarks';
-import { isTvBuild } from '../../platform/tv';
-import { tvBridgeMediaUrl } from '../../constants/tv-bridge';
 
 export function isVideoEmbedPageUrl(url: string): boolean {
   return /kodikplayer\.com|kodik\.info|aniqit\.com|anixis\.com|aniqart\.com/i.test(url)
@@ -70,11 +68,6 @@ function inBrowserWithoutElectron(): boolean {
   return typeof window !== 'undefined' && !(window as any).electron;
 }
 
-function isCapacitorNative(): boolean {
-  return typeof window !== 'undefined'
-    && !!(window as any).Capacitor?.isNativePlatform?.();
-}
-
 function canUseViteMediaProxy(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -93,28 +86,9 @@ function hostNeedsMediaProxy(host: string): boolean {
   return /okcdn|vkvd|vkuservideo|mycdn|userapi|sibnet|solodcdn|kodik|rutube|libria|anilib|collaps|studiomir|animedia|zerocdn|imgsmail|mail\.ru|myvi|secvideo1|csst\.online|sstrge|sovetromantica|cdnlibs|imglib|tut-video/i.test(h);
 }
 
-function shouldUseTvMediaProxy(): boolean {
-  return import.meta.env.PROD && isTvBuild();
-}
-
-/** CDN/HLS через same-origin прокси (браузер LAN + Electron dev). Prod TV (browser + APK) → api.anixapp.com/tv/media. */
-export function backupMediaProxyUrl(url: string, referer?: string): string | null {
-  if (!url || isUnplayableVideoSrc(url)) return null;
-  try {
-    const parsed = new URL(url);
-    if (!/^https?:$/.test(parsed.protocol) || !hostNeedsMediaProxy(parsed.hostname)
-      || parsed.pathname === '/tv/media' || parsed.pathname === '/__anix/media') return null;
-    return tvBridgeMediaUrl(parsed.href, referer);
-  } catch {
-    return null;
-  }
-}
-
 export function toCorsSafePlayUrl(url: string, referer?: string): string {
-  const tvProxy = shouldUseTvMediaProxy();
-  // Live dev APK on LAN: native WebView intercept. Prod TV: server-side media proxy (как в браузере).
-  if (isCapacitorNative() && !tvProxy) return url;
-  const useProxy = inBrowserWithoutElectron() || canUseViteMediaProxy() || (isCapacitorNative() && tvProxy);
+  // Браузерный dev-режим: CDN/HLS через same-origin прокси Vite (/__anix/media).
+  const useProxy = inBrowserWithoutElectron() || canUseViteMediaProxy();
   if (!url || !useProxy) return url;
   if (url.startsWith('/') || url.startsWith('anix-local:') || url.includes('/__anix/media') || url.includes('/tv/media')) return url;
   if (isUnplayableVideoSrc(url)) return url;
@@ -126,9 +100,6 @@ export function toCorsSafePlayUrl(url: string, referer?: string): string {
       ? undefined
       : referer?.trim();
     const cookie = getEmbedCookie();
-    if (import.meta.env.PROD && isTvBuild()) {
-      return tvBridgeMediaUrl(parsed.href, ref, cookie || undefined);
-    }
     let out = `/__anix/media?u=${encodeURIComponent(parsed.href)}`;
     if (ref) out += `&ref=${encodeURIComponent(ref)}`;
     if (cookie) out += `&ck=${encodeURIComponent(cookie)}`;

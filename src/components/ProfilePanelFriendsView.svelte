@@ -2,7 +2,6 @@
   import { onMount, onDestroy, untrack } from 'svelte';
   import { iconMessageCircle, iconSearch, iconX } from './icons';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
-  import { isMobileMode } from '../platform/mobile';
   import TabPeek from './TabPeek.svelte';
   import { tabNeighbors } from '../utils/tab-prefetch.svelte';
   import UiV2PillField from './uikit-v2/UiV2PillField.svelte';
@@ -572,7 +571,7 @@
   {/snippet}
 
   {#if isMyProfile}
-    <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: isMobileMode(), activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+    <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
       {@render friendsTabBody(activeTab)}
       {#if peekTabs.prev}<TabPeek dir={-1}>{@render friendsTabBody(peekTabs.prev)}</TabPeek>{/if}
       {#if peekTabs.next}<TabPeek dir={1}>{@render friendsTabBody(peekTabs.next)}</TabPeek>{/if}

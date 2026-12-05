@@ -59,11 +59,10 @@
   import { initWebGpuAvailability, getWebGpuUnavailableReason } from '../../../utils/webgpu-availability.svelte';
   import { isMac } from '../../../utils/platform';
   import { hasAppSettingsStore, loadAppSettings, saveAppSettings } from '../../../utils/app-settings';
-  import { isMobileMode } from '../../../platform/mobile';
 
   const modKey = isMac ? '⌘' : 'Ctrl';
   /** Телефон: клавиатурных биндов и окон-инструментов нет — остаются только интервалы перемотки. */
-  const touchOnly = isMobileMode();
+  const touchOnly = false;
 
   type BindField = PlayerHotkeyBindField;
 
@@ -154,7 +153,7 @@
   }
 
   // Телефон и планшет: только лёгкие режимы, без «Максимум», разрешение обработки всегда 1080p
-  const touchUi = isMobileMode();
+  const touchUi = false;
   const typeOptions = touchUi ? MOBILE_ANIME4K_TYPES : ANIME4K_TYPES;
   const intensityOptions = touchUi ? MOBILE_ANIME4K_INTENSITIES : ANIME4K_INTENSITIES;
   const mappedUpscale = $derived(mapAnime4kPreset({ type: upscaleType, intensity: upscaleIntensity }));

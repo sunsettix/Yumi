@@ -12,8 +12,6 @@
     iconInfo,
     iconTriangleAlert,
   } from '../../../components/icons';
-  import MobileDownloadFlow from '../../../components/MobileDownloadFlow.svelte';
-  import { downloadsAvailable } from '../../../native/anix-downloads';
   import TitleInfoTrigger from '../../../components/TitleInfoTrigger.svelte';
   import ReleaseMetaInfoIcon from './ReleaseMetaInfoIcon.svelte';
   import type { ReleaseMetaInfoRow } from '../_metaInfo';
@@ -22,8 +20,6 @@
 import { requestOpenExternal } from '../../../utils/external-link';
   import { toPosterDisplayUrl } from '../../../utils/posterUrl';
   import AnimatedMediaOverlay from '../../../components/AnimatedMediaOverlay.svelte';
-  import { isMobileMode } from '../../../platform/mobile';
-  import MobileReleaseBackdrop from './MobileReleaseBackdrop.svelte';
   import { openSearchPage } from '../../../search-controller';
 
   interface Props {
@@ -89,7 +85,7 @@ import { requestOpenExternal } from '../../../utils/external-link';
   const displayPosterUrl = $derived(toPosterDisplayUrl(posterUrl, 'releaseHero'));
 
   /** Постер слева и описание справа: на планшете с той же ширины, что и его левая панель. */
-  const WIDE_QUERY = isMobileMode() ? '(min-width: 600px)' : '(min-width: 961px)';
+  const WIDE_QUERY = false ? '(min-width: 600px)' : '(min-width: 961px)';
 
   let mqWide = $state(
     typeof window !== 'undefined' ? window.matchMedia(WIDE_QUERY).matches : true,
@@ -164,7 +160,6 @@ import { requestOpenExternal } from '../../../utils/external-link';
     return () => ro.disconnect();
   });
 
-  let downloadOpen = $state(false);
   function currentReleaseId(): number {
     return parseInt(/release\/(\d+)/.exec(window.location.pathname)?.[1] ?? '0', 10);
   }
@@ -172,7 +167,7 @@ import { requestOpenExternal } from '../../../utils/external-link';
   /** На телефоне и планшете от обложки можно листать дальше, по кадрам из фона. */
   function openPoster(origin: HTMLElement) {
     const poster = displayPosterUrl || posterUrl;
-    if (isMobileMode() && backdropImages.length) openImageLightboxGallery([poster, ...backdropImages], 0, origin);
+    if (false && backdropImages.length) openImageLightboxGallery([poster, ...backdropImages], 0, origin);
     else openImageLightbox(poster, origin);
   }
 
@@ -323,7 +318,6 @@ import { requestOpenExternal } from '../../../utils/external-link';
       titleEn={titleOriginal}
       {titleAlt}
       {releaseId}
-      onDownload={isMobileMode() && downloadsAvailable() ? () => { downloadOpen = true; } : undefined}
     />
   </div>
 {/snippet}
@@ -413,9 +407,6 @@ import { requestOpenExternal } from '../../../utils/external-link';
 {/snippet}
 
 <div class="release-page__head" class:release-page__head--narrow={!isWide}>
-  {#if isMobileMode() && displayPosterUrl}
-    <MobileReleaseBackdrop images={backdropImages} fallback={displayPosterUrl} />
-  {/if}
   <div class="release-page__head-top">
     <div class="release-page__head-intro">
       {#if !isWide}
@@ -449,10 +440,3 @@ import { requestOpenExternal } from '../../../utils/external-link';
   {/if}
 </div>
 
-{#if downloadOpen}
-  <MobileDownloadFlow
-    releaseId={currentReleaseId()}
-    releaseTitle={titleRu || title}
-    onClose={() => (downloadOpen = false)}
-  />
-{/if}

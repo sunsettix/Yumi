@@ -1,7 +1,5 @@
 // ── Theme system ──────────────────────────────────────────────────────────────
 
-import { isMobileMode } from '../platform/mobile';
-import { isTvMode } from '../platform/tv';
 
 export interface ThemeVars {
   colorBg:           string;
@@ -184,37 +182,9 @@ const MOBILE_PALETTES: Record<string, { bg: string; text: string; text2: string;
   light:  { bg: '#fafafa', text: '#1f1f1f', text2: '#6b6b6b', accent: '#e35454', onAccent: '#ffffff' },
 };
 
-/** Телефон: тема задаёт базовые цвета --mt-*, остальные мобильные токены выводятся из них (_mobile-tokens.scss). */
-function applyMobileTheme(effective: Theme): void {
-  const v = effective.vars;
-  const p = MOBILE_PALETTES[effective.id] ?? {
-    bg: v.colorBg,
-    text: v.colorText,
-    text2: v.colorTextMuted,
-    accent: v.colorAccent,
-    onAccent: isLightTheme({ ...v, colorBg: v.colorAccent }) ? '#1a1a1a' : '#ffffff',
-  };
-  const root = document.documentElement;
-  root.style.setProperty('--mt-bg', p.bg);
-  root.style.setProperty('--mt-text', p.text);
-  root.style.setProperty('--mt-text-2', p.text2);
-  root.style.setProperty('--mt-accent', p.accent);
-  root.style.setProperty('--mt-on-accent', p.onAccent);
-  const light = isLightTheme({ ...v, colorBg: p.bg });
-  root.dataset.themeMode = light ? 'light' : 'dark';
-  root.style.colorScheme = light ? 'light' : 'dark';
-}
-
 export function applyTheme(theme: Theme): void {
   // For 'auto', resolve the actual theme based on OS preference
   const effective = theme.id === 'auto' ? resolveAutoTheme() : theme;
-  if (isMobileMode()) {
-    applyMobileTheme(effective);
-    setActiveThemeId(theme.id);
-    window.dispatchEvent(new CustomEvent('anix:themeChanged', { detail: { theme } }));
-    return;
-  }
-
   const root = document.documentElement;
   const v = effective.vars;
   root.style.setProperty('--color-bg',            v.colorBg);
@@ -225,10 +195,7 @@ export function applyTheme(theme: Theme): void {
   root.style.setProperty('--color-text-muted',    v.colorTextMuted);
   root.style.setProperty('--color-accent',        v.colorAccent);
   root.style.setProperty('--color-accent-hover',  v.colorAccentHover);
-  // TV держит Hirro Sans (applyTvDefaults / html.tv-mode) — не перетираем темой.
-  if (!isTvMode()) {
-    root.style.setProperty('--font-sans', v.fontFamily);
-  }
+  root.style.setProperty('--font-sans', v.fontFamily);
 
   const light = isLightTheme(v);
   root.dataset.themeMode = light ? 'light' : 'dark';

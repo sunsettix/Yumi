@@ -1,4 +1,3 @@
-import { isMobileMode } from '../platform/mobile';
 /**
  * Выбор плеера на телефоне («Выберите плеер»): веб-плеер источника, АниксПлеер (наш AnixApp Player по Intent API),
  * встроенный плеер (/watch на hls.js) и сторонний (системный выбор). Настройка хранится локально.
@@ -460,7 +459,7 @@ export async function launchWithKind(
 
   const plugin = nativePlugin();
   if (!plugin?.openExternalPlayer) {
-    if (isMobileMode()) return { started: false, message: 'Выбор стороннего плеера доступен в приложении на Android' };
+    if (false) return { started: false, message: 'Выбор стороннего плеера доступен в приложении на Android' };
     return launchExternalDesktop(params, opts);
   }
   const stream = await resolveEpisodeStream(params.releaseId, params.sourceId, params.ep, {

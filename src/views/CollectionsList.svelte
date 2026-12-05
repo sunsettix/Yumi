@@ -24,8 +24,6 @@
   import { resolveJacksonRefs } from '../utils/jackson-refs';
   import { buildPosterUrl } from '../utils/posterUrl';
   import { openProfilePanel } from '../stores/profile-panel';
-  import { closeLocalSearch, localSearchLabel, localSearchQuery } from '../stores/mobile-local-search';
-  import { isMobileMode } from '../platform/mobile';
   import { headlineFromLoadError } from '../utils/content-load-error';
   import {
     COLLECTION_HUB_SORT_OPTIONS,
@@ -129,7 +127,7 @@
 
   /** Поиск по коллекциям пользователя: у API его нет — фильтруем загруженное (и догружаем всё при вводе) */
   let deskQuery = $state('');
-  const searchQuery = $derived((isMobileMode() ? $localSearchQuery : deskQuery).trim().toLowerCase());
+  const searchQuery = $derived(deskQuery.trim().toLowerCase());
   const visibleItems = $derived(
     foreign && searchQuery
       ? items.filter((it) => `${it.title ?? ''} ${it.description ?? ''}`.toLowerCase().includes(searchQuery))
@@ -161,10 +159,6 @@
     return buildViewStateKey('/collections');
   }
 
-  $effect(() => {
-    if (!foreign) return;
-    localSearchLabel.set(ownerLogin ? `Поиск в коллекциях у ${ownerLogin}` : 'Поиск в коллекциях');
-  });
   $effect(() => {
     // Ищем по всем коллекциям, а не по первой странице
     if (foreign && searchQuery && hasMore && !isLoading && loadState === 'ready') {
@@ -456,7 +450,6 @@
   onMount(() => {
     unregisterScrollKey = registerActiveScrollKey(() => viewKey());
     if (foreign && userId) void loadOwner(userId);
-    if (foreign) closeLocalSearch();
 
     const cached = mode === 'hub' || mode === 'week' ? getViewState<CollectionsViewState>(viewKey()) : null;
     if (cached?.data && cached.data.items.length > 0) {
@@ -476,7 +469,6 @@
   });
 
   onDestroy(() => {
-    if (foreign) closeLocalSearch();
     unregisterScrollKey?.();
     unregisterScrollKey = null;
     if (mode === 'hub' || mode === 'week') saveViewStateData(viewKey(), snapshot());
@@ -557,7 +549,7 @@
       onTitleClick={foreign && userId ? () => openProfilePanel(userId!, { login: ownerLogin }) : undefined}
       actions={week ? weekHeaderActions : undefined}
     >
-      {#if foreign && !isMobileMode()}
+      {#if foreign && !false}
         {@render userSearch()}
       {/if}
     </DiscoverHero>
@@ -632,7 +624,7 @@
       open={sortOpen}
       dropdown
       anchor={sortBtn}
-      title={isMobileMode() ? 'Сортировка' : ''}
+      title={false ? 'Сортировка' : ''}
       items={sortItems}
       onClose={() => (sortOpen = false)}
       onCheckedChange={(id) => onSortMenuChange(id)}

@@ -2,7 +2,6 @@
   import { openRandomRelease } from '../stores/random-release';
   import { onMount, onDestroy } from 'svelte';
   import { navigate } from '../stores/navigation';
-  import { isMobileMode } from '../platform/mobile';
   import { iconFolder, iconFlame, iconCalendar, iconSlidersHorizontal, iconShuffle } from '../components/icons';
   import OverviewSteamCarousel from '../components/overview/OverviewSteamCarousel.svelte';
   import OverviewSectionHeader from '../components/overview/OverviewSectionHeader.svelte';
@@ -146,7 +145,7 @@
     }
   }
 
-  const mobile = isMobileMode();
+  const mobile = false;
   let randomBusy = false;
   async function openRandom() {
     if (!window.anixApi || randomBusy) return;

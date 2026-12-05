@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isMobileMode } from "../platform/mobile";
   import RelatedReleaseRow from "../components/RelatedReleaseRow.svelte";
   import UiV2ContentRetryOverlay from '../components/uikit-v2/UiV2ContentRetryOverlay.svelte';
   import { onMount, tick } from 'svelte';
@@ -198,7 +197,7 @@
               isFirst={index === 0}
               isLast={index === items.length - 1 && !hasMore}
               isCurrent={isCurrent}
-              mobileCard={isMobileMode()}
+              mobileCard={false}
             />
           </div>
         {/each}

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { isMobileMode } from '../../../platform/mobile';
   import UiV2SettingsToggle from '../../../components/uikit-v2/UiV2SettingsToggle.svelte';
   import UiV2SettingsSlider from '../../../components/uikit-v2/UiV2SettingsSlider.svelte';
   import UiV2Button from '../../../components/uikit-v2/UiV2Button.svelte';
@@ -117,7 +116,7 @@
   const volumePercent = $derived(Math.round(settings.volume));
 
   /** Телефон: уведомления всегда системные (шторка Android) — карточки, мелодии и панель задач есть только у ПК. */
-  const touchOnly = isMobileMode();
+  const touchOnly = false;
 
   function save(patch: Parameters<typeof saveDeviceNotificationSettings>[0]) {
     return saveDeviceNotificationSettings(patch);

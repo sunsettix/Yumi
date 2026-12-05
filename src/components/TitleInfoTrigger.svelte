@@ -8,7 +8,6 @@
   import { DEFAULT_API_ENDPOINT } from '../constants/apiEndpoints';
   import { copyTextToClipboard, releasePublicUrl } from '../utils/release-menu-v2';
   import { portal } from '../actions/portal';
-  import { isMobileMode } from '../platform/mobile';
   import UiV2PopupMenu, { type UiV2PopupMenuItem } from './uikit-v2/UiV2PopupMenu.svelte';
 
   interface Props {
@@ -116,7 +115,7 @@
   async function toggle(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (isMobileMode()) {
+    if (false) {
       sheetOpen = true;
       return;
     }

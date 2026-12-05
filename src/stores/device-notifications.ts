@@ -1,6 +1,4 @@
 import { get, writable } from 'svelte/store';
-import { hasNativeNotify, nativeNotify } from '../native/anix-notify';
-import { isNativePushActive } from '../native/anix-push';
 import { isAuthenticated } from './auth';
 import { fetchAllNotifications, refreshNotificationUnreadCount } from './notifications';
 import {
@@ -618,17 +616,6 @@ export async function showDeviceNotification(payload: DeviceNotificationPayload)
     return;
   }
 
-  // телефон: системное уведомление Android через плагин AnixPlayer
-  if (hasNativeNotify()) {
-    await nativeNotify({
-      id: payload.id ?? String(Date.now()),
-      title: payload.title || 'Anix',
-      body: s.showPreview ? (payload.body || '') : '',
-      deepLink: payload.deepLink,
-    });
-    return;
-  }
-
   if (!s.useNativeNotifications) return;
   const title = payload.title || 'AnixApp';
   const body = s.showPreview ? (payload.body || '') : '';
@@ -689,7 +676,6 @@ function notificationTitle(kind: string): string {
 
 /** FCM topic активен — девайс-тосты идут пушем; poll только для baseline/колокольчика. */
 async function isFcmPushActive(): Promise<boolean> {
-  if (isNativePushActive()) return true;
   try {
     const st = await bridge()?.fcmStatus?.();
     return !!(st?.connected && st?.topicSubscribed);
@@ -700,7 +686,7 @@ async function isFcmPushActive(): Promise<boolean> {
 
 export async function pollDeviceNotifications(): Promise<void> {
   if (polling || !get(isAuthenticated)) return;
-  if (!bridge() && !hasNativeNotify()) return;
+  if (!bridge()) return;
   polling = true;
   try {
     const fcmActive = await isFcmPushActive();
@@ -760,7 +746,7 @@ export function resetDeviceNotificationBaseline(): void {
  * @returns функция остановки
  */
 export function startDeviceNotificationPolling(intervalMs = 60_000): () => void {
-  if (!bridge() && !hasNativeNotify()) return () => {};
+  if (!bridge()) return () => {};
   const tick = () => { void pollDeviceNotifications(); };
   // Небольшая задержка, чтобы приложение успело авторизоваться.
   const warmup = setTimeout(tick, 8_000);

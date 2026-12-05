@@ -33,14 +33,15 @@
 @use 'bookmarks-v2';
 @use 'downloads';
 @use 'feed';
-@use 'tv';
-@use 'tv-pages';
-@use 'mobile-tokens';
-@use 'mobile-components';
-@use 'mobile-overrides';
-@use 'mobile-auth';
 @use 'auth-desktop';
-@use 'mobile-settings';
+
+// Отступы под системные панели: на ПК всегда 0, но часть общих стилей ссылается на эти переменные.
+:root {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+}
 
 *,
 *::before,

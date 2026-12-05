@@ -69,11 +69,6 @@ function ensureWindowsNotificationIdentity() {
   }
 }
 
-// TV dev can run alongside desktop dev (separate userData → separate single-instance lock).
-if (process.env.ANIXAPP_TV === '1' && !DEV_PREV) {
-  app.setPath('userData', path.join(app.getPath('userData'), '-tv-dev'));
-}
-
 // Дев рядом с установленной прод-версией (npm run electron:dev-prev).
 if (DEV_PREV) {
   applyDevPrevProfile(app);
@@ -253,7 +248,6 @@ app.on('before-quit', () => {
   try { media.persistDownloads?.(); } catch (_) {}
   try { void deps.fcmPush?.stop?.(); } catch (_) {}
   stopFetchAAppBridge();
-  try { require('./lib/tv-lan-login').stop(); } catch (_) {}
   if (discordRpc) discordRpc.destroy();
   if (isDev) void devApiBridge.stop();
 });

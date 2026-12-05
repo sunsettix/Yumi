@@ -3,7 +3,6 @@
   import { onMount } from 'svelte';
   import { iconChevronLeft } from './icons';
   import UiV2RoundButton from './uikit-v2/UiV2RoundButton.svelte';
-  import { isMobileMode } from '../platform/mobile';
 
   interface Props {
     title: string;
@@ -40,7 +39,7 @@
     // Она появляется, когда низ настоящих вкладок дошёл до её низа. Место панели берётся по факту:
     // на телефоне верхняя панель уезжает и закреплённые вкладки поднимаются под строку состояния,
     // а порог, замеренный один раз, давал две полосы вкладок или пустоту до «стыковки».
-    const fallbackH = isMobileMode() ? 48 : 52;
+    const fallbackH = false ? 48 : 52;
     let frame = 0;
     const update = () => {
       frame = 0;

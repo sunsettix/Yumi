@@ -14,7 +14,6 @@
   import FilteredReleases from './FilteredReleases.svelte';
   import DiscoverHero from '../components/DiscoverHero.svelte';
   import { replacePath } from '../stores/navigation';
-  import { isMobileMode } from '../platform/mobile';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import TabPeek from '../components/TabPeek.svelte';
   import { createTabPrefetch, tabNeighbors, TAB_PEEK_ITEMS } from '../utils/tab-prefetch.svelte';
@@ -393,7 +392,7 @@
   const peekTabs = $derived(tabNeighbors(SEARCH_TABS.map((t) => t.id), activeTab));
 
   $effect(() => {
-    if (!isMobileMode() || !query || loadState === 'loading') return;
+    if (!false || !query || loadState === 'loading') return;
     const { prev, next } = peekTabs;
     untrack(() => {
       if (prev) tabPrefetch.ensure(prev);
@@ -476,7 +475,7 @@
 {/snippet}
 
 <div class="view view-search-v2 discover-page" bind:this={wrapEl}>
-  {#if isMobileMode()}
+  {#if false}
     {#if query}
       <UiV2Tabs
         class="uiv2-tabs--static search-v2__tabs"
@@ -512,7 +511,7 @@
   {/if}
 
   {#if query}
-    <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: isMobileMode(), activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+    <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
       {@render searchResults()}
       {#if peekTabs.prev}<TabPeek dir={-1}>{@render searchPeek(peekTabs.prev as SearchTab)}</TabPeek>{/if}
       {#if peekTabs.next}<TabPeek dir={1}>{@render searchPeek(peekTabs.next as SearchTab)}</TabPeek>{/if}

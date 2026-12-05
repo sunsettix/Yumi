@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isMobileMode } from '../../platform/mobile';
   import { onDestroy, onMount, tick } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -760,7 +759,7 @@
 
   function onKeydown(e: KeyboardEvent) {
     // На телефоне Enter переносит строку, отправляет кнопка
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isMobileMode()) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !false) {
       e.preventDefault();
       void send();
     } else if (e.key === 'Escape' && sending) {
@@ -982,7 +981,7 @@
                 onmouseenter={() => (heroHover = true)}
                 onmouseleave={() => (heroHover = false)}
               >
-                <AgentFace {persona} mood={locked ? 'sleep' : heroHover ? 'happy' : 'wave'} size={isMobileMode() ? 96 : 136} />
+                <AgentFace {persona} mood={locked ? 'sleep' : heroHover ? 'happy' : 'wave'} size={false ? 96 : 136} />
               </span>
               <h1 class="agent-hero__title">
                 Привет{me?.login ? `, ${me.login}` : ''}! Я <span class="agent-hero__name">{agentName}</span>
@@ -1130,7 +1129,7 @@
           </div>
         </div>
         <p class="agent-composer__hint">
-          {#if !isMobileMode()}Enter — отправить, Shift+Enter — новая строка · {/if}{agentName} может ошибаться
+          {#if !false}Enter — отправить, Shift+Enter — новая строка · {/if}{agentName} может ошибаться
         </p>
       </footer>
     {/if}

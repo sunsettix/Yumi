@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack } from 'svelte';
   import { prepareTabFade, swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
-  import { isMobileMode } from '../platform/mobile';
   import TabPeek from '../components/TabPeek.svelte';
   import { createTabPrefetch, tabNeighbors, TAB_PEEK_ITEMS } from '../utils/tab-prefetch.svelte';
   import UiV2Tabs from '../components/uikit-v2/UiV2Tabs.svelte';
@@ -158,7 +157,7 @@
   const peekTabs = $derived(tabNeighbors(tabs.map((t) => t.id), activeTab));
 
   $effect(() => {
-    if (!isMobileMode() || loadState === 'loading') return;
+    if (!false || loadState === 'loading') return;
     void popularFiltersKey(applied);
     const { prev, next } = peekTabs;
     untrack(() => {
@@ -264,7 +263,7 @@
   function showCurrent() {
     // Другой список всегда открывается с начала страницы
     resetScrollTop();
-    const prefetched = isMobileMode() ? tabPrefetch.get(activeTab) : undefined;
+    const prefetched = false ? tabPrefetch.get(activeTab) : undefined;
     if (prefetched?.length) {
       loadGen += 1;
       isLoading = false;
@@ -397,7 +396,7 @@
 
   <!-- activeId — вкладка и все фильтры: любая смена списка, в том числе Anixart / AnixApp, идёт плавно.
        Скелетон и пустое состояние внутри блока, иначе он пересоздаётся и переходу не на чем играть -->
-  <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: isMobileMode(), activeId: `${activeTab}|${popularFiltersKey(applied)}`, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+  <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: `${activeTab}|${popularFiltersKey(applied)}`, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
     {#if loadState === 'loading' && items.length === 0}
       <div class="popular-podium popular-podium--skeleton" aria-busy="true">
         {#each [2, 1, 3] as place (place)}

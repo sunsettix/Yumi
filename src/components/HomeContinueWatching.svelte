@@ -7,7 +7,6 @@
    */
   import { onDestroy, onMount, untrack } from 'svelte';
   import UiV2Card from './uikit-v2/UiV2Card.svelte';
-  import { isMobileMode } from '../platform/mobile';
   import { iconPlay, iconX } from './icons';
   import { isAuthenticated } from '../stores/auth';
   import { navigate } from '../stores/navigation';
@@ -51,7 +50,7 @@
       if (!raw) return;
       const card = mapHistoryRawToReleaseCard(raw);
       // На телефоне плашку не скрывают — прежнее «Скрыть» тоже не действует
-      if (!card.id || (!isMobileMode() && isDismissed(card))) {
+      if (!card.id || (!false && isDismissed(card))) {
         item = null;
         return;
       }

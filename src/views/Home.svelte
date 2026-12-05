@@ -18,12 +18,10 @@
   import { fetchAnnouncements, type Announcement } from '../services/announcements';
   import AnnouncementBanner from '../components/AnnouncementBanner.svelte';
   import HomeContinueWatching from '../components/HomeContinueWatching.svelte';
-  import HomeMobileUpdate from '../components/HomeMobileUpdate.svelte';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import { isAuthenticated } from '../stores/auth';
   import TabPeek from '../components/TabPeek.svelte';
   import { createTabPrefetch, tabNeighbors, TAB_PEEK_ITEMS } from '../utils/tab-prefetch.svelte';
-  import { isMobileMode } from '../platform/mobile';
   import {
     isHomeCustomTabConfigured,
     getMyTabLabel,
@@ -326,7 +324,7 @@
   const peekTabs = $derived(tabNeighbors(homeTabs.map((t) => t.id), activeTab));
 
   $effect(() => {
-    if (!isMobileMode() || loadState === 'loading') return;
+    if (!false || loadState === 'loading') return;
     const { prev, next } = peekTabs;
     untrack(() => {
       if (prev) tabPrefetch.ensure(prev);
@@ -354,7 +352,7 @@
     // Другая вкладка всегда открывается с начала страницы
     resetScrollTop();
 
-    const prefetched = isMobileMode() ? tabPrefetch.get(tabId) : undefined;
+    const prefetched = false ? tabPrefetch.get(tabId) : undefined;
     if (prefetched?.length) {
       isLoading = false;
       items = prefetched;
@@ -592,9 +590,8 @@
   </Tabs>
 
   <!-- На телефоне карточка над перелистываемым списком: она общая для всех вкладок -->
-  {#if isMobileMode()}<div class="home-mobile-cards"><HomeMobileUpdate /><HomeContinueWatching /></div>{/if}
-  <div class="home-content" use:swipeTabs={{ onSwipe: swipeToTab, enabled: isMobileMode(), activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
-    {#if !isMobileMode()}<HomeContinueWatching />{/if}
+  <div class="home-content" use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+    <HomeContinueWatching />
     <div class="home-list">
       {#if loadState === 'unconfigured' || showMyTabEmpty}
         <div class="home-my-tab-empty">

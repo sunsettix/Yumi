@@ -1,8 +1,6 @@
 /** Запуск плеера: отдельное окно в Electron, иначе маршрут /watch. */
 import { navigate } from '../stores/navigation';
 import { isPlayerWindowOpen } from '../stores/modals';
-import { isTvMode } from '../platform/tv';
-import { isMobileMode } from '../platform/mobile';
 
 export interface WatchLaunchParams {
   releaseId: string | number;
@@ -98,7 +96,7 @@ export function openInAppPlayer(params: WatchLaunchParams): Promise<void> {
  * в Electron, но плеер у неё внутри приложения, как на Android.
  */
 export function playerWindowOpener() {
-  return isMobileMode() ? undefined : window.electron?.openPlayerWindow;
+  return false ? undefined : window.electron?.openPlayerWindow;
 }
 
 /**
@@ -106,7 +104,7 @@ export function playerWindowOpener() {
  * TV / телефон / планшет / web без openPlayerWindow → встроенный /watch.
  */
 export async function launchPlayer(params: WatchLaunchParams): Promise<void> {
-  const openWindow = isTvMode() ? undefined : playerWindowOpener();
+  const openWindow = false ? undefined : playerWindowOpener();
   if (openWindow) {
     await openWindow(toPlayerPayload(params));
     isPlayerWindowOpen.set(true);

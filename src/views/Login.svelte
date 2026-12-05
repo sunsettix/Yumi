@@ -10,12 +10,7 @@
   import ConnectionBanner from '../components/ConnectionBanner.svelte';
   import UiV2Tooltip from '../components/uikit-v2/UiV2Tooltip.svelte';
   import AnixappTermsModal, { isAnixappAboutHidden } from '../components/AnixappTermsModal.svelte';
-  import { isTvMode } from '../platform/tv';
-  import { isMobileMode } from '../platform/mobile';
-  import { tvLoginQrSvg } from '../utils/tv-login-qr';
   import { anixartQrLoginSvg } from '../utils/anixart-qr-login';
-  import { startTvLanLogin, stopTvLanLogin, subscribeTvLanCredentials } from '../services/tv-lan-login';
-  import { startTvPairLogin, pollTvPairCredentials } from '../services/tv-pair-login';
   import { formatAnixError } from '../native/anix-errors';
 
   const ANIXART_TERMS_URL = 'https://anixart-app.com/terms';
@@ -52,8 +47,8 @@
 
   let { onSuccess, onDismiss, allowGuest = false, overlay = false, onConnectionRetry }: Props = $props();
 
-  const tv = isTvMode();
-  const mobile = isMobileMode();
+  const tv = false;
+  const mobile = false;
 
   type OAuthProvider = 'vk' | 'google' | 'telegram' | 'yandex';
   type AuthPanel =
@@ -110,12 +105,6 @@
   let signupProvider = $state<OAuthProvider | null>(null);
   let signupLogin = $state('');
   let signupEmail = $state('');
-
-  let lanUrl = $state('');
-  let lanError = $state('');
-  /** Вход по QR через сервер (tv.anixapp.com/?ref=…), а не через локальный LAN-сервер. */
-  let pairMode = $state(false);
-  let qrSvg = $state('');
 
   /** Вход по QR через Anixart 11+ (телефон с Anixart подтверждает PIN-кодом). */
   type QrLoginState = 'loading' | 'waiting' | 'scanned' | 'expired' | 'declined' | 'error';
@@ -800,50 +789,6 @@
   }
 
   onMount(() => {
-    let stopLan: (() => void) | undefined;
-    let stopPair: (() => void) | undefined;
-
-    function startLanFallback() {
-      void startTvLanLogin().then((res) => {
-        lanUrl = res.url ?? '';
-        lanError = res.error ?? '';
-        if (res.url) {
-          try {
-            qrSvg = tvLoginQrSvg(res.url);
-          } catch {
-            qrSvg = '';
-          }
-        }
-      });
-    }
-
-    if (tv) {
-      stopLan = subscribeTvLanCredentials(({ login: user, password: pass }) => {
-        void doSignIn(user, pass);
-      });
-
-      // Основной путь — пара через сервер: QR ведёт на tv.anixapp.com/?ref=…
-      // (телефону не нужна одна Wi‑Fi сеть с ТВ). Не получилось — локальный LAN-сервер.
-      void startTvPairLogin().then((res) => {
-        if ('ref' in res) {
-          pairMode = true;
-          lanUrl = res.url;
-          lanError = '';
-          try {
-            qrSvg = tvLoginQrSvg(res.url);
-          } catch {
-            qrSvg = '';
-          }
-          stopPair = pollTvPairCredentials(res.ref, ({ login: user, password: pass }) => {
-            void doSignIn(user, pass);
-          }, { expiresIn: res.expiresIn });
-          return;
-        }
-        pairMode = false;
-        startLanFallback();
-      });
-    }
-
     void (async () => {
       try {
         const versions = await window.electron?.getVersions?.();
@@ -893,9 +838,6 @@
     return () => {
       window.removeEventListener('app-update-progress', onProgress);
       if (aboutTimer) clearTimeout(aboutTimer);
-      stopLan?.();
-      stopPair?.();
-      void stopTvLanLogin();
       if (qrLoginTimer) stopQrLogin();
     };
   });
@@ -1006,30 +948,6 @@
 
     <div class="view-auth__panel">
     <div class="auth auth--v2" class:auth--tv={tv} class:auth--tv-pair={tv && panel === 'signin'} role={overlay ? 'dialog' : undefined} aria-modal={overlay || undefined} aria-label="Вход">
-      {#if tv && panel === 'signin'}
-        <div class="tv-auth-pair">
-          <div class="tv-auth-pair__qr" aria-hidden="true">
-            {#if qrSvg}
-              {@html qrSvg}
-            {:else}
-              <div class="tv-auth-pair__qr-ph"></div>
-            {/if}
-          </div>
-          <div class="tv-auth-pair__meta">
-            <p class="tv-auth-pair__kicker">{pairMode ? 'Вход по QR с телефона' : 'Телефон в той же Wi‑Fi сети'}</p>
-            <p class="tv-auth-pair__url">{lanUrl || (pairMode ? 'Создаю ссылку для телефона…' : 'Поднимаю локальную ссылку…')}</p>
-            {#if lanError && !lanUrl}
-              <p class="tv-auth-pair__warn">Вход по QR недоступен — используйте логин и пароль на ТВ.</p>
-            {/if}
-            <p class="tv-auth-pair__hint">
-              {pairMode
-                ? 'Отсканируйте QR телефоном и войдите — телевизор получит сессию сам.'
-                : 'Отсканируйте QR или откройте ссылку в браузере телефона.'}
-            </p>
-          </div>
-        </div>
-      {/if}
-
       <div class="auth__stack">
       {#if !tv}
         <img class="auth__logo" src="logo/512x512.png" alt="" />

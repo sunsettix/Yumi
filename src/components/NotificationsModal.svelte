@@ -12,8 +12,6 @@
   } from '../stores/badge-events';
   import type { BadgeEvent } from '../services/badges-api';
   import { openSettingsModal } from '../stores/modals';
-  import { isTvMode } from '../platform/tv';
-  import { isMobileMode } from '../platform/mobile';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import TabPeek from './TabPeek.svelte';
   import { tabNeighbors } from '../utils/tab-prefetch.svelte';
@@ -171,7 +169,7 @@
 
   function handleItemClick(n: ParsedNotification, event: MouseEvent) {
     // На TV нет ленты: записи и каналы открыть негде, остаётся релиз или профиль, если они есть
-    const hasFeed = !isTvMode();
+    const hasFeed = !false;
     if (n.articleId && hasFeed) {
       close();
       openFeedArticle(n.articleId);
@@ -357,7 +355,7 @@
 
 {#snippet content()}
     <header class="notifications-modal__header">
-      {#if page && isMobileMode()}
+      {#if page && false}
         <button type="button" class="notifications-modal__back" aria-label="Назад" onclick={goBack}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
         </button>
@@ -509,7 +507,7 @@
             onChange={(id) => selectFilter(id as NotificationFilterId)}
           />
 
-          <div use:swipeTabs={{ onSwipe: swipeToFilter, enabled: page && isMobileMode(), activeId: filter, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+          <div use:swipeTabs={{ onSwipe: swipeToFilter, enabled: page && false, activeId: filter, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
             {@render notificationRows(filteredNotifications)}
             {#if page}
               {#if peekFilters.prev}<TabPeek dir={-1}>{@render notificationRows(notificationsFor(peekFilters.prev))}</TabPeek>{/if}

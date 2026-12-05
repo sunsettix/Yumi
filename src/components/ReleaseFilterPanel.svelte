@@ -26,8 +26,6 @@
     STATUSES,
     STUDIOS,
   } from '../data/filterOptions';
-  import { pushBackHandler } from '../platform/mobile-back';
-  import { isMobileMode } from '../platform/mobile';
   import {
     DEFAULT_CUSTOM_FILTER,
     GENRES_MODE_ALL,
@@ -72,7 +70,7 @@
     { id: GENRES_MODE_EXCLUDE, label: 'Исключить', hint: 'Покажем только релизы без выбранных жанров.' },
   ];
 
-  const mobile = isMobileMode();
+  const mobile = false;
   let filter = $state<CustomFilterStorage>(untrack(() => ({ ...initial })));
   let voiceovers = $state<Option[]>([]);
   let panelEl = $state<HTMLDivElement | null>(null);
@@ -338,19 +336,12 @@
   }
 
   onMount(() => {
-    const offBack = pushBackHandler(() => {
-      if (levelId) back();
-      else if (onClose) onClose();
-      else return false;
-      return true;
-    });
     void window.anixApi?.type?.all?.().then((data) => {
       voiceovers = (data?.types ?? [])
         .filter((t): t is { id: number; name: string } => typeof t?.id === 'number' && typeof t?.name === 'string')
         .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
         .map((t) => ({ value: String(t.id), label: t.name }));
     }).catch(() => { voiceovers = []; });
-    return offBack;
   });
 </script>
 

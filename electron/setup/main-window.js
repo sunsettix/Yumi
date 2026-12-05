@@ -11,14 +11,13 @@ const { devWindowOptions, isDevHandheldWindow, enableDevTouchEmulation } = requi
 
 function createMainWindow(deps) {
   const { isDev, getIconPath, applyUiZoom, config, electronDir } = deps;
-  const isTv = process.env.ANIXAPP_TV === '1';
 
   const iconPath = getIconPath();
   const winOpts = {
-    width: isTv ? 1920 : 1280,
-    height: isTv ? 1080 : 800,
-    minWidth: isTv ? 1280 : 900,
-    minHeight: isTv ? 720 : 600,
+    width: 1280,
+    height: 800,
+    minWidth: 900,
+    minHeight: 600,
     frame: false,
     titleBarStyle: 'hidden',
     ...macTitleBarOptions(),
@@ -30,7 +29,7 @@ function createMainWindow(deps) {
       sandbox: false,
       backgroundThrottling: true,
     },
-    title: isTv ? 'AnixApp TV' : 'AnixApp',
+    title: 'AnixApp',
     show: false,
     ...devWindowOptions(),
   };
@@ -89,7 +88,7 @@ function createMainWindow(deps) {
   state.mainWindow.once('ready-to-show', () => {
     logger.info('main', 'window ready-to-show');
     // Телефону и планшету в dev:all масштаб ПК-версии исказил бы ширину экрана.
-    applyUiZoom(isTv || isHandheld ? 100 : config.getUiZoom());
+    applyUiZoom(isHandheld ? 100 : config.getUiZoom());
     state.mainWindow.show();
     flushPendingDeepLink();
   });

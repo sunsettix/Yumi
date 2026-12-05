@@ -9,8 +9,6 @@
   import UiV2Toggle from '../uikit-v2/UiV2Toggle.svelte';
   import UiV2ChoiceSheet from '../uikit-v2/UiV2ChoiceSheet.svelte';
   import UiV2PopupMenu, { type UiV2PopupMenuItem } from '../uikit-v2/UiV2PopupMenu.svelte';
-  import { pushBackHandler } from '../../platform/mobile-back';
-  import { mobileUiZoom } from '../../platform/mobile';
   import {
     iconArrowDown,
     iconArrowLeft,
@@ -573,44 +571,6 @@
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  /** Телефон: системная «назад» сначала закрывает слои, с «Публикации» возвращает к тексту, потом закрывает экран. */
-  $effect(() => {
-    if (!open || !isPage) return;
-    return pushBackHandler(() => {
-      if (linkOpen) {
-        linkOpen = false;
-        linkRange = null;
-        return true;
-      }
-      if (clearOpen) {
-        clearOpen = false;
-        return true;
-      }
-      if (step === 'preview') {
-        step = 'edit';
-        return true;
-      }
-      requestClose();
-      return true;
-    });
-  });
-
-  /** Телефон: панель инструментов держится над клавиатурой, даже если WebView сам не сжался. */
-  let keyboardInset = $state(0);
-  $effect(() => {
-    const viewport = window.visualViewport;
-    if (!open || !isPage || !viewport) return;
-    const sync = () => {
-      // Окно меряет в пикселях экрана, вёрстка под масштабом интерфейса — в своих
-      keyboardInset = Math.max(0, Math.round((window.innerHeight - viewport.height - viewport.offsetTop) / mobileUiZoom()));
-    };
-    sync();
-    viewport.addEventListener('resize', sync);
-    return () => {
-      viewport.removeEventListener('resize', sync);
-      keyboardInset = 0;
-    };
-  });
 
   /** Экран могут закрыть и жестом «назад» мимо кнопок — черновик всё равно сохраняем. */
   $effect(() => {
@@ -2834,7 +2794,6 @@
     class:feed-composer--window={isWindow}
     class:feed-composer--page={isPage}
     class:feed-composer--code={editView === 'code'}
-    style:padding-bottom={isPage && keyboardInset > 0 ? `${keyboardInset}px` : undefined}
     role="presentation"
   >
     <div

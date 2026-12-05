@@ -24,13 +24,10 @@
   import UiV2ZoomScaleSlider from '../../../components/uikit-v2/UiV2ZoomScaleSlider.svelte';
   import { DEFAULT_ZOOM, normalizeZoom, type ZoomLevel } from '../../../utils/zoom';
   import { isMac } from '../../../utils/platform';
-  import { isMobileMode, MOBILE_UI_SCALES, getMobileUiScale, setMobileUiScale } from '../../../platform/mobile';
 
   const modKey = isMac ? '⌘' : 'Ctrl';
   /** Телефон: масштаб, навигация и редактор тем — функции окна ПК. */
-  const touchOnly = isMobileMode();
-  let mobileScale = $state(touchOnly ? getMobileUiScale() : 1);
-  const canEditThemes = !touchOnly && !!(window.electron as { openThemeEditor?: unknown } | undefined)?.openThemeEditor;
+  const canEditThemes = !!(window.electron as { openThemeEditor?: unknown } | undefined)?.openThemeEditor;
 
   let cardLayout = $state<CardLayout>(getCardLayout());
   let bookmarksTab = $state<BookmarksTabId>(getDefaultBookmarksTab());
@@ -168,18 +165,6 @@
     />
   </section>
 
-  {#if touchOnly}
-    <section class="uiv2-settings__block">
-      <UiV2Select
-        appearance="row"
-        label="Масштаб интерфейса"
-        description="По умолчанию — 100%."
-        options={MOBILE_UI_SCALES.map(({ value, label }) => ({ value: String(value), label }))}
-        value={String(mobileScale)}
-        onChange={(value) => { mobileScale = setMobileUiScale(Number(value)); }}
-      />
-    </section>
-  {:else}
     <section class="uiv2-settings__block">
       {#if zoomLoaded}
         <UiV2ZoomScaleSlider value={uiZoom} onChange={saveZoom} />
@@ -189,5 +174,4 @@
         <p class="uiv2-settings__status">Загрузка…</p>
       {/if}
     </section>
-  {/if}
 </div>

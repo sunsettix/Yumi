@@ -6,7 +6,6 @@
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import TabPeek from '../components/TabPeek.svelte';
   import { createTabPrefetch, tabNeighbors, TAB_PEEK_ITEMS } from '../utils/tab-prefetch.svelte';
-  import { isMobileMode } from '../platform/mobile';
   import UiV2CollectionCardSkeleton from '../components/uikit-v2/UiV2CollectionCardSkeleton.svelte';
   import CollectionCard from '../components/CollectionCard.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
@@ -32,7 +31,6 @@
   import { mapHistoryRawToReleaseCard } from '../utils/historyCard';
   import { iconHome } from '../components/icons';
   import { openRandomRelease } from '../stores/random-release';
-  import { bookmarksForeign, bookmarksSearchLabel, bookmarksSearchQuery, closeBookmarksSearch } from '../stores/mobile-bookmarks-search';
   import {
     getDefaultBookmarksTab,
     resolveBookmarksTab,
@@ -335,7 +333,7 @@
   let announceFilter = $state(getBookmarksAnnounceFilter());
   let exportOpen = $state(false);
   let importOpen = $state(false);
-  const desktopLayout = !isMobileMode();
+  const desktopLayout = !false;
   let randomLoading = $state(false);
   let wrapEl: HTMLElement | undefined = $state();
   let unregisterScrollKey: (() => void) | null = null;
@@ -396,23 +394,6 @@
       ? listUserId!
       : (cachedProfileId ?? selfProfileId ?? 0),
   );
-
-  // Мобильная версия: поле в верхней панели (MobileLayout), здесь подпись для него и применение запроса
-  $effect(() => {
-    if (!desktopLayout) bookmarksSearchLabel.set(searchPlaceholder);
-  });
-  $effect(() => {
-    bookmarksForeign.set(isOtherProfile);
-    return () => bookmarksForeign.set(false);
-  });
-  $effect(() => {
-    if (desktopLayout) return;
-    const query = $bookmarksSearchQuery;
-    untrack(() => {
-      searchInput = query;
-      applySearchQuery(query);
-    });
-  });
 
   function clearSearchTimer() {
     if (searchTimer) {
@@ -798,7 +779,7 @@
   const peekTabs = $derived(tabNeighbors(TABS.map((t) => t.id), activeTab));
 
   $effect(() => {
-    if (!isMobileMode() || loadState === 'loading' || searchQuery) return;
+    if (!false || loadState === 'loading' || searchQuery) return;
     const { prev, next } = peekTabs;
     untrack(() => {
       if (prev) tabPrefetch.ensure(prev);
@@ -844,7 +825,7 @@
       searchQuery = '';
     }
 
-    const seed = !resetSort && !force && isMobileMode() && !searchQuery ? tabPrefetch.get(tabId) : undefined;
+    const seed = !resetSort && !force && false && !searchQuery ? tabPrefetch.get(tabId) : undefined;
     if (seed && (seed.items.length > 0 || seed.collectionItems.length > 0)) {
       if (tabUsesSort(tabId)) {
         selectedSort = getBookmarksSort();
@@ -1172,7 +1153,6 @@
   });
 
   onDestroy(() => {
-    closeBookmarksSearch();
     window.removeEventListener('anix:beforeNavigate', onBeforeNavigate);
     window.removeEventListener('anix:bookmarksChanged', onBookmarksChanged);
     window.removeEventListener('anix:navigate', onExternalNavigate);
@@ -1230,7 +1210,7 @@
       {onRandom}
     />
 
-  <div class="bookmarks__content" use:swipeTabs={{ onSwipe: swipeToTab, enabled: isMobileMode(), activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
+  <div class="bookmarks__content" use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
     <!-- Подсказка про оценки — часть вкладки: меняется вместе со списком и не сдвигает его скачком -->
     {#if isVotesTab && !isOtherProfile}
       {#if votesMode === 'unvoted'}

@@ -1,5 +1,4 @@
 import type { FeedArticle, FeedChannel, FeedProfile } from '../types/feed';
-import { isMobileMode } from '../platform/mobile';
 import { navigate } from '../stores/navigation';
 
 export type FeedComposerOpenChannel = {
@@ -123,7 +122,7 @@ export function getMobileComposerPayload(): FeedComposerOpenPayload | null {
 export async function openFeedComposerWindow(
   payload: FeedComposerOpenPayload = {},
 ): Promise<boolean> {
-  if (isMobileMode()) {
+  if (false) {
     mobilePayload = {
       ...payload,
       repostArticle: sanitizeComposerArticle(payload.repostArticle ?? null),

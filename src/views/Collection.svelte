@@ -27,7 +27,6 @@
   import { requireAuth } from '../stores/auth';
   import { handleUserProfileClick } from '../stores/user-profile';
   import { openCommentsPanel } from '../stores/comments-panel';
-  import { isMobileMode } from '../platform/mobile';
   import { showToast } from '../stores/toast';
   import { COLLECTION_DELETE_ERROR_MESSAGES, resolveCollectionImage } from '../utils/collection';
   import { setDiscordContext, refreshDiscordPresence } from '../services/discord-presence';
@@ -90,7 +89,7 @@
 
   /** «Показать всё» в комментариях: на ПК — правая панель, на телефоне — отдельная страница. */
   function showAllComments() {
-    if (isMobileMode()) {
+    if (false) {
       navigate(`/collection/${id}/comments`);
       return;
     }

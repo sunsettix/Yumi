@@ -5,16 +5,10 @@
   import { fluoAnimeSelectModeOf, fluoPlaybackControlMode, isFluoAnimeVoteEnabled } from '../fluo/types';
   import { isDubberBlacklisted } from '../views/Watch/_utils';
   import { navigate } from '../stores/navigation';
-  import { isMobileMode } from '../platform/mobile';
   import { showToast } from '../stores/toast';
-  import MobilePlayerChooser from './MobilePlayerChooser.svelte';
   import DesktopPlayerChooser from './DesktopPlayerChooser.svelte';
   import ExternalPlaylistRangeSheet from './ExternalPlaylistRangeSheet.svelte';
   import ExternalPlaylistProgressOverlay from './ExternalPlaylistProgressOverlay.svelte';
-  import MobileDownloadFlow from './MobileDownloadFlow.svelte';
-  import { downloadItems, watchDownloads, episodeStatus, hasActiveDownloads } from '../stores/mobile-downloads';
-  import { downloadsAvailable } from '../native/anix-downloads';
-  import { queueEpisodes, getDownloadQuality, type QueueEp } from '../utils/mobile-download-actions';
   import {
     getMobilePlayerPrefs,
     setMobilePlayerPrefs,
@@ -65,14 +59,10 @@
   import { listPlayableDubberSources, NO_EPISODE_PICK_OTHER_DUB, sourcePlayerLabel } from '../utils/dubber-sources';
   import { isCustomSourceId, supportsSourceWebPlayer } from '../../electron/lib/custom-sources.mjs';
   import { checkEpisodeAvailability, sourceAvailabilityLabels, type SourceAvailability } from '../views/Watch/source-availability';
-  import { isTvMode } from '../platform/tv';
   import { releaseMedia, watchReleaseMedia } from '../services/release-media';
   import { fetchWatchProgress, isResumable, type WatchProgress } from '../services/watch-progress';
   import { fmtTime } from '../views/Watch/_utils';
-  import { restoreTvFocus, scheduleFocusTvOverlayContent } from '../services/tv-navigation';
-  import { tvLongPress } from '../actions/tvLongPress';
   import { touchLongPress } from '../actions/touchLongPress';
-  import { pushBackHandler } from '../platform/mobile-back';
   import UiV2Button from './uikit-v2/UiV2Button.svelte';
   import UiV2Tooltip from './uikit-v2/UiV2Tooltip.svelte';
   import UiV2PopupMenu, { type UiV2PopupMenuItem } from './uikit-v2/UiV2PopupMenu.svelte';
@@ -251,9 +241,9 @@
     });
   });
   /** TV: пульт и разметка «под 10 футов» (сетки, крупные плитки, без мелких кнопок). */
-  const isTv = isTvMode();
+  const isTv = false;
   /** ПК: ТВ-подобные крупные карточки, но под мышь (ховеры, пин и отметка кнопками). */
-  const isDesktop = !isTv && !isMobileMode();
+  const isDesktop = !isTv && !false;
   /** The modal asks for covers itself: it also opens from the home page. */
   const coversEnabled = true;
   $effect(() => {
@@ -403,12 +393,6 @@
       dubbers = sortDubbersPinnedFirst(
         dubbers.map((item) => (item.id === d.id ? { ...item, pinned: nextPinned } : item)),
       );
-      if (isTv) {
-        showToast(nextPinned ? `«${d.name}» закреплена` : `«${d.name}» откреплена`);
-        // Пересортировка переносит DOM-узел и сбрасывает фокус — возвращаем его на ту же озвучку.
-        await tick();
-        restoreTvFocus(document.querySelector<HTMLElement>(`.watch-modal__variant-row[data-dubber-id="${d.id}"]`));
-      }
     } catch {
       /* ignore */
     } finally {
@@ -516,17 +500,11 @@
     loadUpdatesPage(updatesPage + 1, true);
   }
 
-  function focusTvModalContent() {
-    if (!isTvMode()) return;
-    scheduleFocusTvOverlayContent(24);
-  }
-
   // ── Телефон: «Выберите вариант» → «Выберите серию» → «Выберите плеер» ──────────────────────────
-  const isMobile = isMobileMode();
+  const isMobile = false;
   function playerKindLabel(k: MobilePlayerKind): string {
     return k === 'web' ? 'Веб-плеер' : k === 'external' ? 'Сторонний' : 'Встроенный';
   }
-  let stopDlWatch: (() => void) | null = null;
   let chooserEp = $state<number | null>(null);
   /** ПК: серия, ожидающая выбора плеера в диалоге. */
   let desktopChooserEp = $state<number | null>(null);
@@ -679,20 +657,6 @@
     if (ep != null) void startWithKind(kind, ep);
   }
 
-  // Системная кнопка «назад»: сначала окно выбора плеера, затем на шаг назад, с озвучек — закрыть
-  $effect(() => {
-    if (!isMobile) return;
-    return pushBackHandler(() => {
-      if (chooserEp !== null || chooserSettings) {
-        chooserEp = null;
-        chooserSettings = false;
-      } else {
-        backFromNestedView();
-      }
-      return true;
-    });
-  });
-
   /** Телефон и планшет: редкие действия с сериями лежат в шторке, на экране остаются запуск и поиск. */
   let episodesMenuOpen = $state(false);
   const episodesMenuItems = $derived.by((): UiV2PopupMenuItem[] => {
@@ -706,19 +670,6 @@
       { id: 'mark', label: 'Отметить все', icon: checkIconSvg, dividerBefore: true, disabled: actionBusy !== '' || remainingCount === 0 },
       { id: 'unmark', label: 'Снять отметки', icon: closeIconSvg, disabled: actionBusy !== '' || watchedCount === 0 },
     );
-    if (downloadsAvailable()) {
-      const allDone = mobileDoneCount === episodes.length && episodes.length > 0;
-      items.push(
-        {
-          id: 'download',
-          label: dlBusy || (allDone ? 'Все серии скачаны' : mobileDoneCount > 0 ? `Скачать остальные (${mobileMissing})` : 'Скачать все серии'),
-          icon: downloadIconSvg,
-          dividerBefore: true,
-          disabled: !!dlBusy || episodes.length === 0 || allDone,
-        },
-        { id: 'downloads', label: $hasActiveDownloads ? 'Загрузки (идут)' : 'Загрузки' },
-      );
-    }
     return items;
   });
 
@@ -727,7 +678,6 @@
     else if (id === 'blur') toggleCoverBlur();
     else if (id === 'mark') confirmSetAllWatched(true);
     else if (id === 'unmark') confirmSetAllWatched(false);
-    else if (id === 'download') void downloadAllEpisodes();
     else if (id === 'downloads') {
       close();
       navigate('/downloads');
@@ -741,14 +691,12 @@
       modalView = 'sources';
       episodesLoading = false;
       episodesError = '';
-      focusTvModalContent();
       return;
     }
     if (modalView === 'sources' || modalView === 'updates') {
       episodeRequest++;
       sourceCheckGeneration++;
       modalView = 'variants';
-      focusTvModalContent();
     }
   }
 
@@ -832,7 +780,6 @@
         if (isCurrent()) {
           const firstReady = sourceReady(status) && !Object.values(sourceAvailability).some(sourceReady);
           sourceAvailability[source.id] = status;
-          if (firstReady && modalView === 'sources') focusTvModalContent();
         }
       }
     }));
@@ -877,7 +824,6 @@
         return;
       }
       await tick();
-      focusTvModalContent();
     } catch {
       if (request !== episodeRequest || modalView !== 'sources') return;
       episodesLoading = false;
@@ -912,7 +858,6 @@
         : null;
       if (focus != null) selectedEpisodePos = focus;
       await tick();
-      focusTvModalContent();
       const scrollPos = focus ?? lastWatchedEpisode?.position;
       if (scrollPos != null) window.setTimeout(() => scrollToEpisode(scrollPos), 80);
       return true;
@@ -1057,71 +1002,8 @@
     });
   }
 
-  // ── Телефон: нативные загрузки (Media3) ────────────────────────────────────────────────────
-  let dlDialog = $state(false);
   /** ПК: окно «Скачать серии» для выбранных озвучки и источника. */
   let desktopDlOpen = $state(false);
-  let dlBusy = $state('');
-
-  function mobileDlItem(position: number) {
-    if (!selectedSource || !selectedDubber) return undefined;
-    return episodeStatus($downloadItems, releaseId, selectedSource.id, selectedDubber.id, position);
-  }
-
-  const mobileDoneCount = $derived(
-    isMobile ? episodes.filter((e) => mobileDlItem(e.position)?.state === 'completed').length : 0,
-  );
-  const mobileMissing = $derived(
-    isMobile ? episodes.filter((e) => !mobileDlItem(e.position) || mobileDlItem(e.position)?.state === 'failed').length : 0,
-  );
-
-  async function mobileQueue(list: Episode[], quality: string) {
-    if (!selectedSource || !selectedDubber || list.length === 0) return;
-    dlBusy = `Подготовка: ${list.length}…`;
-    const eps: QueueEp[] = list.map((e) => ({ position: e.position, name: e.name || `${e.position} серия`, url: e.url }));
-    const res = await queueEpisodes(
-      {
-        releaseId,
-        releaseTitle,
-        sourceId: selectedSource.id,
-        sourceName: selectedSource.name,
-        dubberId: selectedDubber.id,
-        dubberName: selectedDubber.name,
-        episodesTotal: episodes.length,
-      },
-      eps,
-      quality,
-      (done, total) => { dlBusy = `Подготовка: ${done} из ${total}`; },
-    );
-    dlBusy = '';
-    if (res.failed > 0 && res.queued === 0) {
-      showToast(res.error ? `Не удалось: ${res.error}` : 'Не удалось поставить в очередь');
-    } else {
-      showToast(res.queued > 0 ? `Загрузка начата: ${res.queued} ${res.queued === 1 ? 'серия' : res.queued < 5 ? 'серии' : 'серий'}` : 'Эти серии уже в загрузках');
-    }
-  }
-
-  function onDlConfirm(quality: string, onlyMissing: boolean) {
-    dlDialog = false;
-    const list = onlyMissing
-      ? episodes.filter((e) => !mobileDlItem(e.position) || mobileDlItem(e.position)?.state === 'failed')
-      : episodes;
-    void mobileQueue(list, quality);
-  }
-
-  function downloadEpisode(ep: Episode, event?: MouseEvent) {
-    event?.stopPropagation();
-    const st = mobileDlItem(ep.position)?.state;
-    if (st === 'completed' || st === 'queued' || st === 'downloading') {
-      showToast(st === 'completed' ? 'Серия уже скачана' : 'Серия уже в загрузках');
-      return;
-    }
-    void mobileQueue([ep], getDownloadQuality());
-  }
-
-  function downloadAllEpisodes() {
-    if (episodes.length > 0) dlDialog = true;
-  }
 
   function handleConfirmYes() {
     showConfirm = false;
@@ -1154,10 +1036,8 @@
 
   onMount(() => {
     loadWatchProgress();
-    stopDlWatch = isMobile ? watchDownloads() : null;
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', handleKeydown);
-    focusTvModalContent();
 
     const cached = getWatchModalState(releaseId);
     const target = takeWatchModalTarget();
@@ -1181,7 +1061,6 @@
           }
           dubbers = sortDubbersPinnedFirst(types);
           await tick();
-          focusTvModalContent();
 
           // «Продолжить»: сразу последняя озвучка и серия, которые смотрел пользователь.
           const targetDubber = target && types.find((d) => d.id === target.dubberId);
@@ -1221,7 +1100,6 @@
   onDestroy(() => {
     sourceCheckGeneration++;
     // отписка от загрузок выполняется ниже вместе с остальной очисткой
-    stopDlWatch?.();
     cancelExternalPlaylistPrep();
     saveWatchModalState({
       releaseId,
@@ -1536,8 +1414,6 @@
               >
                 {#each filteredEpisodes as ep (ep.position)}
                   {@const watched = isEpisodeWatched(ep)}
-                  {@const dlItem = isMobile ? mobileDlItem(ep.position) : undefined}
-                  {@const downloaded = dlItem?.state === 'completed'}
                   {@const displayNum = episodeDisplayNumber(ep, episodes)}
                   {@const unnumbered = displayNum == null}
                   {@const frame = episodeCovers[String(ep.position)]}
@@ -1579,7 +1455,6 @@
                     <button
                       type="button"
                       class="watch-modal__episode-main"
-                      use:tvLongPress={isTv ? () => void toggleEpisodeWatched(ep) : null}
                       use:touchLongPress={isMobile ? () => void toggleEpisodeWatched(ep) : null}
                       data-tv-longpress-hint="Отметить серию"
                       onclick={() => handleEpisodePlay(ep.position)}
@@ -1622,27 +1497,6 @@
                       >
                         {@html checkIconSvg}
                       </button>
-                    {/if}
-                    {#if isMobile && downloadsAvailable()}
-                    <span class="watch-modal__episode-actions">
-                      <button
-                        type="button"
-                        class="watch-modal__episode-mini"
-                        class:watch-modal__episode-mini--downloaded={downloaded}
-                        title={downloaded ? 'Скачано' : 'Скачать серию'}
-                        onclick={(e) => downloadEpisode(ep, e)}
-                      >
-                        {#if downloaded}
-                          {@html downloadedIconSvg}
-                        {:else if dlItem && (dlItem.state === 'downloading' || dlItem.state === 'queued' || dlItem.state === 'restarting')}
-                          <span class="watch-modal__dl-ring" style="--p:{Math.round(dlItem.percent)}" title={dlItem.state === 'queued' ? 'В очереди' : `${Math.round(dlItem.percent)}%`}></span>
-                        {:else if dlItem?.state === 'failed'}
-                          <span class="watch-modal__dl-fail" title="Ошибка — нажмите, чтобы повторить">!</span>
-                        {:else}
-                          {@html downloadIconSvg}
-                        {/if}
-                      </button>
-                    </span>
                     {/if}
                   </article>
                 {/each}
@@ -1710,7 +1564,6 @@
                     role="button"
                     tabindex="0"
                     data-dubber-id={d.id}
-                    use:tvLongPress={isTv && !d.is_external ? () => void togglePinDubber(d) : null}
                     use:touchLongPress={isMobile && !d.is_external ? () => void togglePinDubber(d) : null}
                     data-tv-longpress-hint={pinLabel}
                     onclick={() => openDubber(d)}
@@ -1784,16 +1637,6 @@
       {/if}
     </div>
 
-    {#if dlDialog}
-      <MobileDownloadFlow
-        {releaseId}
-        {releaseTitle}
-        preDubberId={selectedDubber?.id}
-        preSourceId={selectedSource?.id}
-        onClose={() => (dlDialog = false)}
-      />
-    {/if}
-
     {#if desktopDlOpen && selectedDubber && selectedSource}
       <DesktopDownloadModal
         {releaseId}
@@ -1805,10 +1648,6 @@
         episodes={episodes.map((ep) => ({ position: ep.position, name: ep.name, url: ep.url, iframe: !!ep.iframe }))}
         onClose={() => (desktopDlOpen = false)}
       />
-    {/if}
-
-    {#if chooserEp !== null || chooserSettings}
-      <MobilePlayerChooser allowWeb={chooserEp === null || supportsSourceWebPlayer(selectedSource?.id)} onChoose={onChooserDone} onClose={() => { chooserEp = null; chooserSettings = false; }} />
     {/if}
 
     {#if !isMobile && (desktopChooserEp !== null || desktopChooserSettings)}

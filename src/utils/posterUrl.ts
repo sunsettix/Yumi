@@ -4,11 +4,6 @@ const COLLECTION_BASE = 'https://s.anixmirai.com/collections';
 
 const CDN_HOSTS = ['anixmirai.com', 'anixart.tv', 'anixsekai.com', 'static.anixart.tv'];
 
-function isTvBuild(): boolean {
-  const v = import.meta.env.VITE_TV_MODE;
-  return v === '1' || v === 'true';
-}
-
 export function isAnixartCdnUrl(url: string): boolean {
   const canonical = unwrapCdnUrl(url);
   if (!canonical?.trim()) return false;
@@ -56,12 +51,6 @@ export function unwrapCdnUrl(raw: string): string {
   return s;
 }
 
-function isCapacitorWebView(): boolean {
-  return typeof window !== 'undefined'
-    && !window.electron
-    && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
-}
-
 /** CDN без Referer отдаёт пустышку — mirror-хост это переживает (как Discord RPC). */
 function toHotlinkSafeCdnUrl(url: string): string {
   try {
@@ -80,20 +69,6 @@ function toHotlinkSafeCdnUrl(url: string): string {
   }
 }
 
-/** Мобильное приложение: зеркало mirror-s.* нередко зависает, а оригинал s.* отдаёт ту же картинку. */
-function toDirectCdnUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-    if (/^mirror-s\d*\./.test(parsed.hostname)) {
-      parsed.hostname = parsed.hostname.replace(/^mirror-/, '');
-      return parsed.toString();
-    }
-  } catch {
-    /* ignore */
-  }
-  return url;
-}
-
 /** Прокси через Electron main (Referer anixart.tv) или Vite /__cdn в браузере. */
 export function toCdnProxyUrl(url: string): string {
   const trimmed = unwrapCdnUrl(url?.trim() ?? '');
@@ -101,41 +76,19 @@ export function toCdnProxyUrl(url: string): string {
   if (trimmed.startsWith('anix-cdn://')) return trimmed;
   if (trimmed.startsWith('/__cdn/')) return trimmed;
   if (!isAnixartCdnUrl(trimmed)) return trimmed;
-  // Live APK / Capacitor: прямо на CDN. /__cdn через Vite на ПК душит обложки по LAN.
   if (typeof window !== 'undefined' && window.electron) {
     return `anix-cdn://asset/?u=${encodeURIComponent(trimmed)}`;
   }
-  // TV (APK и веб): прямой CDN-хост. Зеркало mirror-s.* часто недоступно или висит
-  // (замер: mirror-s не ответил за 10 с, s.* отдаёт те же картинки без Referer).
-  if (isCapacitorWebView() || isTvBuild()) return toDirectCdnUrl(trimmed);
   if (import.meta.env.DEV && typeof window !== 'undefined') {
     return `/__cdn/?u=${encodeURIComponent(trimmed)}`;
   }
   return trimmed;
 }
 
-/**
- * Размерные подсказки `?w=&h=` для нативного CDN-бриджа Android TV: он режет
- * картинку под реальный размер карточки, как Electron-прокси на ПК.
- * Лишние query-параметры CDN игнорирует (проверено: размер ответа не меняется).
- */
-function withSizeHint(url: string, width: number, height: number): string {
-  if (!url || !/^https?:\/\//i.test(url)) return url;
-  try {
-    const parsed = new URL(url);
-    parsed.searchParams.set('w', String(Math.max(16, Math.min(1280, Math.round(width)))));
-    parsed.searchParams.set('h', String(Math.max(16, Math.min(1280, Math.round(height)))));
-    return parsed.toString();
-  } catch {
-    return url;
-  }
-}
-
-/** Electron CDN-прокси отдаёт уже физически уменьшенную картинку нужного размера. На TV — без ресайза (меньше нагрузка). */
+/** Electron CDN-прокси отдаёт уже физически уменьшенную картинку нужного размера.*/
 export function toCdnThumbnailUrl(url: string, width: number, height = width): string {
   const proxied = toCdnProxyUrl(url);
   if (!proxied || !proxied.startsWith('anix-cdn://')) return proxied;
-  if (isTvBuild()) return proxied;
 
   try {
     const parsed = new URL(proxied);
@@ -212,11 +165,6 @@ export function toPosterDisplayUrl(
   if (!raw) return '';
   const { w, h } = POSTER_THUMB_PRESETS[preset];
   const dpr = displayDpr();
-  if (isTvBuild()) {
-    // TV: размерные подсказки читает нативный CdnBridge на Android TV
-    // (веб-TV их просто игнорирует вместе с CDN).
-    return withSizeHint(toCdnProxyUrl(raw), w * dpr, h * dpr);
-  }
   return toCdnThumbnailUrl(raw, Math.round(w * dpr), Math.round(h * dpr));
 }
 

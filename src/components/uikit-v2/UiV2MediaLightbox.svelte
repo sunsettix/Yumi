@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isMobileMode } from '../../platform/mobile';
   import { onMount } from 'svelte';
   import {
     closeFeedMediaLightbox,
@@ -8,7 +7,6 @@
   } from '../../utils/feed-media-lightbox';
   import { toCdnProxyUrl, unwrapCdnUrl } from '../../utils/posterUrl';
   import { showToast } from '../../stores/toast';
-  import { forceDarkSystemBars } from '../../native/anix-system-bars';
   import {
     iconChevronLeft,
     iconChevronRight,
@@ -40,7 +38,7 @@
   const item = $derived(lightbox?.items[lightbox.index] ?? null);
   const total = $derived(lightbox?.items.length ?? 0);
   const canNav = $derived(total > 1);
-  const canUpscale = $derived(!!item && item.kind !== 'video' && !isMobileMode());
+  const canUpscale = $derived(!!item && item.kind !== 'video' && !false);
   const gpuOk = $derived(isGpuAvailable());
 
   let overlayEl = $state<HTMLDivElement | null>(null);
@@ -64,7 +62,7 @@
   const a4kTypes = ANIME4K_TYPES.filter((t) => t.id !== 'off');
 
   // ── Мобильный просмотр: на весь экран, жесты пальцами ──
-  const mobile = isMobileMode();
+  const mobile = false;
   const MAX_ZOOM = 5;
   const DOUBLE_TAP_ZOOM = 2.5;
   const PEEK_GAP = 16;
@@ -736,16 +734,12 @@
     });
   });
 
-  $effect(() => {
-    if (mobile) forceDarkSystemBars(!!lightbox);
-  });
 
   onMount(() => {
     void probeWebGpuAvailable();
     void loadUpscaleDefaults();
     return () => {
       window.clearTimeout(tapTimer);
-      if (mobile) forceDarkSystemBars(false);
       stopUpscale();
       document.body.style.overflow = '';
     };

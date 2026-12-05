@@ -2,7 +2,6 @@
   import { CommentsSection } from '../../../components/comments';
   import { navigate } from '../../../stores/navigation';
   import { openCommentsPanel } from '../../../stores/comments-panel';
-  import { isMobileMode } from '../../../platform/mobile';
   import { normalizeCommentsFromResponse } from '../../../utils/comment';
   import type { CommentData } from '../../../types/comment';
 
@@ -25,7 +24,7 @@
    * на телефоне — отдельной страницей (там панели нет).
    */
   function showAllComments() {
-    if (isMobileMode()) {
+    if (false) {
       navigate(`/release/${releaseId}/comments`);
       return;
     }
