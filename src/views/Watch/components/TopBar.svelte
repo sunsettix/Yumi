@@ -2,10 +2,7 @@
   import { sourcePlayerLabel } from '../../../utils/dubber-sources';
   import type { EpisodeItem, DubberItem, DownloadedEpisodeItem, SourceItem } from '../_types';
   import UiV2Button from '../../../components/uikit-v2/UiV2Button.svelte';
-  import UiV2RoundButton from '../../../components/uikit-v2/UiV2RoundButton.svelte';
-  import UiV2Tooltip from '../../../components/uikit-v2/UiV2Tooltip.svelte';
-  import { fade } from 'svelte/transition';
-  import { iconChevronDown, iconLobbyCollapse, iconLobbyCreate, iconLobbyExpand } from '../../../components/icons';
+  import { iconChevronDown } from '../../../components/icons';
   import EpisodesPopover from './EpisodesPopover.svelte';
   import { isFillerEpisode } from '../../../utils/episode-filler';
   import DubbingPopover from './DubbingPopover.svelte';
@@ -29,12 +26,9 @@
     popoverType: 'series' | 'dubbing' | 'source' | 'settings' | null;
     popoverLoading: boolean;
     lastEpisodeTypeUpdateId: number | null;
-    inLobby: boolean;
-    sidebarOpen?: boolean;
     onopenSeries: () => void;
     onopenDubbing: () => void;
     onopenSource: () => void;
-    onopenLobby?: () => void;
     onselectEp: (ep: number) => void;
     onselectDub: (dub: DubberItem) => void;
     onselectSource: (src: SourceItem) => void;
@@ -48,7 +42,7 @@
     episodes, dubbers, sources,
     downloadedEpisodes, downloadedPositions, localMode, currentDownloadedPath,
     currentDubberId, currentSourceId, popoverType, popoverLoading, lastEpisodeTypeUpdateId,
-    inLobby, sidebarOpen = false, onopenSeries, onopenDubbing, onopenSource, onopenLobby,
+    onopenSeries, onopenDubbing, onopenSource,
     onselectEp, onselectDub, onselectSource, onselectDownloadedDub,
     ontogglePinDub, onclosePopover,
   }: Props = $props();
@@ -102,12 +96,6 @@
     enterTrigger(type);
   }
 
-  const lobbyTip = $derived(
-    !inLobby ? 'Создать комнату' : sidebarOpen ? 'Свернуть панель' : 'Развернуть панель',
-  );
-  const lobbyIcon = $derived(
-    !inLobby ? iconLobbyCreate(18) : sidebarOpen ? iconLobbyCollapse(18) : iconLobbyExpand(18),
-  );
   const episodeLabel = $derived.by(() => {
     if (localMode) {
       const dl = downloadedEpisodes.find((d) => d.filePath === currentDownloadedPath);
@@ -195,23 +183,6 @@
     </div>
   </div>
 
-  {#if onopenLobby && (!localMode || inLobby)}
-    <UiV2Tooltip text={lobbyTip} placement="bottom" showDelay={80}>
-      <UiV2RoundButton
-        size="md"
-        label={lobbyTip}
-        class={inLobby ? 'watch-page__lobby-btn watch-page__lobby-btn--on' : 'watch-page__lobby-btn'}
-        ariaExpanded={inLobby ? sidebarOpen : undefined}
-        onclick={(e) => { e.stopPropagation(); onopenLobby(); }}
-      >
-        {#key lobbyTip}
-          <span class="watch-page__lobby-icon" in:fade={{ duration: 160 }}>
-            {@html lobbyIcon}
-          </span>
-        {/key}
-      </UiV2RoundButton>
-    </UiV2Tooltip>
-  {/if}
 </div>
 
 <DubbingPopover
@@ -222,7 +193,7 @@
   {dubbers}
   {downloadedEpisodes}
   {currentDownloadedPath}
-  hideDownloaded={inLobby}
+  hideDownloaded={false}
   localOnly={localMode}
   {currentDubberId}
   currentDubberName={dubberName}

@@ -28,94 +28,10 @@ ipcRenderer.on('player:windowTitle', (_, title) => {
   document.title = label;
 });
 
-ipcRenderer.on('player:applySync', (_, playback) => {
-  window.dispatchEvent(new CustomEvent('player:applySync', { detail: playback }));
-});
 
 // Dynamic content change: main window → player window (no reload)
 ipcRenderer.on('player:changeContent', (_, params) => {
   window.dispatchEvent(new CustomEvent('player:changeContent', { detail: params }));
-});
-
-ipcRenderer.on('lobby:playerStateChanged', (_, playback) => {
-  window.dispatchEvent(new CustomEvent('lobby:playerStateChanged', { detail: playback }));
-});
-
-// Proposal events: main window → player window
-ipcRenderer.on('lobby:proposal', (_, data) => {
-  window.dispatchEvent(new CustomEvent('lobby:proposal', { detail: data }));
-});
-
-// Vote result from player → main window
-ipcRenderer.on('lobby:voteFromPlayer', (_, data) => {
-  window.dispatchEvent(new CustomEvent('lobby:voteFromPlayer', { detail: data }));
-});
-
-ipcRenderer.on('lobby:createFromPlayer', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('lobby:createFromPlayer', { detail: payload ?? null }));
-});
-
-ipcRenderer.on('lobby:joinFromPlayer', (_, code) => {
-  window.dispatchEvent(new CustomEvent('lobby:joinFromPlayer', { detail: code }));
-});
-
-ipcRenderer.on('lobby:leaveFromPlayer', () => {
-  window.dispatchEvent(new CustomEvent('lobby:leaveFromPlayer'));
-});
-
-ipcRenderer.on('lobby:chatFromPlayer', (_, text) => {
-  window.dispatchEvent(new CustomEvent('lobby:chatFromPlayer', { detail: text }));
-});
-ipcRenderer.on('lobby:kickFromPlayer', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('lobby:kickFromPlayer', { detail: payload ?? null }));
-});
-ipcRenderer.on('lobby:transferHostFromPlayer', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('lobby:transferHostFromPlayer', { detail: payload ?? null }));
-});
-
-ipcRenderer.on('lobby:actionLogEntry', (_, entry) => {
-  window.dispatchEvent(new CustomEvent('lobby:actionLogIngest', { detail: entry }));
-});
-
-ipcRenderer.on('lobby:requestSession', () => {
-  window.dispatchEvent(new CustomEvent('lobby:requestSession'));
-});
-
-// Участники и события активности от главного окна → плеер
-ipcRenderer.on('lobby:activityFeed', (_, data) => {
-  window.dispatchEvent(new CustomEvent('lobby:activityFeed', { detail: data }));
-});
-
-ipcRenderer.on('lobby:participantsList', (_, participants) => {
-  window.dispatchEvent(new CustomEvent('lobby:participantsList', { detail: participants }));
-});
-
-ipcRenderer.on('lobby:session', (_, session) => {
-  window.dispatchEvent(new CustomEvent('lobby:session', { detail: session }));
-});
-
-ipcRenderer.on('lobby:chatToPlayer', (_, msg) => {
-  window.dispatchEvent(new CustomEvent('lobby:chat', { detail: msg }));
-});
-ipcRenderer.on('lobby:chatHistoryToPlayer', (_, messages) => {
-  window.dispatchEvent(new CustomEvent('lobby:chatHistory', { detail: { messages: messages ?? [] } }));
-});
-
-ipcRenderer.on('lobby:chooserErrorToPlayer', (_, msg) => {
-  window.dispatchEvent(new CustomEvent('lobby:chooserError', { detail: msg }));
-});
-
-ipcRenderer.on('lobby:barrierSyncToPlayer', (_, payload) => {
-  const detail = payload && typeof payload === 'object' && ('playback' in payload || 'reason' in payload)
-    ? payload
-    : { playback: payload ?? null };
-  window.dispatchEvent(new CustomEvent('lobby:barrierSync', { detail }));
-});
-ipcRenderer.on('lobby:syncResumeToPlayer', () => {
-  window.dispatchEvent(new CustomEvent('lobby:syncResume'));
-});
-ipcRenderer.on('lobby:syncStateToPlayer', (_, state) => {
-  window.dispatchEvent(new CustomEvent('lobby:syncState', { detail: state ?? {} }));
 });
 
 ipcRenderer.on('app:update-progress', (_, payload) => {
@@ -164,11 +80,6 @@ ipcRenderer.on('anix:offline', (_, payload) => {
 
 ipcRenderer.on('anix:backupProxy', (_, payload) => {
   window.dispatchEvent(new CustomEvent('anix:backupProxy', { detail: payload }));
-});
-
-// Discord RPC: join lobby via Discord party invite
-ipcRenderer.on('discord:joinLobby', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('discord:joinLobby', { detail: payload }));
 });
 
 // Upscale settings sync from main window → player window
@@ -301,9 +212,7 @@ contextBridge.exposeInMainWorld('electron', {
   getActiveDownloadQueue: () => ipcRenderer.invoke('downloads:getActiveQueue'),
   removeDownloadEntry: (id) => ipcRenderer.invoke('downloads:removeEntry', id),
   playDownloadInApp: (payload) => ipcRenderer.invoke('downloads:playInApp', payload),
-  syncPlayerState: (playback) => ipcRenderer.send('player:syncState', playback),
   sendPlayerState: (playback) => ipcRenderer.send('player:stateChanged', playback),
-  sendFluoPreview: (payload) => ipcRenderer.send('fluo:previewFromPlayer', payload),
   startUpdateDownload: (versionOrOpts, downloadUrl) =>
     ipcRenderer.invoke('app:startUpdateDownload', versionOrOpts, downloadUrl),
   checkForUpdate: (currentVersion, force) =>
@@ -333,30 +242,6 @@ contextBridge.exposeInMainWorld('electron', {
   getDevBridgeStatus: () => ipcRenderer.invoke('dev:getBridgeStatus'),
   setDevBridgeEnabled: (enabled) => ipcRenderer.invoke('dev:setBridgeEnabled', enabled),
   regenerateDevBridgeToken: () => ipcRenderer.invoke('dev:regenerateBridgeToken'),
-  // Lobby proposal IPC
-  sendProposalToPlayer: (data) => ipcRenderer.send('lobby:proposalToPlayer', data),
-  sendLobbyVote: (proposalId, accept) => ipcRenderer.send('lobby:voteFromPlayer', proposalId, accept),
-  // Участники и события активности → плеер
-  sendActivityToPlayer: (data) => ipcRenderer.send('lobby:activityToPlayer', data),
-  sendParticipantsToPlayer: (participants) => ipcRenderer.send('lobby:participantsToPlayer', participants),
-  sendLobbySessionToPlayer: (session) => ipcRenderer.send('lobby:sessionToPlayer', session),
-  sendLobbyChatToPlayer: (msg) => ipcRenderer.send('lobby:chatToPlayer', msg),
-  sendLobbyChatHistoryToPlayer: (messages) => ipcRenderer.send('lobby:chatHistoryToPlayer', messages ?? []),
-  sendLobbyChooserErrorToPlayer: (msg) => ipcRenderer.send('lobby:chooserErrorToPlayer', msg),
-  lobbyCreateFromPlayer: (payload) => ipcRenderer.send('lobby:createFromPlayer', payload ?? null),
-  lobbyJoinFromPlayer: (code) => ipcRenderer.send('lobby:joinFromPlayer', code),
-  lobbyLeaveFromPlayer: () => ipcRenderer.send('lobby:leaveFromPlayer'),
-  lobbyChatFromPlayer: (text) => ipcRenderer.send('lobby:chatFromPlayer', text),
-  lobbyKickFromPlayer: (peerId) => ipcRenderer.send('lobby:kickFromPlayer', { peerId }),
-  lobbyTransferHostFromPlayer: (peerId) => ipcRenderer.send('lobby:transferHostFromPlayer', { peerId }),
-  lobbyRequestSession: () => ipcRenderer.send('lobby:requestSession'),
-  lobbyNotifyBufferingStart: () => ipcRenderer.send('lobby:bufferingStartFromPlayer'),
-  lobbyRequestCatchUp: () => ipcRenderer.send('lobby:requestCatchUpFromPlayer'),
-  lobbyPlayerSynced: (currentTime) => ipcRenderer.send('lobby:playerSyncedFromPlayer', { currentTime }),
-  sendLobbyWaitingOverlayToPlayer: (payload) => ipcRenderer.send('lobby:waitingOverlayToPlayer', payload),
-  sendLobbyBarrierSyncToPlayer: (playback) => ipcRenderer.send('lobby:barrierSyncToPlayer', playback ?? null),
-  sendLobbySyncResumeToPlayer: () => ipcRenderer.send('lobby:syncResumeToPlayer'),
-  sendLobbySyncStateToPlayer: (state) => ipcRenderer.send('lobby:syncStateToPlayer', state),
   // Discord Rich Presence update from renderer
   discordUpdate: (data) => ipcRenderer.send('discord:update', data),
   // Theme editor
@@ -396,8 +281,6 @@ contextBridge.exposeInMainWorld('electron', {
     ipcRenderer.on('diagnostics:entry', handler);
     return () => ipcRenderer.removeListener('diagnostics:entry', handler);
   },
-  // Logging
-  sendLobbyActionLogToPlayer: (entry) => ipcRenderer.send('lobby:actionLogToPlayer', entry),
 });
 
 // Download progress events: main → renderer
@@ -413,21 +296,6 @@ ipcRenderer.on('downloads:ffmpeg-install-progress', (_, data) => {
   window.dispatchEvent(new CustomEvent('downloads:ffmpeg-install-progress', { detail: data }));
 });
 
-ipcRenderer.on('lobby:bufferingStartFromPlayer', () => {
-  window.dispatchEvent(new CustomEvent('lobby:bufferingStartFromPlayer'));
-});
-ipcRenderer.on('lobby:requestCatchUpFromPlayer', () => {
-  window.dispatchEvent(new CustomEvent('lobby:requestCatchUpFromPlayer'));
-});
-ipcRenderer.on('lobby:playerSyncedFromPlayer', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('lobby:playerSyncedFromPlayer', { detail: payload ?? null }));
-});
-ipcRenderer.on('fluo:previewFromPlayer', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('fluo:previewFromPlayer', { detail: payload ?? null }));
-});
-ipcRenderer.on('lobby:playerWaitingOverlay', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('lobby:playerWaitingOverlay', { detail: payload }));
-});
 
 // Main window receives notification when theme editor saves a theme
 ipcRenderer.on('theme-editor:saved', (_, themeId) => {

@@ -1093,12 +1093,10 @@ async function createPlayerWindow(params) {
     sourceName: params.sourceName ?? '',
     ...(params.dubberName != null && params.dubberName !== '' ? { dubberName: params.dubberName } : {}),
     ...(params.dubberId != null && params.dubberId !== '' ? { dubberId: params.dubberId } : {}),
-    ...(params.lobbyIdle ? { lobbyIdle: '1' } : {}),
     ...(typeof params.currentTime === 'number' && Number.isFinite(params.currentTime) && params.currentTime > 0
       ? { t: String(params.currentTime) }
       : {}),
     ...(params.paused != null ? { paused: params.paused ? '1' : '0' } : {}),
-    ...(params.applyRoomPlayback ? { applyRoomPlayback: '1' } : {}),
     ...(params.resume ? { resume: '1' } : {}),
     ...(params.webPlayer ? { webplayer: '1' } : {}),
   };
@@ -1139,15 +1137,6 @@ async function createPlayerWindow(params) {
           referer: String(params.referer || ''),
           pageUrl: String(params.pageUrl || ''),
           cookies: String(params.cookies || ''),
-        });
-      }
-    });
-  } else if (params.applyRoomPlayback || params.paused != null || params.currentTime != null) {
-    playerWindow.webContents.once('did-finish-load', () => {
-      if (state.playerWindowRef === playerWindow && !playerWindow.isDestroyed()) {
-        playerWindow.webContents.send('player:applySync', {
-          ...params,
-          action: 'seek',
         });
       }
     });
@@ -1193,7 +1182,6 @@ function focusPlayerWindow() {
 
 async function openPlayerWithParams(params) {
   if (!params || typeof params !== 'object') return;
-  const applyRoomPlayback = !!params.applyRoomPlayback;
   const { supportsSourceWebPlayer } = await import('../lib/custom-sources.mjs');
   const allowWeb = supportsSourceWebPlayer(params.sourceId);
   const sourceEmbedUrl = allowWeb ? normalizeSourceEmbedUrl(params.sourceEmbedUrl) : '';
@@ -1211,10 +1199,8 @@ async function openPlayerWithParams(params) {
     ...(params.referer ? { referer: String(params.referer) } : {}),
     ...(params.pageUrl ? { pageUrl: String(params.pageUrl) } : {}),
     ...(params.cookies ? { cookies: String(params.cookies) } : {}),
-    ...(params.lobbyIdle ? { lobbyIdle: true } : {}),
     ...(typeof params.currentTime === 'number' ? { currentTime: params.currentTime } : {}),
     ...(params.paused != null ? { paused: !!params.paused } : {}),
-    ...(applyRoomPlayback ? { applyRoomPlayback: true } : {}),
     ...(params.resume ? { resume: true } : {}),
     ...(wantsSourceWeb ? { sourceWeb: true } : {}),
     ...(sourceEmbedUrl ? { sourceEmbedUrl } : {}),
@@ -1265,14 +1251,14 @@ async function openPlayerWithParams(params) {
         dubberId: safe.dubberId || '',
         webPlayer: safe.webPlayer === true,
       };
-      if (!applyRoomPlayback && isSamePlaybackContent(state.currentPlayerPlayback, incomingContent)) {
+      if (isSamePlaybackContent(state.currentPlayerPlayback, incomingContent)) {
         focusPlayerWindow();
         return;
       }
       state.currentPlayerPlayback = incomingContent;
       state.playerWindowRef.webContents.send('player:changeContent', {
         ...safe,
-        local: !applyRoomPlayback,
+        local: true,
       });
       syncDownloadHoldForPlayback(safe);
     }
@@ -1314,40 +1300,6 @@ ipcMain.handle('player:openWindow', async (_, params) => {
   await openPlayerWithParams(params);
 });
 
-ipcMain.on('player:syncState', async (_, playback) => {
-  if (!playback || typeof playback !== 'object') return;
-  const params = {
-    releaseId: String(playback.releaseId ?? ''),
-    sourceId: String(playback.sourceId ?? ''),
-    ep: String(playback.ep ?? ''),
-    title: String(playback.title ?? ''),
-    sourceName: String(playback.sourceName ?? ''),
-    ...(playback.dubberId != null && playback.dubberId !== '' ? { dubberId: String(playback.dubberId) } : {}),
-    paused: !!playback.paused,
-    currentTime: typeof playback.currentTime === 'number' ? playback.currentTime : 0,
-    ...(playback.action ? { action: String(playback.action) } : {}),
-  };
-  const incomingContent = { releaseId: params.releaseId, sourceId: params.sourceId, ep: params.ep, dubberId: params.dubberId || '' };
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    const sameContent = isSamePlaybackContent(state.currentPlayerPlayback, incomingContent);
-    if (sameContent) {
-      // Same content — just seek/pause sync
-      state.playerWindowRef.webContents.send('player:applySync', params);
-    } else {
-      // Different content — change dynamically without closing/reopening
-      state.currentPlayerPlayback = incomingContent;
-      state.playerWindowRef.webContents.send('player:changeContent', {
-        ...params,
-        local: false,
-      });
-      syncDownloadHoldForPlayback(params);
-    }
-    return;
-  }
-  // No player window — create one
-  await createPlayerWindow(params);
-});
-
 // ── Upscale settings sync: Main window → Player window ──
 ipcMain.on('upscale:applySettings', (_, settings) => {
   if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
@@ -1359,154 +1311,6 @@ ipcMain.on('upscale:applySettings', (_, settings) => {
 ipcMain.on('player:applyHotkeys', (_, hotkeys) => {
   if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
     state.playerWindowRef.webContents.send('player:hotkeysChanged', hotkeys);
-  }
-});
-
-// ── Lobby proposal IPC forwarding ──
-// Main window → Player window (proposal events)
-ipcMain.on('lobby:proposalToPlayer', (_, data) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:proposal', data);
-  }
-});
-
-// Main window → Player window (activity feed & participant list)
-ipcMain.on('lobby:activityToPlayer', (_, data) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:activityFeed', data);
-  }
-});
-
-ipcMain.on('lobby:participantsToPlayer', (_, participants) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:participantsList', participants);
-  }
-});
-
-ipcMain.on('lobby:sessionToPlayer', (_, session) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:session', session);
-  }
-});
-
-ipcMain.on('lobby:chatToPlayer', (_, msg) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:chatToPlayer', msg);
-  }
-});
-
-ipcMain.on('lobby:chatHistoryToPlayer', (_, messages) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:chatHistoryToPlayer', messages ?? []);
-  }
-});
-
-ipcMain.on('lobby:chooserErrorToPlayer', (_, msg) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:chooserErrorToPlayer', msg);
-  }
-});
-
-ipcMain.on('lobby:createFromPlayer', (_, payload) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:createFromPlayer', payload ?? null);
-  }
-});
-
-ipcMain.on('lobby:joinFromPlayer', (_, code) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:joinFromPlayer', code);
-  }
-});
-
-ipcMain.on('lobby:leaveFromPlayer', () => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:leaveFromPlayer');
-  }
-});
-
-ipcMain.on('lobby:chatFromPlayer', (_, text) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:chatFromPlayer', text);
-  }
-});
-
-ipcMain.on('lobby:kickFromPlayer', (_, payload) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:kickFromPlayer', payload ?? null);
-  }
-});
-
-ipcMain.on('lobby:transferHostFromPlayer', (_, payload) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:transferHostFromPlayer', payload ?? null);
-  }
-});
-
-ipcMain.on('lobby:requestSession', () => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:requestSession');
-  }
-});
-
-ipcMain.on('lobby:bufferingStartFromPlayer', () => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:bufferingStartFromPlayer');
-  }
-});
-
-ipcMain.on('lobby:requestCatchUpFromPlayer', () => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:requestCatchUpFromPlayer');
-  }
-});
-
-ipcMain.on('lobby:playerSyncedFromPlayer', (_, payload) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:playerSyncedFromPlayer', payload ?? null);
-  }
-});
-
-ipcMain.on('fluo:previewFromPlayer', (_, payload) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('fluo:previewFromPlayer', payload ?? null);
-  }
-});
-
-ipcMain.on('lobby:waitingOverlayToPlayer', (_, payload) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:playerWaitingOverlay', payload);
-  }
-});
-
-ipcMain.on('lobby:barrierSyncToPlayer', (_, playback) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:barrierSyncToPlayer', playback ?? null);
-  }
-});
-
-ipcMain.on('lobby:syncResumeToPlayer', () => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:syncResumeToPlayer');
-  }
-});
-
-ipcMain.on('lobby:syncStateToPlayer', (_, syncState) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:syncStateToPlayer', syncState ?? {});
-  }
-});
-
-ipcMain.on('lobby:actionLogToPlayer', (_, entry) => {
-  if (state.playerWindowRef && !state.playerWindowRef.isDestroyed()) {
-    state.playerWindowRef.webContents.send('lobby:actionLogEntry', entry);
-  }
-});
-
-// Player window → Main window (vote)
-ipcMain.on('lobby:voteFromPlayer', (_, proposalId, accept) => {
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:voteFromPlayer', { proposalId, accept });
   }
 });
 
@@ -1537,12 +1341,9 @@ ipcMain.on('player:stateChanged', (event, payload) => {
       });
     }
   }
-  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
-    state.mainWindow.webContents.send('lobby:playerStateChanged', payload);
-  }
 });
 
-// Renderer sends lobby state to update Discord party presence
+// Renderer updates Discord presence
 ipcMain.on('discord:update', (_, data) => {
   if (!data || typeof data !== 'object' || !discordRpc || !config.getDiscordRpcEnabled()) return;
 
@@ -1561,21 +1362,6 @@ ipcMain.on('discord:update', (_, data) => {
       duration: data.duration != null ? Number(data.duration) : undefined,
       posterUrl: showImages && data.posterUrl ? String(data.posterUrl) : undefined,
     });
-  } else if (data.type === 'partyInfo') {
-    if (!config.getDiscordRpcShowParty()) {
-      discordRpc.setPartyInfo(null);
-      return;
-    }
-    if (data.partyId) {
-      discordRpc.setPartyInfo({
-        partyId: String(data.partyId),
-        partySize: Number(data.partySize ?? 1),
-        partyMax: Number(data.partyMax ?? 10),
-        joinSecret: data.joinSecret ? String(data.joinSecret) : undefined,
-      });
-    } else {
-      discordRpc.setPartyInfo(null);
-    }
   } else if (data.type === 'posterUrl') {
     if (showImages && data.posterUrl) {
       discordRpc.setPosterUrl(String(data.posterUrl));

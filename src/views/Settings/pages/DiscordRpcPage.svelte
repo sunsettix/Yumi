@@ -227,17 +227,6 @@
           onChange={(checked) => save({ discordRpcShowImages: checked })}
         />
 
-        <UiV2SettingsToggle
-          label="Приглашение в лобби"
-          description="Кнопка «Присоединиться» в Discord, когда вы в лобби совместного просмотра."
-          checked={settings.discordRpcShowParty}
-          disabled={!settings.discordRpcEnabled}
-          onChange={(checked) => save({ discordRpcShowParty: checked })}
-        />
-
-        <p class="uiv2-settings__note">
-          Друзья увидят кнопку «Присоединиться» только если вы уже в лобби и эта опция включена.
-        </p>
       </div>
     </section>
   {/if}

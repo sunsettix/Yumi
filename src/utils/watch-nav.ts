@@ -10,7 +10,6 @@ export interface WatchLaunchParams {
   sourceName: string;
   dubberId?: string | number;
   dubberName?: string;
-  lobbyIdle?: boolean;
   localFile?: string;
   externalUrl?: string;
   referer?: string;
@@ -18,7 +17,6 @@ export interface WatchLaunchParams {
   cookies?: string;
   currentTime?: number;
   paused?: boolean;
-  applyRoomPlayback?: boolean;
   /** Телефон: «Веб-плеер» — показать плеер источника (iframe) вместо прямого потока. */
   webPlayer?: boolean;
   /** Продолжить с сохранённого таймкода без вопроса. */
@@ -54,7 +52,6 @@ function toPlayerPayload(params: WatchLaunchParams) {
     sourceName: params.sourceName,
     ...(params.dubberId != null && params.dubberId !== '' ? { dubberId: String(params.dubberId) } : {}),
     ...(params.dubberName != null && params.dubberName !== '' ? { dubberName: String(params.dubberName) } : {}),
-    ...(params.lobbyIdle ? { lobbyIdle: true } : {}),
     ...(params.localFile ? { localFile: params.localFile } : {}),
     ...(params.externalUrl ? { externalUrl: params.externalUrl } : {}),
     ...(params.referer ? { referer: params.referer } : {}),
@@ -62,7 +59,6 @@ function toPlayerPayload(params: WatchLaunchParams) {
     ...(params.cookies ? { cookies: params.cookies } : {}),
     ...(typeof params.currentTime === 'number' ? { currentTime: params.currentTime } : {}),
     ...(params.paused != null ? { paused: params.paused } : {}),
-    ...(params.applyRoomPlayback ? { applyRoomPlayback: true } : {}),
     ...(params.webPlayer ? { webPlayer: true } : {}),
     ...(params.resume ? { resume: true } : {}),
   };
@@ -80,12 +76,11 @@ export function openInAppPlayer(params: WatchLaunchParams): Promise<void> {
     sourceName: payload.sourceName,
     ...(payload.dubberId ? { dubberId: payload.dubberId } : {}),
     ...(payload.dubberName ? { dubberName: payload.dubberName } : {}),
-    ...(params.lobbyIdle ? { lobbyIdle: '1' } : {}),
     ...(params.webPlayer ? { webplayer: '1' } : {}),
     ...(params.resume ? { resume: '1' } : {}),
   });
   navigate(`/watch?${qs.toString()}`);
-  if (alreadyWatching && !params.lobbyIdle) {
+  if (alreadyWatching) {
     window.dispatchEvent(new CustomEvent('player:changeContent', { detail: payload }));
   }
   return Promise.resolve();

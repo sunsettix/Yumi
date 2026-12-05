@@ -23,8 +23,6 @@ const logger = {
   getSystemInfo: () => ({}),
   getCurrentSessionDir: () => null,
   getLogsRootDir: () => null,
-  getLobbyLogPath: () => null,
-  writeLobbyPlain: noop,
 };
 
 module.exports = logger;

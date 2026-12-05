@@ -3,7 +3,6 @@ import * as Icons from '../components/icons';
 export type SidebarNavId =
   | 'home'
   | 'overview'
-  | 'fluo'
   | 'feed'
   | 'popular'
   | 'collections'
@@ -130,9 +129,6 @@ const FOLDER_ICON_LABELS: Record<string, string> = {
   bold: 'Жирный',
   italic: 'Курсив',
   heading: 'Заголовок',
-  'lobby-create': 'Комната',
-  'lobby-collapse': 'Свернуть панель',
-  'lobby-expand': 'Развернуть панель',
 };
 
 function kebabFromIconExport(name: string): string {
@@ -249,7 +245,6 @@ function buildFolderIconOptions(): readonly {
 export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItemDef[] = [
   { id: 'home', href: '/', label: 'Главная', icon: Icons.iconHome(18) },
   { id: 'overview', href: '/overview', label: 'Обзор', icon: Icons.iconCompass(18) },
-  { id: 'fluo', href: '/fluo', label: 'Fluo', icon: Icons.iconSignal(18) },
   { id: 'feed', href: '/feed', label: 'Лента', icon: Icons.iconNewspaper(18), beta: true },
   { id: 'popular', href: '/overview/popular', label: 'Популярное', icon: Icons.iconFlame(18) },
   { id: 'collections', href: '/collections', label: 'Коллекции', icon: Icons.iconLayoutGrid(18) },

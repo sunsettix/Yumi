@@ -1,42 +1,42 @@
 /**
- * Fluo player kernel — единый фасад управления плеером.
+ * Ядро плеера — единый фасад управления воспроизведением.
  * UI, IPC и sync ходят только сюда; `<video>` не трогают напрямую.
  */
 
-import type { PlayerCore } from '../../views/Watch/core/PlayerCore';
+import type { PlayerCore } from './PlayerCore';
 import {
-  emptyFluoState,
-  type FluoCommandOptions,
-  type FluoContent,
-  type FluoEpisodeItem,
-  type FluoEventMap,
-  type FluoEventName,
-  type FluoLoadParams,
-  type FluoLoadState,
-  type FluoOrigin,
-  type FluoState,
-} from '../types';
+  emptyKernelState,
+  type KernelCommandOptions,
+  type KernelContent,
+  type KernelEpisodeItem,
+  type KernelEventMap,
+  type KernelEventName,
+  type KernelLoadParams,
+  type KernelLoadState,
+  type KernelOrigin,
+  type KernelState,
+} from './player-kernel-types';
 
-type Listener<K extends FluoEventName> = (payload: FluoEventMap[K]) => void;
+type Listener<K extends KernelEventName> = (payload: KernelEventMap[K]) => void;
 
-export type FluoLoadHandler = (params: FluoLoadParams, origin: FluoOrigin) => void | Promise<void>;
-export type FluoQualityHandler = (quality: string, origin: FluoOrigin) => void | Promise<void>;
-export type FluoDubberHandler = (dubberId: string, origin: FluoOrigin) => void | Promise<void>;
-export type FluoSourceHandler = (sourceId: string, origin: FluoOrigin) => void | Promise<void>;
+export type KernelLoadHandler = (params: KernelLoadParams, origin: KernelOrigin) => void | Promise<void>;
+export type KernelQualityHandler = (quality: string, origin: KernelOrigin) => void | Promise<void>;
+export type KernelDubberHandler = (dubberId: string, origin: KernelOrigin) => void | Promise<void>;
+export type KernelSourceHandler = (sourceId: string, origin: KernelOrigin) => void | Promise<void>;
 
-export class FluoPlayer {
+export class PlayerKernel {
   private video: HTMLVideoElement | null = null;
   private core: PlayerCore | null = null;
-  private state: FluoState = emptyFluoState();
-  private listeners = new Map<FluoEventName, Set<Listener<FluoEventName>>>();
-  private lastCommandOrigin: FluoOrigin = 'system';
+  private state: KernelState = emptyKernelState();
+  private listeners = new Map<KernelEventName, Set<Listener<KernelEventName>>>();
+  private lastCommandOrigin: KernelOrigin = 'system';
   private applyingSync = false;
   private destroyed = false;
 
-  private loadHandler: FluoLoadHandler | null = null;
-  private qualityHandler: FluoQualityHandler | null = null;
-  private dubberHandler: FluoDubberHandler | null = null;
-  private sourceHandler: FluoSourceHandler | null = null;
+  private loadHandler: KernelLoadHandler | null = null;
+  private qualityHandler: KernelQualityHandler | null = null;
+  private dubberHandler: KernelDubberHandler | null = null;
+  private sourceHandler: KernelSourceHandler | null = null;
 
   private onVideoTimeUpdate = (): void => {
     if (!this.video || this.destroyed) return;
@@ -98,23 +98,23 @@ export class FluoPlayer {
     this.video = null;
   }
 
-  setLoadHandler(handler: FluoLoadHandler | null): void {
+  setLoadHandler(handler: KernelLoadHandler | null): void {
     this.loadHandler = handler;
   }
 
-  setQualityHandler(handler: FluoQualityHandler | null): void {
+  setQualityHandler(handler: KernelQualityHandler | null): void {
     this.qualityHandler = handler;
   }
 
-  setDubberHandler(handler: FluoDubberHandler | null): void {
+  setDubberHandler(handler: KernelDubberHandler | null): void {
     this.dubberHandler = handler;
   }
 
-  setSourceHandler(handler: FluoSourceHandler | null): void {
+  setSourceHandler(handler: KernelSourceHandler | null): void {
     this.sourceHandler = handler;
   }
 
-  getState(): FluoState {
+  getState(): KernelState {
     this.syncFromVideo();
     return {
       ...this.state,
@@ -143,11 +143,11 @@ export class FluoPlayer {
     return this.state.volume;
   }
 
-  getQueue(): FluoEpisodeItem[] {
+  getQueue(): KernelEpisodeItem[] {
     return this.state.queue.slice();
   }
 
-  getLastOrigin(): FluoOrigin {
+  getLastOrigin(): KernelOrigin {
     return this.lastCommandOrigin;
   }
 
@@ -155,7 +155,7 @@ export class FluoPlayer {
     return this.applyingSync;
   }
 
-  play(opts?: FluoCommandOptions): void {
+  play(opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     this.withSyncGuard(origin, () => {
@@ -177,7 +177,7 @@ export class FluoPlayer {
     });
   }
 
-  pause(opts?: FluoCommandOptions): void {
+  pause(opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     this.withSyncGuard(origin, () => {
@@ -188,13 +188,13 @@ export class FluoPlayer {
     });
   }
 
-  togglePlayPause(opts?: FluoCommandOptions): void {
+  togglePlayPause(opts?: KernelCommandOptions): void {
     this.syncFromVideo();
     if (this.state.paused) this.play(opts);
     else this.pause(opts);
   }
 
-  setProgress(time: number, opts?: FluoCommandOptions): void {
+  setProgress(time: number, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     const t = Math.max(0, Number(time) || 0);
@@ -211,7 +211,7 @@ export class FluoPlayer {
     });
   }
 
-  setVolume(volume: number, opts?: FluoCommandOptions): void {
+  setVolume(volume: number, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     const vol = Math.max(0, Math.min(100, Number(volume) || 0));
@@ -222,7 +222,7 @@ export class FluoPlayer {
     this.emitState();
   }
 
-  setMuted(muted: boolean, opts?: FluoCommandOptions): void {
+  setMuted(muted: boolean, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     this.state.muted = !!muted;
@@ -230,7 +230,7 @@ export class FluoPlayer {
     this.emitState();
   }
 
-  setRate(rate: number, opts?: FluoCommandOptions): void {
+  setRate(rate: number, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     const r = Math.max(0.25, Math.min(3, Number(rate) || 1));
@@ -239,7 +239,7 @@ export class FluoPlayer {
     this.emitState();
   }
 
-  setQuality(quality: string, opts?: FluoCommandOptions): void {
+  setQuality(quality: string, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     this.state.quality = String(quality ?? '');
@@ -247,25 +247,25 @@ export class FluoPlayer {
     this.emitState();
   }
 
-  setDubber(dubberId: string, opts?: FluoCommandOptions): void {
+  setDubber(dubberId: string, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     void this.dubberHandler?.(String(dubberId), origin);
   }
 
-  setSource(sourceId: string, opts?: FluoCommandOptions): void {
+  setSource(sourceId: string, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     void this.sourceHandler?.(String(sourceId), origin);
   }
 
-  setQueue(queue: FluoEpisodeItem[]): void {
+  setQueue(queue: KernelEpisodeItem[]): void {
     this.state.queue = queue.slice();
     this.emitState();
   }
 
   /** Обновить метаданные контента без перезагрузки (после успешного load в page). */
-  setContent(content: FluoContent | null, opts?: FluoCommandOptions): void {
+  setContent(content: KernelContent | null, opts?: KernelCommandOptions): void {
     const origin = opts?.origin ?? 'system';
     this.lastCommandOrigin = origin;
     this.state.content = content ? { ...content } : null;
@@ -273,7 +273,7 @@ export class FluoPlayer {
     this.emitState();
   }
 
-  setLoadState(loadState: FluoLoadState, opts?: FluoCommandOptions): void {
+  setLoadState(loadState: KernelLoadState, opts?: KernelCommandOptions): void {
     this.state.loadState = loadState;
     if (opts?.origin) this.lastCommandOrigin = opts.origin;
     this.emitState();
@@ -286,7 +286,7 @@ export class FluoPlayer {
   }
 
   /** Загрузить контент — делегирует в page через loadHandler. */
-  async load(params: FluoLoadParams, opts?: FluoCommandOptions): Promise<void> {
+  async load(params: KernelLoadParams, opts?: KernelCommandOptions): Promise<void> {
     const origin = opts?.origin ?? 'user';
     this.lastCommandOrigin = origin;
     this.state.loadState = 'loading';
@@ -307,25 +307,25 @@ export class FluoPlayer {
     }
   }
 
-  next(opts?: FluoCommandOptions): void {
+  next(opts?: KernelCommandOptions): void {
     const ep = Number(this.state.content?.ep);
     if (!Number.isFinite(ep)) return;
-    const nextEp = this.state.queue.find((q: FluoEpisodeItem) => q.position > ep);
+    const nextEp = this.state.queue.find((q: KernelEpisodeItem) => q.position > ep);
     if (!nextEp || !this.state.content) return;
     void this.load({ ...this.state.content, ep: String(nextEp.position), seek: 0, paused: false }, opts);
   }
 
-  previous(opts?: FluoCommandOptions): void {
+  previous(opts?: KernelCommandOptions): void {
     const ep = Number(this.state.content?.ep);
     if (!Number.isFinite(ep)) return;
-    const prev = [...this.state.queue].reverse().find((q: FluoEpisodeItem) => q.position < ep);
+    const prev = [...this.state.queue].reverse().find((q: KernelEpisodeItem) => q.position < ep);
     if (!prev || !this.state.content) return;
     void this.load({ ...this.state.content, ep: String(prev.position), seek: 0, paused: false }, opts);
   }
 
   /** Применить snapshot часов (sync) без эха в комнату. */
   applyClockSnapshot(snap: {
-    content?: FluoContent | null;
+    content?: KernelContent | null;
     paused: boolean;
     currentTime: number;
     softRate?: number;
@@ -364,15 +364,15 @@ export class FluoPlayer {
     });
   }
 
-  on<K extends FluoEventName>(event: K, cb: Listener<K>): () => void {
+  on<K extends KernelEventName>(event: K, cb: Listener<K>): () => void {
     let set = this.listeners.get(event);
     if (!set) {
       set = new Set();
       this.listeners.set(event, set);
     }
-    set.add(cb as Listener<FluoEventName>);
+    set.add(cb as Listener<KernelEventName>);
     return () => {
-      set!.delete(cb as Listener<FluoEventName>);
+      set!.delete(cb as Listener<KernelEventName>);
     };
   }
 
@@ -388,7 +388,7 @@ export class FluoPlayer {
     this.core = null;
   }
 
-  private emit<K extends FluoEventName>(event: K, payload: FluoEventMap[K]): void {
+  private emit<K extends KernelEventName>(event: K, payload: KernelEventMap[K]): void {
     const set = this.listeners.get(event);
     if (!set) return;
     for (const cb of set) {
@@ -423,7 +423,7 @@ export class FluoPlayer {
     this.video.volume = linear;
   }
 
-  private withSyncGuard(origin: FluoOrigin, fn: () => void): void {
+  private withSyncGuard(origin: KernelOrigin, fn: () => void): void {
     const guard = origin === 'sync';
     if (guard) this.applyingSync = true;
     try {
@@ -460,14 +460,14 @@ export class FluoPlayer {
   }
 }
 
-let singleton: FluoPlayer | null = null;
+let singleton: PlayerKernel | null = null;
 
-export function getFluoPlayer(): FluoPlayer {
-  if (!singleton) singleton = new FluoPlayer();
+export function getPlayerKernel(): PlayerKernel {
+  if (!singleton) singleton = new PlayerKernel();
   return singleton;
 }
 
-export function resetFluoPlayer(): void {
+export function resetPlayerKernel(): void {
   singleton?.destroy();
-  singleton = new FluoPlayer();
+  singleton = new PlayerKernel();
 }

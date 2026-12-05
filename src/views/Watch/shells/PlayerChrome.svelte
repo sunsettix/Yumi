@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
   import type { EpisodeItem, DubberItem, DownloadedEpisodeItem, NextEpAltDub, PopoverType, SourceItem } from '../_types';
   import type { Anime4kIntensity, Anime4kTargetRes, Anime4kType } from '../core/anime4k-presets';
   import type { SurroundMode, EqGains, EqBandId } from '../core/surround-audio';
@@ -101,13 +100,9 @@
     onseekBack: () => void;
     onseekForward: () => void;
     onseekRewind: () => void;
-    inLobby?: boolean;
-    sidebarOpen?: boolean;
-    onopenLobby?: () => void;
-    lobby?: Snippet;
   }
 
-  let { lobby, ...props }: PlayerChromeProps = $props();
+  let props: PlayerChromeProps = $props();
 
   const tapClicks = createClickOrDblclick({
     onSingle: () => props.ontogglePlay(),
@@ -144,12 +139,9 @@
     popoverType={props.popoverType}
     popoverLoading={props.popoverLoading}
     lastEpisodeTypeUpdateId={props.lastEpisodeTypeUpdateId}
-    inLobby={props.inLobby === true}
-    sidebarOpen={props.sidebarOpen === true}
     onopenSeries={props.onopenSeries}
     onopenDubbing={props.onopenDubbing}
     onopenSource={props.onopenSource}
-    onopenLobby={props.onopenLobby}
     onselectEp={props.onselectEp}
     onselectDub={props.onselectDub}
     onselectSource={props.onselectSource}
@@ -164,8 +156,6 @@
     onclick={onTapClick}
     ondblclick={(e) => e.preventDefault()}
   ></div>
-
-  {@render lobby?.()}
 
   <CenterPlay paused={props.paused} onplay={props.onplay} />
 

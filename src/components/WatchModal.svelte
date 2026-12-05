@@ -1,8 +1,5 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { getCurrentRoomId, getCurrentParticipants, proposeAnimeChange, getLastPlayback, getLobbyHostPeerId, getLobbyMyPeerId } from '../services/lobby-state';
-  import { getFluoRoomSettings } from '../fluo/sync';
-  import { fluoAnimeSelectModeOf, fluoPlaybackControlMode, isFluoAnimeVoteEnabled } from '../fluo/types';
   import { isDubberBlacklisted } from '../views/Watch/_utils';
   import { navigate } from '../stores/navigation';
   import { showToast } from '../stores/toast';
@@ -417,12 +414,6 @@
     confirmSkipCallback = opts.onSkip ?? null;
     confirmHideCancel = opts.hideCancel === true;
     showConfirm = true;
-  }
-
-  function isInLobbyWithOthers(): boolean {
-    const roomId = getCurrentRoomId();
-    if (!roomId) return false;
-    return getCurrentParticipants().length > 1;
   }
 
   function isEpisodeWatched(ep: Episode): boolean {
@@ -872,75 +863,9 @@
   function handleEpisodePlay(epPosition: number) {
     if (!selectedSource) return;
     selectedEpisodePos = epPosition;
-    const params = {
-      releaseId: String(releaseId),
-      sourceId: String(selectedSource.id),
-      ep: String(epPosition),
-      title: releaseTitle,
-      sourceName: selectedSource.name,
-      ...(selectedDubber ? { dubberId: String(selectedDubber.id) } : {}),
-    };
-
-    const doOpenPlayer = () => {
-      if (isMobile) { startMobileEpisode(epPosition); return; }
-      // На TV — только встроенный плеер: выбор VLC/веб-плеера с пульта не нужен.
-      if (isTv) { void startDesktopEpisode('builtin', epPosition); return; }
-      const prefs = getMobilePlayerPrefs();
-      if (prefs.ask) desktopChooserEp = epPosition;
-      else void startDesktopEpisode(prefs.kind, epPosition);
-    };
-
-    if (isInLobbyWithOthers()) {
-      const currentPlayback = getLastPlayback();
-      const prevRid = String(currentPlayback?.releaseId ?? '').trim();
-      const isDifferentAnime = !prevRid || prevRid !== String(releaseId);
-      const settings = getFluoRoomSettings();
-      const iAmHost = !!getLobbyMyPeerId() && getLobbyMyPeerId() === getLobbyHostPeerId();
-      if (isDifferentAnime) {
-        if (isFluoAnimeVoteEnabled(settings, getCurrentParticipants().length)) {
-        openConfirm({
-          title: `Предложить «${releaseTitle}»?`,
-          text: 'Все участники увидят предложение сменить аниме. Продолжить?',
-          yesLabel: 'Предложить',
-          onYes: () => {
-            proposeAnimeChange(params);
-            const waiting = { type: 'waiting' as const, newPlayback: { title: releaseTitle, ep: params.ep } };
-            window.electron?.sendProposalToPlayer?.(waiting);
-            if (!window.electron) {
-              window.dispatchEvent(new CustomEvent('lobby:proposal', { detail: waiting }));
-            }
-            close();
-          },
-        });
-        return;
-        }
-        if (fluoAnimeSelectModeOf(settings) === 'host' && !iAmHost) {
-          openConfirm({
-            title: 'Выбор аниме',
-            text: 'В этой комнате тайтл выбирает только хост.',
-            yesLabel: 'Понятно',
-            hideCancel: true,
-            onYes: () => {},
-          });
-          return;
-        }
-        doOpenPlayer();
-        return;
-      }
-      if (fluoPlaybackControlMode(settings) === 'host' && !iAmHost) {
-        openConfirm({
-          title: 'Управление плеером',
-          text: 'Серии, озвучку и перемотку в этой комнате меняет только хост.',
-          yesLabel: 'Понятно',
-          hideCancel: true,
-          onYes: () => {},
-        });
-        return;
-      }
-      doOpenPlayer();
-      return;
-    }
-    doOpenPlayer();
+    const prefs = getMobilePlayerPrefs();
+    if (prefs.ask) desktopChooserEp = epPosition;
+    else void startDesktopEpisode(prefs.kind, epPosition);
   }
 
   async function markEpisodeWatched(position: number) {

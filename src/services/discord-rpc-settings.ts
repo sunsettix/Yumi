@@ -27,7 +27,6 @@ export interface DiscordRpcSettings extends DiscordRpcPageSettings {
   discordRpcShowProgress: boolean;
   discordRpcShowDubber: boolean;
   discordRpcShowImages: boolean;
-  discordRpcShowParty: boolean;
 }
 
 export type DiscordRpcPageKey = keyof DiscordRpcPageSettings;
@@ -65,7 +64,6 @@ export function defaultDiscordRpcSettings(): DiscordRpcSettings {
     discordRpcShowProgress: true,
     discordRpcShowDubber: true,
     discordRpcShowImages: true,
-    discordRpcShowParty: true,
   };
 }
 

@@ -1,14 +1,10 @@
 import './styles/main.scss';
 import { mount } from 'svelte';
 import App from './App.svelte';
-import './services/lobby-action-log';
-import { installWindowFluo } from './fluo';
 import { initWebAnixApi } from './services/anix-api-web';
 import { initWebGpuAvailability } from './utils/webgpu-availability.svelte';
 
 void import('flag-icons/css/flag-icons.min.css');
-
-installWindowFluo();
 
 document.addEventListener('DOMContentLoaded', () => {
   // WebGPU не блокирует первый кадр — probe в фоне (Anime4K / плеер подхватят статус).

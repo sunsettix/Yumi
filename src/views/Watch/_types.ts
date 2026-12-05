@@ -46,38 +46,6 @@ export interface SourceItem {
   availability?: import('./source-availability').SourceAvailability;
 }
 
-export interface LobbyParticipant {
-  login:   string;
-  avatar?: string | null;
-  peerId?: string | null;
-  isHost?: boolean;
-}
-
-export interface ProposalData {
-  proposalId:     string;
-  proposerLogin:  string;
-  playback: { title?: string; ep?: string; sourceName?: string };
-  /** unix ms — оставшееся время голосования (для join mid-vote) */
-  expiresAt?:     number;
-}
-
-export interface LobbyActivityEntry {
-  type:    string;
-  login:   string;
-  avatar?: string | null;
-}
-
-export interface LobbyChatMessage {
-  id: string;
-  text: string;
-  login: string;
-  avatar?: string | null;
-  ts: number;
-  peerId?: string | null;
-  self?: boolean;
-  system?: boolean;
-}
-
 export interface NextEpAltDub {
   targetEp:   number;
   dubber:     DubberItem;
@@ -107,4 +75,3 @@ export interface DownloadedEpisodeItem {
 
 export type PopoverType      = 'series' | 'dubbing' | 'source' | 'settings' | null;
 export type PlayerLoadState  = 'loading' | 'ready' | 'error';
-export type VoteState        = 'hidden' | 'vote' | 'waiting' | 'result';

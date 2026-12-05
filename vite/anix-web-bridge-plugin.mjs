@@ -318,7 +318,7 @@ async function proxyAnixback(req, res, url) {
       delete outHeaders['cache-control'];
       outHeaders['Cache-Control'] = 'no-store';
     } else if (!outHeaders['cache-control']) {
-      if (path.startsWith('/fluo') || path.startsWith('/api/ads') || path.startsWith('/api/admin/ads') || path.startsWith('/embed/') || path.startsWith('/api/agent')) {
+      if (path.startsWith('/embed/') || path.startsWith('/api/agent')) {
         outHeaders['Cache-Control'] = 'no-store, no-cache, must-revalidate';
       } else {
         outHeaders['Cache-Control'] = path.includes('/uploads/')

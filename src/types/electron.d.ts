@@ -7,16 +7,8 @@ export interface ElectronWindowAPI {
   onMaximizedChanged?: (cb: (isMaximized: boolean) => void) => () => void;
 }
 
-export type LobbyWaitingOverlayPayload =
-  | null
-  | {
-      mode: 'peer' | 'localBuffering' | 'selfJoin';
-      login?: string;
-      avatar?: string | null;
-      peerId?: string | null;
-    };
-
-export interface LobbyPlaybackPayload {
+/** Что сейчас играет в плеере (для статуса в Discord). */
+export interface PlayerPlaybackPayload {
   releaseId: string;
   sourceId: string;
   ep: string;
@@ -108,10 +100,8 @@ declare global {
         referer?: string;
         pageUrl?: string;
         cookies?: string;
-        lobbyIdle?: boolean;
         currentTime?: number;
         paused?: boolean;
-        applyRoomPlayback?: boolean;
         /** Веб-плеер: открыть HTML-плеер источника (Kodik) в отдельном окне. */
         sourceWeb?: boolean;
         /** Опциональный hint URL; свежая ссылка всё равно берётся в main. */
@@ -370,9 +360,7 @@ declare global {
         allowPartial?: boolean;
         status?: string;
       }) => Promise<{ ok: boolean; error?: string }>;
-      syncPlayerState: (playback: LobbyPlaybackPayload) => void;
-      sendPlayerState: (playback: LobbyPlaybackPayload) => void;
-      sendFluoPreview?: (payload: { dataUrl: string; duration?: number }) => void;
+      sendPlayerState: (playback: PlayerPlaybackPayload | { action: string; playback: PlayerPlaybackPayload }) => void;
       startUpdateDownload?: (
         versionOrOpts?: string | { version?: string; downloadUrl?: string; fileName?: string },
         downloadUrl?: string,
@@ -450,41 +438,6 @@ declare global {
         upscaleTargetRes?: string;
       }) => void;
       sendPlayerHotkeys?: (hotkeys: PlayerHotkeysSettings) => void;
-      // Lobby proposal IPC
-      sendProposalToPlayer?: (data: Record<string, unknown>) => void;
-      sendLobbyVote?: (proposalId: string, accept: boolean) => void;
-      // Lobby participant & activity feed → player window
-      sendActivityToPlayer?: (data: Record<string, unknown>) => void;
-      sendParticipantsToPlayer?: (participants: unknown[]) => void;
-      sendLobbySessionToPlayer?: (session: {
-        inLobby: boolean;
-        roomId: string | null;
-        roomCode: string | null;
-        participants: unknown[];
-        hostPeerId?: string | null;
-        myPeerId?: string | null;
-      }) => void;
-      sendLobbyChatToPlayer?: (msg: Record<string, unknown>) => void;
-      sendLobbyChatHistoryToPlayer?: (messages: unknown[]) => void;
-      sendLobbyChooserErrorToPlayer?: (msg: string) => void;
-      lobbyCreateFromPlayer?: (payload?: {
-        playback?: Record<string, unknown> | null;
-        options?: Record<string, unknown>;
-      } | Record<string, unknown> | null) => void;
-      lobbyJoinFromPlayer?: (code: string) => void;
-      lobbyLeaveFromPlayer?: () => void;
-      lobbyChatFromPlayer?: (text: string) => void;
-      lobbyKickFromPlayer?: (peerId: string) => void;
-      lobbyTransferHostFromPlayer?: (peerId: string) => void;
-      lobbyRequestSession?: () => void;
-      /** Окно плеера → главное: началась смена качества/озвучки в лобби */
-      lobbyNotifyBufferingStart?: () => void;
-      /** Окно плеера → главное: догнать живые часы комнаты (после смены качества) */
-      lobbyRequestCatchUp?: () => void;
-      /** Окно плеера → главное: плеер готов после sync (sync_ready на сервер) */
-      lobbyPlayerSynced?: (currentTime?: number) => void;
-      /** Главное → плеер: оверлей «ожидаем пользователя» */
-      sendLobbyWaitingOverlayToPlayer?: (payload: LobbyWaitingOverlayPayload | null) => void;
       // Discord Rich Presence
       discordUpdate?: (data: DiscordUpdatePayload) => void;
       // Theme editor
@@ -556,7 +509,6 @@ declare global {
       diagnosticsOpenDir?: () => Promise<{ ok: boolean; path?: string }>;
       diagnosticsReveal?: (filePath: string) => Promise<{ ok: boolean }>;
       onDiagnosticsEntry?: (cb: (entry: Record<string, unknown>) => void) => () => void;
-      sendLobbyActionLogToPlayer?: (entry: Record<string, unknown>) => void;
     };
   }
 }
@@ -599,7 +551,6 @@ export interface AppSettings {
   discordRpcShowProgress?: boolean;
   discordRpcShowDubber?: boolean;
   discordRpcShowImages?: boolean;
-  discordRpcShowParty?: boolean;
   discordRpcPageHome?: boolean;
   discordRpcPageOverview?: boolean;
   discordRpcPagePopular?: boolean;
@@ -700,7 +651,7 @@ export interface DeviceNotificationPayload {
 }
 
 export interface DiscordUpdatePayload {
-  type: 'watching' | 'browsing' | 'release' | 'page' | 'profile' | 'partyInfo' | 'posterUrl';
+  type: 'watching' | 'browsing' | 'release' | 'page' | 'profile' | 'posterUrl';
   // watching
   title?: string;
   ep?: string;
@@ -711,11 +662,6 @@ export interface DiscordUpdatePayload {
   duration?: number;
   // release / watching
   posterUrl?: string;
-  // partyInfo
-  partyId?: string | null;
-  partySize?: number;
-  partyMax?: number;
-  joinSecret?: string;
   // page
   details?: string;
   state?: string;

@@ -21,7 +21,6 @@
   import { navigate } from '../stores/navigation';
   import { mapCardData } from './Release/_utils';
   import { toPosterDisplayUrl } from '../utils/posterUrl';
-  import { getCurrentRoomId } from '../services/lobby-state';
   import {
     buildViewStateKey,
     getViewState,
@@ -988,10 +987,6 @@
     sourceName?: string;
     dubberName?: string;
   }) {
-    if (getCurrentRoomId()) {
-      showPlayBlocked('В комнате нельзя переключиться на скачанные файлы');
-      return;
-    }
     await window.electron?.playDownloadInApp?.({
       filePath: payload.filePath,
       title: payload.title,

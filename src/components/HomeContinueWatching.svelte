@@ -14,7 +14,6 @@
   import { mapHistoryRawToReleaseCard } from '../utils/historyCard';
   import { toPosterDisplayUrl } from '../utils/posterUrl';
   import { launchPlayer } from '../utils/watch-nav';
-  import { getCurrentRoomId } from '../services/lobby-state';
   import { fetchWatchProgress, isResumable, type WatchProgress } from '../services/watch-progress';
   import { fmtTime } from '../views/Watch/_utils';
   import type { ReleaseCardData } from '../types/release';
@@ -83,8 +82,7 @@
     if (!card?.id || opening) return;
     opening = true;
     try {
-      // В комнате выбор серии идёт через окно серий: там голосование и права хоста.
-      if (progress?.source_id && !getCurrentRoomId()) {
+      if (progress?.source_id) {
         await launchPlayer({
           releaseId: card.id,
           sourceId: progress.source_id,

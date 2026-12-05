@@ -151,19 +151,6 @@ export function fmtTime(t: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-export function lobbyActionText(type: string): string {
-  switch (type) {
-    case 'play':          return 'продолжил просмотр';
-    case 'pause':         return 'поставил на паузу';
-    case 'seek':          return 'перемотал';
-    case 'changeEpisode': return 'сменил серию/озвучку';
-    case 'joined':        return 'присоединился к просмотру';
-    case 'left':          return 'покинул комнату';
-    case 'proposal':      return 'предложил другое аниме';
-    default:              return type;
-  }
-}
-
 /** В APK показываются все озвучки, включая SovetRomantica. */
 export function isDubberBlacklisted(_name: string): boolean {
   return false;

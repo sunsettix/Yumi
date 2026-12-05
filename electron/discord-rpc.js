@@ -42,11 +42,6 @@ let _mainActivity   = null;   // last activity set for the main (browser) contex
 let _playerActivity = null;   // last activity set for the player context
 let _focusedContext = 'main'; // 'main' | 'player' — which window is in front
 
-// ── Persistent party info ─────────────────────────────────────────────────────
-// When in a lobby, party info must persist across player state updates.
-// Otherwise every play/pause would wipe the party/join info.
-let _partyInfo = null; // { partyId, partySize, partyMax, joinSecret }
-
 /** Runtime options from user settings (updated by main.js before each setter call). */
 let _rpcOptions = {
   showImages: true,
@@ -85,7 +80,7 @@ function _currentActivity() {
 
 // ──────────────────────────────────────────────────────────────────────────────
 
-/** Pass the main BrowserWindow reference so ACTIVITY_JOIN can focus/open it. */
+/** Pass the main BrowserWindow reference. */
 function setMainWindow(win) {
   mainWindowRef = win;
 }
@@ -101,8 +96,6 @@ async function connect() {
       connected = true;
       console.log('[Discord RPC] Connected as', rpc.user?.username);
 
-      // Subscribe to activity events for party invites
-      _subscribeEvents();
 
       // Re-apply the currently visible activity after reconnect
       const act = _currentActivity();
@@ -119,53 +112,12 @@ async function connect() {
       if (!destroyed) scheduleReconnect();
     });
 
-    // When someone clicks "Ask to Join" / accepts our invite in Discord
-    rpc.on('ACTIVITY_JOIN', (data) => {
-      const secret = typeof data === 'string' ? data : data?.secret;
-      console.log('[Discord RPC] ACTIVITY_JOIN secret:', secret);
-      if (mainWindowRef && !mainWindowRef.isDestroyed() && secret) {
-        try {
-          mainWindowRef.webContents.send('discord:joinLobby', { roomCode: String(secret) });
-          mainWindowRef.show();
-          mainWindowRef.focus();
-        } catch (_) {}
-      }
-    });
-
-    // Auto-accept join requests
-    rpc.on('ACTIVITY_JOIN_REQUEST', (data) => {
-      console.log('[Discord RPC] ACTIVITY_JOIN_REQUEST from:', data?.user?.username);
-      // Auto-accept: respond with SEND_ACTIVITY_JOIN_INVITE
-      try {
-        if (rpc && data?.user?.id) {
-          rpc.request('SEND_ACTIVITY_JOIN_INVITE', { user_id: data.user.id }).catch(() => {});
-        }
-      } catch (_) {}
-    });
-
     await rpc.login();
   } catch (err) {
     console.warn('[Discord RPC] Failed to connect:', err.message ?? String(err));
     rpc = null;
     connected = false;
     if (!destroyed) scheduleReconnect();
-  }
-}
-
-/** Subscribe to activity events so Discord sends join/spectate events to us. */
-async function _subscribeEvents() {
-  if (!rpc || !connected) return;
-  try {
-    await rpc.subscribe('ACTIVITY_JOIN');
-    console.log('[Discord RPC] Subscribed to ACTIVITY_JOIN');
-  } catch (e) {
-    console.warn('[Discord RPC] Failed to subscribe ACTIVITY_JOIN:', e.message);
-  }
-  try {
-    await rpc.subscribe('ACTIVITY_JOIN_REQUEST');
-    console.log('[Discord RPC] Subscribed to ACTIVITY_JOIN_REQUEST');
-  } catch (e) {
-    console.warn('[Discord RPC] Failed to subscribe ACTIVITY_JOIN_REQUEST:', e.message);
   }
 }
 
@@ -178,23 +130,10 @@ function scheduleReconnect() {
   }, 30_000);
 }
 
-/** Merge current party info into any activity before sending to Discord. */
-function _mergeParty(activity) {
-  if (!_partyInfo) return activity;
-  return {
-    ...activity,
-    partyId:    _partyInfo.partyId,
-    partySize:  _partyInfo.partySize,
-    partyMax:   _partyInfo.partyMax,
-    joinSecret: _partyInfo.joinSecret || undefined,
-    instance:   true,
-  };
-}
-
 async function _applyActivity(activity) {
   if (paused || !connected || !rpc) return;
   try {
-    await rpc.user.setActivity(_mergeParty(activity));
+    await rpc.user.setActivity(activity);
   } catch (err) {
     console.warn('[Discord RPC] setActivity error:', err.message ?? String(err));
   }
@@ -332,32 +271,6 @@ function setViewingCollection({ title, imageUrl, state: pageState }) {
 }
 
 /**
- * Update persistent party info. Called when joining/creating a lobby or when
- * participants change. Passing null clears party info.
- *
- * @param {object|null} info
- * @param {string}      info.partyId    Lobby room ID
- * @param {number}      info.partySize  Current participant count
- * @param {number}      info.partyMax   Max participants (default 10)
- * @param {string}      info.joinSecret Room code for "Ask to Join"
- */
-function setPartyInfo(info) {
-  _partyInfo = info ? {
-    partyId: String(info.partyId),
-    partySize: info.partySize || 1,
-    partyMax: info.partyMax || Math.max(info.partySize || 1, 10),
-    joinSecret: info.joinSecret ? String(info.joinSecret) : undefined,
-  } : null;
-  console.log('[Discord RPC] Party info updated:', _partyInfo);
-
-  // Re-apply whichever activity is currently visible in Discord so party info
-  // (joinSecret / partyId) is added/removed immediately — regardless of whether
-  // the player is open or the user is just browsing the main window.
-  const act = _currentActivity();
-  if (act) _applyActivity(act);
-}
-
-/**
  * Store the last poster URL (so watching can use it without needing it in every state update).
  */
 function setPosterUrl(url) {
@@ -365,7 +278,7 @@ function setPosterUrl(url) {
 }
 
 /**
- * User is watching an episode (optionally in a lobby).
+ * User is watching an episode.
  * Type 3 = Watching.
  *
  * @param {object}  opts
@@ -484,7 +397,6 @@ module.exports = {
   setViewingRelease,
   setViewingProfile,
   setViewingCollection,
-  setPartyInfo,
   setPosterUrl,
   setWatching,
   clearActivity,

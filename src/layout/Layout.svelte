@@ -13,7 +13,6 @@
   import { downloads } from '../stores/downloads';
 
   import TitleBar from '../components/TitleBar.svelte';
-  import LobbyNowWatching from '../components/LobbyNowWatching.svelte';
   import SidebarSchedulePanel from '../components/SidebarSchedulePanel.svelte';
   import SidebarProfilePanel from '../components/SidebarProfilePanel.svelte';
   import CommentsPanel from '../components/CommentsPanel.svelte';
@@ -606,7 +605,6 @@
     {onConnectionRetry}
   />
 
-  <LobbyNowWatching />
 
   <div class="layout__body">
     {#if showLeftSidebar || draggingNavigation}

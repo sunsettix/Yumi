@@ -2,11 +2,9 @@
   import { onMount, tick, untrack } from 'svelte';
   import { isCustomSourceId } from '../../../electron/lib/custom-sources.mjs';
   import { getWatchParams } from '../../router';
-  import { getCurrentRoomId, sendLobbyChat, isLobbyAwaitingPlayerSync, notifyFluoPlayerSynced, canLobbyLocalCommand } from '../../services/lobby-state';
-  import { logLobbyAction, snapshotPlayback } from '../../services/lobby-action-log';
-  import { getFluoPlayer, installWindowFluo, sendFluoPreviewFrame } from '../../fluo';
-  import type { WatchState, EpisodeItem, DubberItem, LobbyActivityEntry, LobbyChatMessage, PopoverType, NextEpAltDub, DownloadedEpisodeItem, PlaybackAlt, SourceItem } from './_types';
-  import { isHlsUrl, isDubberBlacklisted, lobbyActionText, allowsIframeFallback, userPlaybackError, toCorsSafePlayUrl } from './_utils';
+  import { getPlayerKernel } from './core/player-kernel';
+  import type { WatchState, EpisodeItem, DubberItem, PopoverType, NextEpAltDub, DownloadedEpisodeItem, PlaybackAlt, SourceItem } from './_types';
+  import { isHlsUrl, isDubberBlacklisted, allowsIframeFallback, userPlaybackError, toCorsSafePlayUrl } from './_utils';
   import { createClickOrDblclick } from './_clickGate';
   import { checkEpisodeAvailability } from './source-availability';
   import { setEmbedMediaContext } from './core/hls-media-context';
@@ -29,7 +27,6 @@
     NO_EPISODE_PICK_OTHER_DUB,
   } from '../../utils/dubber-sources';
   import { PlayerState } from './_usePlayer.svelte';
-  import { LobbyState }  from './_useLobby.svelte';
   import { PlayerCore } from './core/PlayerCore';
   import { initWebGpuAvailability, isGpuAvailable } from '../../utils/webgpu-availability.svelte';
   import { swapMediaSource, type StreamQuality } from './core/hls-engine';
@@ -54,10 +51,6 @@
     type EqGains,
   } from './core/surround-audio';
   import SoloShell from './shells/SoloShell.svelte';
-  import LobbyShell from './shells/LobbyShell.svelte';
-  import LobbySidebar from './components/LobbySidebar.svelte';
-  import LobbyActionLogPanel from './components/LobbyActionLogPanel.svelte';
-  import LobbyChooserOverlay from './components/LobbyChooserOverlay.svelte';
   import NextEpisodePreview from './components/NextEpisodePreview.svelte';
   import ResumePrompt from './components/ResumePrompt.svelte';
   import { WatchResume } from './_useWatchResume.svelte';
@@ -82,7 +75,6 @@
     pickAdaptiveQuality,
     pickLowestQuality,
   } from '../../utils/adaptive-quality';
-  import { getLobbyProfile, leaveLobbyRoomFromUi, joinLobbyRoomAndOpenPlayer } from '../../utils/lobby-player';
   import { resolveFirstAvailableEpisode } from '../../utils/episodeSource';
 
   // ── URL params ─────────────────────────────────────────────────────────────
@@ -96,8 +88,6 @@
   const initialDubId    = params.get('dubberId') || '';
   const initialLocalFile = params.get('localFile') || '';
   const playbackMode = params.get('playbackMode') || '';
-  const initialLobbyCode = (params.get('lobby') || params.get('lobbyCode') || '').trim().toUpperCase();
-  const initialLobbyIdle = params.get('lobbyIdle') === '1' || params.get('lobbyIdle') === 'true';
   const initialSeekRaw = Number(params.get('t') || params.get('currentTime') || '');
   const initialSeek = Number.isFinite(initialSeekRaw) && initialSeekRaw > 0.5 ? initialSeekRaw : undefined;
   const initialPausedParam = params.get('paused');
@@ -105,16 +95,10 @@
 
   // ── Reactive state ─────────────────────────────────────────────────────────
   const player = new PlayerState();
-  const lobby  = new LobbyState();
   const core   = new PlayerCore();
-  const fluo   = getFluoPlayer();
-  installWindowFluo();
+  const kernel = getPlayerKernel();
   let posterUrl = $state('');
   let posterReleaseId = '';
-  /** Пустой плеер, открытый специально под комнату (без контента). Не путать с локальным файлом без releaseId. */
-  let lobbyIdleMode = $state(initialLobbyIdle);
-  /** Пустой плеер после выхода из комнаты без выбранного аниме. */
-  let soloEmptyIdle = $state(false);
 
   let watchState: WatchState = $state({
     releaseId:  releaseId,
@@ -288,10 +272,6 @@
 
   // ── Hotkeys + OSD ──────────────────────────────────────────────────────────
   let hotkeys = $state<PlayerHotkeysSettings>({ ...DEFAULT_PLAYER_HOTKEYS });
-  let inLobby = $state(!!getCurrentRoomId());
-  let sidebarOpen = $state(!!getCurrentRoomId());
-  let actionLogOpen = $state(false);
-  let chooserOpen = $state(false);
   let osdText = $state('');
   let osdWarn = $state(false);
   let osdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -327,16 +307,8 @@
     if (!videoEl || !player.useVideo || isNaN(videoEl.duration)) return;
     closeResumeBySeek();
     const next = Math.min(Math.max(0, videoEl.currentTime + delta), videoEl.duration);
-    if (inLobbyRoom()) {
-      player.currentTime = next;
-      videoEl.currentTime = next;
-      sendToLobby('seek', next);
-      showOsd(formatSeekDelta(delta));
-      showAndSchedule();
-      return;
-    }
     videoEl.currentTime = next;
-    sendToLobby('seek');
+    notifyPlayerAction('seek');
     showOsd(formatSeekDelta(delta));
     showAndSchedule();
   }
@@ -609,8 +581,7 @@
   const nextPreviewDisplayEp = $derived(displayNumberForPosition(nextPreviewEp));
 
   const nextPreviewCanRun = $derived(
-    !inLobby
-    && player.useVideo
+    player.useVideo
     && player.loadState === 'ready'
     && hasNextEp
     && nextPreviewEp != null
@@ -619,8 +590,7 @@
 
   // Плашка по таймеру — не ждём HLS превью (иначе её часто нет до конца серии)
   const nextPreviewVisible = $derived(
-    !inLobby
-    && player.useVideo
+    player.useVideo
     && player.loadState === 'ready'
     && hasNextEp
     && nextPreviewEp != null
@@ -641,7 +611,6 @@
   let autoNextFromEp = 0;
 
   function goToNextEpisodeAuto() {
-    if (inLobby || inLobbyRoom()) return;
     if (player.switching || player.loadState !== 'ready') return;
     if (autoNextFired) return;
     const fromEp = watchState.ep;
@@ -675,7 +644,6 @@
 
   $effect(() => {
     // Таймер превью / конец ролика — ровно +1 серия, без каскада
-    if (inLobby) return;
     if (player.switching) return;
     if (!player.useVideo || player.loadState !== 'ready') return;
     if (player.paused) return;
@@ -952,8 +920,8 @@
       ?? (playerWrapEl?.querySelector('.watch-page__upscale-canvas') as HTMLCanvasElement | null)
       ?? null;
     core.iframe = iframeEl ?? null;
-    fluo.bind({ video: videoEl ?? null, core });
-    fluo.setContent({
+    kernel.bind({ video: videoEl ?? null, core });
+    kernel.setContent({
       releaseId: String(watchState.releaseId ?? ''),
       sourceId: String(watchState.sourceId ?? ''),
       ep: String(watchState.ep ?? ''),
@@ -995,7 +963,6 @@
       return;
     }
     if (player.loadState === 'loading') player.loadState = 'ready';
-    applyLobbyJoinSeekIfNeeded();
     scheduleHide();
   }
 
@@ -1231,46 +1198,10 @@
   // ── Sync state ─────────────────────────────────────────────────────────────
   let isApplyingSync   = false;
   let applySyncTimer: ReturnType<typeof setTimeout> | null = null;
-  let pendingSync: any = null;
   let preventAutoPause = false;
   let episodeLoadGen   = 0;
   /** Локальная смена качества/источника: игнорировать remote pause, иначе кадр замирает. */
   let localMediaSwap = false;
-  /** Barrier-sync в окне плеера (WS в main — локальный флаг для sync_ready). */
-  let lobbyBarrierPending = false;
-  /** Зеркало main barrier — приходит по IPC (fluo.sync живёт в main). */
-  let lobbySyncAwaiting = false;
-  let pendingBarrierPlayback: Record<string, unknown> | null = null;
-  /** Позиция комнаты, которую нужно догнать после join (пока видео грузится). */
-  let lobbyJoinSeek: number | null = null;
-  /** Последнее намерение play/pause в лобби — чтобы video-события не слали эхо. */
-  let lastLobbyPausedIntent: boolean | null = null;
-
-  function needsLobbySyncReady(): boolean {
-    return lobbyBarrierPending || lobbySyncAwaiting || isLobbyAwaitingPlayerSync();
-  }
-
-  function barrierTargetTime(): number | undefined {
-    const p = pendingBarrierPlayback;
-    return p && typeof p.currentTime === 'number' ? p.currentTime : undefined;
-  }
-
-  function maybeArmLobbySyncAfterLoad(playback?: Record<string, unknown> | null): void {
-    if (!inLobbyRoom() || !needsLobbySyncReady()) return;
-    if (player.loadState === 'error') {
-      releaseLobbySyncAfterPlaybackError();
-      return;
-    }
-    const ct = playback && typeof playback.currentTime === 'number'
-      ? playback.currentTime
-      : barrierTargetTime();
-    queueMicrotask(() => armLobbyPlayerSyncedOnce(ct));
-  }
-
-  function inLobbyRoom(): boolean {
-    return inLobby || !!getCurrentRoomId();
-  }
-
   // ── Where the user stopped (solo only, a room owns the position) ───────────
   const resume = new WatchResume();
   /** The player was opened with «Смотреть» on the home card: continue without asking. */
@@ -1302,17 +1233,13 @@
       const rId = positiveId(watchState.releaseId) ?? 0;
       const ep = episodeIndex(watchState.ep) ?? 0;
       resume.openEpisode(key, rId, ep, {
-        room: inLobbyRoom() || !!initialLobbyCode || initialLobbyIdle || params.get('applyRoomPlayback') === '1',
+        room: false,
         startsElsewhere: startsElsewhereOnce,
         autoAccept: autoResumeOnce,
       });
       startsElsewhereOnce = false;
       autoResumeOnce = false;
     });
-  });
-
-  $effect(() => {
-    if (inLobby) untrack(() => resume.enterRoom());
   });
 
   // The question appears only once the episode has really loaded.
@@ -1324,10 +1251,6 @@
     untrack(() => {
       const v = videoEl;
       if (!v || v.readyState < 2) return;
-      if (inLobbyRoom()) {
-        resume.enterRoom();
-        return;
-      }
       if (!(player.duration > 0)) {
         resume.close();
         doAutoPlay();
@@ -1346,7 +1269,7 @@
 
   function trackWatchProgress(v: HTMLVideoElement) {
     resume.track(progressContext(), v.currentTime, v.duration, {
-      solid: !inLobbyRoom() && !player.switching && !localMediaSwap && player.useVideo && player.loadState === 'ready',
+      solid: !player.switching && !localMediaSwap && player.useVideo && player.loadState === 'ready',
       playing: !v.paused,
     });
   }
@@ -1355,8 +1278,8 @@
     const position = resume.accept();
     if (position == null) return;
     player.currentTime = position;
-    fluo.setProgress(position, { origin: 'user' });
-    fluo.play({ origin: 'user' });
+    kernel.setProgress(position, { origin: 'user' });
+    kernel.play({ origin: 'user' });
     player.paused = false;
     showAndSchedule();
   }
@@ -1364,8 +1287,8 @@
   function declineResume() {
     resume.decline(progressContext(), videoEl?.duration ?? 0);
     player.currentTime = 0;
-    fluo.setProgress(0, { origin: 'user' });
-    fluo.play({ origin: 'user' });
+    kernel.setProgress(0, { origin: 'user' });
+    kernel.play({ origin: 'user' });
     player.paused = false;
     showAndSchedule();
   }
@@ -1374,71 +1297,9 @@
   function closeResumeBySeek() {
     if (!resume.prompt) return;
     resume.close();
-    fluo.play({ origin: 'user' });
+    kernel.play({ origin: 'user' });
     player.paused = false;
   }
-
-  function rememberLobbyJoinSeek(t: unknown): void {
-    if (typeof t !== 'number' || !Number.isFinite(t) || t < 1) return;
-    lobbyJoinSeek = t;
-  }
-
-  function applyLobbyJoinSeekIfNeeded(): boolean {
-    const t = lobbyJoinSeek;
-    const v = videoEl;
-    if (t == null || !v || v.readyState < 1) return false;
-    const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : null;
-    const target = dur != null ? Math.min(t, Math.max(0, dur - 0.25)) : t;
-    if (Math.abs(v.currentTime - target) <= 1.15) {
-      lobbyJoinSeek = null;
-      return true;
-    }
-    isApplyingSync = true;
-    preventAutoPause = true;
-    fluo.setProgress(target, { origin: 'sync' });
-    try { v.currentTime = target; } catch { /* ignore */ }
-    if (applySyncTimer) clearTimeout(applySyncTimer);
-    applySyncTimer = window.setTimeout(() => {
-      isApplyingSync = false;
-      preventAutoPause = false;
-      applySyncTimer = null;
-    }, 900);
-    return true;
-  }
-
-  /** Снимок комнатного playback до смены озвучки/серии — чтобы игнорировать sync_resume с устаревшим состоянием сервера (до changeEpisode). */
-  type LobbyStaleSnap = { releaseId: string; sourceId: string; ep: number; dubberId: string };
-  let lobbyStalePlaybackBeforeSwitch: LobbyStaleSnap | null = null;
-
-  function lobbyCaptureStalePlaybackSnapshot(): void {
-    if (!inLobbyRoom()) {
-      lobbyStalePlaybackBeforeSwitch = null;
-      return;
-    }
-    lobbyStalePlaybackBeforeSwitch = {
-      releaseId: String(watchState.releaseId),
-      sourceId: String(watchState.sourceId),
-      ep: Number(watchState.ep),
-      dubberId: String(watchState.dubberId || ''),
-    };
-  }
-
-  function lobbyPlaybackMatchesStaleSnap(p: Record<string, unknown>, s: LobbyStaleSnap): boolean {
-    return (
-      String(p.releaseId ?? '') === s.releaseId &&
-      String(p.sourceId ?? '') === s.sourceId &&
-      Number(p.ep) === s.ep &&
-      String(p.dubberId ?? '') === s.dubberId
-    );
-  }
-
-  type LobbyWaitOverlay = {
-    mode: 'peer' | 'localBuffering';
-    login?: string;
-    avatar?: string | null;
-    peerId?: string | null;
-  } | null;
-  let lobbyWaitOverlay = $state<LobbyWaitOverlay>(null);
 
   const VOLUME_KEY = 'anixapp_player_volume';
   const RATE_KEY = 'anixapp_player_playback_rate';
@@ -1486,7 +1347,7 @@
     presenceAnchor = p.paused ? null : { ct: p.currentTime, at: Date.now() };
   }
 
-  /** Только статус (без action) — главное окно такие сообщения в комнату Fluo не передаёт. */
+  /** Только статус (без action) — для Discord. */
   function sendPresenceState() {
     const el = (window as any).electron;
     if (!el?.sendPlayerState) return;
@@ -1505,217 +1366,19 @@
     sendPresenceState();
   }
 
-  /** Ошибка потока: не ждать canplay у скрытого <video>, иначе барьер комнаты стоит до 8–12 с. */
-  function releaseLobbySyncAfterPlaybackError() {
-    if (!inLobbyRoom()) return;
-    pendingSync = null;
-    localMediaSwap = false;
-    lobbyBarrierPending = false;
-    if (applySyncTimer) clearTimeout(applySyncTimer);
-    applySyncTimer = window.setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 400);
-    notifyLobbyPlayerSyncedIfReady();
-  }
-
-  /** После seek/load: sync_ready на сервер Fluo (окно плеера без WS — через IPC в главное окно). */
-  function notifyLobbyPlayerSyncedIfReady() {
-    const ct = videoEl && !isNaN(videoEl.currentTime) ? videoEl.currentTime : undefined;
+  /** Сообщить главному окну о действии в плеере (статус в Discord). */
+  function notifyPlayerAction(action: 'play' | 'pause' | 'seek' | 'changeEpisode', ctOverride?: number) {
     const el = (window as any).electron;
-    if (el?.lobbyPlayerSynced) {
-      logLobbyAction({ origin: 'local', action: 'player.sync_ready', via: 'player' });
-      el.lobbyPlayerSynced(ct);
-      return;
-    }
-    if (inLobbyRoom()) {
-      logLobbyAction({ origin: 'local', action: 'player.sync_ready', via: 'player' });
-      notifyFluoPlayerSynced(ct);
-    }
-  }
-
-  function armLobbyPlayerSyncedOnce(targetTime?: number) {
-    if (player.loadState === 'error' || videoEl?.hidden) {
-      releaseLobbySyncAfterPlaybackError();
-      return;
-    }
-    const wantTime = targetTime ?? (videoEl && !isNaN(videoEl.currentTime) ? videoEl.currentTime : undefined);
-    const barrierStartedAt = Date.now();
-
-    const markReady = () => {
-      if (inLobbyRoom()) {
-        localMediaSwap = false;
-        lobbyBarrierPending = false;
-      }
-      if (applySyncTimer) clearTimeout(applySyncTimer);
-      applySyncTimer = window.setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 400);
-      // Catch-up / remote sync, пришедший во время смены качества
-      if (pendingSync) applyPendingSync();
-      notifyLobbyPlayerSyncedIfReady();
-    };
-
-    const attachReadyListeners = (el: HTMLVideoElement) => {
-      let fired = false;
-      let seekedOk = false;
-      let canplayOk = false;
-      const tryFire = () => {
-        if (fired || !seekedOk || !canplayOk) return;
-        if (wantTime != null && Math.abs(el.currentTime - wantTime) > 0.65) return;
-        if (Date.now() - barrierStartedAt < 200) return;
-        fired = true;
-        el.removeEventListener('seeked', onSeeked);
-        el.removeEventListener('canplay', onCanplay);
-        markReady();
-      };
-      const onSeeked = () => { seekedOk = true; tryFire(); };
-      const onCanplay = () => { canplayOk = true; tryFire(); };
-      el.addEventListener('seeked', onSeeked);
-      el.addEventListener('canplay', onCanplay);
-      if (wantTime != null && Math.abs(el.currentTime - wantTime) <= 0.65) seekedOk = true;
-      if (el.readyState >= 3) canplayOk = true;
-      window.setTimeout(() => {
-        if (!fired) {
-          fired = true;
-          el.removeEventListener('seeked', onSeeked);
-          el.removeEventListener('canplay', onCanplay);
-          markReady();
-        }
-      }, 2500);
-    };
-
-    const el = (window as any).electron;
-    if (el?.lobbyPlayerSynced && videoEl) {
-      attachReadyListeners(videoEl);
-      return;
-    }
-    if (!inLobbyRoom() || !videoEl) return;
-    attachReadyListeners(videoEl);
-  }
-
-  function notifyLobbyBufferingFromUi() {
-    if (!inLobbyRoom()) return;
-    const elE = (window as any).electron;
-    if (elE?.lobbyNotifyBufferingStart) {
-      elE.lobbyNotifyBufferingStart();
-      return;
-    }
-    window.dispatchEvent(new CustomEvent('lobby:bufferingStartFromPlayer'));
-  }
-
-  /** После смены качества/источника — догнать живые часы Fluo (не оставаться на savedTime). */
-  function requestLobbyCatchUpFromUi() {
-    if (!inLobbyRoom()) return;
-    const elE = (window as any).electron;
-    if (elE?.lobbyRequestCatchUp) {
-      elE.lobbyRequestCatchUp();
-      return;
-    }
-    window.dispatchEvent(new CustomEvent('lobby:requestCatchUpFromPlayer'));
-  }
-
-  function sendToLobby(action: 'play' | 'pause' | 'seek' | 'changeEpisode', ctOverride?: number) {
-    const preview = ctOverride !== undefined ? { ...getPlaybackPayload(), currentTime: ctOverride } : getPlaybackPayload();
-    if (!String(preview.releaseId ?? '').trim()) return;
-    if (action === 'play') lastLobbyPausedIntent = false;
-    if (action === 'pause') lastLobbyPausedIntent = true;
-    const base = preview;
+    if (!el?.sendPlayerState) return;
+    const base = ctOverride !== undefined ? { ...getPlaybackPayload(), currentTime: ctOverride } : getPlaybackPayload();
+    if (!String(base.releaseId ?? '').trim()) return;
     const p = action === 'play'
       ? { ...base, paused: false }
       : action === 'pause'
         ? { ...base, paused: true }
         : base;
-
-    // Окно плеера Electron не держит Fluo roomId — права проверяет главное окно + сервер.
-    const viaElectron = !!(window as any).electron?.sendPlayerState;
-    if (!viaElectron && inLobbyRoom()) {
-      const allowVotePropose = action === 'changeEpisode'
-        && lobby.animeSelectMode === 'vote'
-        && lobby.participants.length > 1;
-      if (!allowVotePropose && !canLobbyLocalCommand(action, preview)) return;
-    }
-
-    if (inLobbyRoom() || viaElectron) {
-      logLobbyAction({
-        origin: 'local',
-        action: `player.${action}`,
-        playback: snapshotPlayback(p),
-        via: 'player',
-      });
-    }
-    if (viaElectron) {
-      (window as any).electron.sendPlayerState({ action, playback: p });
-      notePresenceSent(p);
-      if (action === 'play' || action === 'pause' || action === 'seek' || action === 'changeEpisode') {
-        void publishLobbyPreview(true);
-      }
-      return;
-    }
-    if (!inLobbyRoom()) return;
-    window.dispatchEvent(new CustomEvent('lobby:playerStateChanged', { detail: { action, playback: p } }));
-    if (action === 'play' || action === 'pause' || action === 'seek' || action === 'changeEpisode') {
-      void publishLobbyPreview(true);
-    }
-  }
-
-  let lastLobbyPreviewAt = 0;
-  let lobbyPreviewTimer: ReturnType<typeof setInterval> | null = null;
-
-  function captureVideoJpeg(): string | null {
-    const v = videoEl;
-    if (!v || v.readyState < 2 || v.videoWidth < 16 || v.videoHeight < 16) return null;
-    const maxChars = 160_000;
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    const encode = (width: number, quality: number): string => {
-      const height = Math.max(1, Math.round((v.videoHeight / v.videoWidth) * width));
-      canvas.width = width;
-      canvas.height = height;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(v, 0, 0, width, height);
-      return canvas.toDataURL('image/jpeg', quality);
-    };
-
-    try {
-      let w = Math.min(800, v.videoWidth);
-      let url = encode(w, 0.78);
-      if (url.length > maxChars) url = encode(w, 0.64);
-      if (url.length > maxChars) url = encode(Math.round(w * 0.8), 0.7);
-      if (url.length > maxChars) return null;
-      return url;
-    } catch {
-      return null;
-    }
-  }
-
-  async function publishLobbyPreview(force = false): Promise<void> {
-    if (!inLobbyRoom()) return;
-    const now = Date.now();
-    if (!force && now - lastLobbyPreviewAt < 4000) return;
-    const dataUrl = captureVideoJpeg();
-    if (!dataUrl) return;
-    lastLobbyPreviewAt = now;
-    const duration = videoEl && isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : undefined;
-    const el = (window as any).electron;
-    if (el?.sendFluoPreview) {
-      el.sendFluoPreview({ dataUrl, duration });
-      return;
-    }
-    sendFluoPreviewFrame(dataUrl, duration);
-  }
-
-  function startLobbyPreviewLoop(): void {
-    stopLobbyPreviewLoop();
-    lobbyPreviewTimer = setInterval(() => {
-      if (!inLobbyRoom()) return;
-      if (videoEl && !videoEl.paused) void publishLobbyPreview(false);
-    }, 5000);
-    void publishLobbyPreview(true);
-  }
-
-  function stopLobbyPreviewLoop(): void {
-    if (lobbyPreviewTimer) {
-      clearInterval(lobbyPreviewTimer);
-      lobbyPreviewTimer = null;
-    }
+    el.sendPlayerState({ action, playback: p });
+    notePresenceSent(p);
   }
 
   function isSibnetSourceName(name: string): boolean {
@@ -1809,10 +1472,6 @@
   }
 
   function playbackAltLabel(alt: PlaybackAlt): string {
-    if (inLobbyRoom()) {
-      if (alt.sameDubber) return `Переключить всех на ${alt.sourceName}`;
-      return `Переключить всех в ${alt.dubberName}`;
-    }
     if (alt.sameDubber) return `Смотреть на ${alt.sourceName}`;
     return `Смотреть в ${alt.dubberName}`;
   }
@@ -1835,7 +1494,6 @@
     upscaleHoldForNewFrame = false;
     clearUpscaleRestartTimer();
     core.hideMedia();
-    releaseLobbySyncAfterPlaybackError();
     if (text !== 'Не удалось воспроизвести скачанный файл.') {
       void loadPlaybackAlternative(gen, watchState.ep);
     }
@@ -2070,7 +1728,7 @@
     const api = window.anixApi?.release;
     const dubber = positiveId(dubId);
     const original = { media, url, source: null };
-    if (media.useVideo || isCustomSourceId(sId) || !isCurrent() || explicitWebPlayer || inLobbyRoom() || dubber == null
+    if (media.useVideo || isCustomSourceId(sId) || !isCurrent() || explicitWebPlayer || dubber == null
       || !api?.getDubberSources || !api.getEpisode) return original;
 
     try {
@@ -2154,7 +1812,6 @@
       const resolved = applyQualityMap(qualityMap, cq, pUrl, { resetManualLock: true });
       applyVideoAndUI(resolved.url, uv, ep, titleStr, srcName, dubId, seekTime, initialPaused, resolveError);
       refreshSourceNameFromApi();
-      applyLobbyJoinSeekIfNeeded();
     }).catch(() => {
       if (myGen !== episodeLoadGen) return;
       if (mediaHasRenderableFrame(videoEl) || player.currentTime > 0.15 || (player.useVideo && !!player.playUrl)) {
@@ -2200,31 +1857,15 @@
       }
       return;
     }
-    const inLobby = inLobbyRoom();
-    if (inLobby) {
-      lobbyCaptureStalePlaybackSnapshot();
-      isApplyingSync = true;
-      localMediaSwap = true;
-    }
     watchState.ep = ep;
-    if (inLobby) sendToLobby('changeEpisode', 0);
-    loadEpisode(parseInt(watchState.releaseId, 10), parseInt(watchState.sourceId, 10), ep, watchState.title, watchState.sourceName, watchState.dubberId, 0, true)
-      .then(() => {
-        if (!inLobby) return;
-        if (player.loadState === 'error') releaseLobbySyncAfterPlaybackError();
-        else armLobbyPlayerSyncedOnce(0);
-      })
-      .catch(() => {
-        if (inLobby) releaseLobbySyncAfterPlaybackError();
-      });
+    void loadEpisode(parseInt(watchState.releaseId, 10), parseInt(watchState.sourceId, 10), ep, watchState.title, watchState.sourceName, watchState.dubberId, 0, true)
+      .catch(() => {});
   }
 
   /** @param episodeOverride — если задан и отличается от текущей серии, воспроизведение с начала новой серии */
   function switchDubbing(newSourceId: number, newSourceName: string, newDubberId: number, newDubberName: string, episodeOverride?: number) {
     popoverType = null;
     localPlaybackPath = '';
-    const inLobby = inLobbyRoom();
-    if (inLobby) lobbyCaptureStalePlaybackSnapshot();
     const targetEp = episodeOverride !== undefined ? episodeOverride : watchState.ep;
     const switchingEpisode = episodeOverride !== undefined && episodeOverride !== watchState.ep;
     const fromError = player.loadState === 'error';
@@ -2235,21 +1876,11 @@
     watchState.sourceName = newSourceName;
     watchState.dubberId = String(newDubberId);
     watchState.dubberName = newDubberName;
-    if (inLobby) {
-      isApplyingSync = true;
-      localMediaSwap = true;
-    }
     loadEpisode(parseInt(watchState.releaseId, 10), newSourceId, targetEp, watchState.title, newSourceName, String(newDubberId), savedTime, wasPaused)
       .then(() => {
         fetchEpisodesSilently();
-        if (!inLobby) return;
-        sendToLobby('changeEpisode', switchingEpisode ? 0 : (savedTime ?? 0));
-        if (player.loadState === 'error') releaseLobbySyncAfterPlaybackError();
-        else armLobbyPlayerSyncedOnce(switchingEpisode ? 0 : savedTime);
       })
-      .catch(() => {
-        if (inLobby) releaseLobbySyncAfterPlaybackError();
-      });
+      .catch(() => {});
   }
 
   function goToNextEpisodeInAltDub(alt: NonNullable<typeof nextEpAltDub>) {
@@ -2301,10 +1932,6 @@
   }
 
   async function selectDownloadedEpisode(item: DownloadedEpisodeItem) {
-    if (inLobbyRoom()) {
-      showOsd('В комнате нельзя переключиться на скачанные файлы', { warn: true });
-      return;
-    }
     localPlaybackPath = item.filePath;
     popoverType = null;
     watchState.ep = episodeIndex(item.episodePosition) ?? watchState.ep;
@@ -2605,23 +2232,8 @@
       return;
     }
     const willPlay = videoEl.paused;
-    if (inLobbyRoom()) {
-      isApplyingSync = true;
-      preventAutoPause = true;
-      if (willPlay) fluo.play({ origin: 'user' });
-      else fluo.pause({ origin: 'user' });
-      player.paused = !willPlay;
-      // Electron: fluo.sync на main без <video> — команды в комнату только через IPC.
-      sendToLobby(willPlay ? 'play' : 'pause');
-      window.setTimeout(() => {
-        isApplyingSync = false;
-        preventAutoPause = false;
-      }, 280);
-      showAndSchedule();
-      return;
-    }
-    if (willPlay) fluo.play({ origin: 'user' });
-    else fluo.pause({ origin: 'user' });
+    if (willPlay) kernel.play({ origin: 'user' });
+    else kernel.pause({ origin: 'user' });
     player.paused = !willPlay;
     showAndSchedule();
   }
@@ -2633,17 +2245,8 @@
       closeResumeBySeek();
       const targetTime = pct * videoEl.duration;
       player.currentTime = targetTime;
-      if (inLobbyRoom()) {
-        isApplyingSync = true;
-        fluo.setProgress(targetTime, { origin: 'user' });
-        sendToLobby('seek', targetTime);
-        if (applySyncTimer) clearTimeout(applySyncTimer);
-        applySyncTimer = window.setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 350);
-        showAndSchedule();
-        return;
-      }
-      fluo.setProgress(targetTime, { origin: 'user' });
-      sendToLobby('seek', targetTime);
+      kernel.setProgress(targetTime, { origin: 'user' });
+      notifyPlayerAction('seek', targetTime);
       showAndSchedule();
     }
   }
@@ -2941,11 +2544,6 @@
   }
 
   function changePlaybackRate(rate: number, opts?: { osd?: boolean }) {
-    if (inLobbyRoom()) {
-      if (videoEl && videoEl.playbackRate !== 1) videoEl.playbackRate = 1;
-      if (opts?.osd) showOsd('Скорость недоступна в совместном просмотре', { warn: true });
-      return;
-    }
     const next = clampPlaybackRate(rate);
     player.playbackRate = next;
     writeStoredPlaybackRate(next);
@@ -2956,27 +2554,9 @@
   /** Re-apply saved speed after src/HLS reload (browser resets rate to 1). */
   function syncVideoPlaybackRate() {
     if (!videoEl) return;
-    if (inLobbyRoom()) {
-      videoEl.playbackRate = 1;
-      return;
-    }
     const rate = clampPlaybackRate(player.playbackRate);
     player.playbackRate = rate;
     videoEl.playbackRate = rate;
-  }
-
-  function enforceNormalRateInLobby() {
-    if (!inLobbyRoom()) return;
-    if (videoEl) videoEl.playbackRate = 1;
-  }
-
-  function restorePlaybackRateFromStore() {
-    if (inLobbyRoom()) {
-      enforceNormalRateInLobby();
-      return;
-    }
-    player.playbackRate = readStoredPlaybackRate();
-    syncVideoPlaybackRate();
   }
 
   function changeAspectRatio(aspect: string) {
@@ -3146,15 +2726,6 @@
     localMediaSwap = true;
     isApplyingSync = true;
     preventAutoPause = false;
-    if (inLobbyRoom()) {
-      logLobbyAction({
-        origin: 'local',
-        action: 'player.quality',
-        via: 'player',
-        detail: { quality },
-      });
-      notifyLobbyBufferingFromUi();
-    }
 
     player.currentQuality = quality;
     if (opts?.osd) showOsd(`${quality.replace(/p$/i, '')}p`);
@@ -3171,19 +2742,9 @@
       upscaleHoldForNewFrame = false;
       syncVideoPlaybackRate();
       if (player.upscaleEnabled && isGpuAvailable()) startUpscale();
-      if (inLobbyRoom()) {
-        // Снимаем блок до catch-up, иначе remotePlayback уйдёт в pending и забудется.
-        localMediaSwap = false;
-        if (applySyncTimer) clearTimeout(applySyncTimer);
-        applySyncTimer = setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 400);
-        requestLobbyCatchUpFromUi();
-        if (pendingSync) applyPendingSync();
-        armLobbyPlayerSyncedOnce();
-      } else {
-        localMediaSwap = false;
-        if (applySyncTimer) clearTimeout(applySyncTimer);
-        applySyncTimer = setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 400);
-      }
+      localMediaSwap = false;
+      if (applySyncTimer) clearTimeout(applySyncTimer);
+      applySyncTimer = setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 400);
     };
 
     const doPlay = () => {
@@ -3201,23 +2762,9 @@
       seedPlayerTimeFromVideo();
     };
 
-    /** В лобби: только якорь для буфера; финальная позиция — catch-up к часам комнаты. */
-    const restoreTimeLobbyAnchor = () => {
-      if (savedTime > 0 && isFinite(videoEl.duration) && videoEl.duration > 0) {
-        videoEl.currentTime = Math.min(savedTime, videoEl.duration);
-      } else if (savedTime > 0) {
-        videoEl.currentTime = savedTime;
-      }
-      syncVideoPlaybackRate();
-      videoEl.pause();
-      player.paused = true;
-      seedPlayerTimeFromVideo();
-    };
-
     swapMediaSource(videoEl, src, {
       onReady: () => {
-        if (inLobbyRoom()) restoreTimeLobbyAnchor();
-        else restoreTime();
+        restoreTime();
         finishSwap();
       },
     });
@@ -3236,8 +2783,7 @@
     }, { once: true });
     window.setTimeout(() => {
       if (localMediaSwap) {
-        if (inLobbyRoom()) restoreTimeLobbyAnchor();
-        else restoreTime();
+        restoreTime();
         finishSwap();
       } else if (player.upscaleEnabled && !core.upscale.active && videoEl.videoWidth >= 2) {
         upscaleHoldForNewFrame = false;
@@ -3246,12 +2792,11 @@
     }, 1200);
     if (!isHlsUrl(src)) {
       videoEl.addEventListener('loadeddata', () => {
-        if (inLobbyRoom()) restoreTimeLobbyAnchor();
-        else restoreTime();
+        restoreTime();
         finishSwap();
       }, { once: true });
       syncVideoPlaybackRate();
-      if (!inLobbyRoom()) doPlay();
+      doPlay();
     }
   }
 
@@ -3305,7 +2850,7 @@
   const skipPrompt = $derived.by((): SkipMarkKind | null => {
     if (!skipMarks || !player.useVideo || player.loadState !== 'ready' || player.switching) return null;
     const t = player.currentTime;
-    if (lobbyWaitOverlay || resume.prompt) return null;
+    if (resume.prompt) return null;
     if (skipMarkActive(t, skipMarks.opening, 'opening')) return 'opening';
     if (skipMarkActive(t, skipMarks.ending, 'ending')) return 'ending';
     return null;
@@ -3382,7 +2927,7 @@
     }
 
     const paused = player.paused;
-    const blocked = inLobby || player.switching || lobbyWaitOverlay != null || autoNextFired;
+    const blocked = player.switching || autoNextFired;
     if (paused || blocked || !player.useVideo || player.loadState !== 'ready') return;
 
     if (autoSkip) {
@@ -3472,7 +3017,7 @@
       : range.end;
     player.currentTime = target;
     videoEl.currentTime = target;
-    sendToLobby('seek', inLobbyRoom() ? target : undefined);
+    notifyPlayerAction('seek');
     showOsd(kind === 'opening' ? 'Опенинг пропущен' : 'Эндинг пропущен');
     showAndSchedule();
   }
@@ -3543,78 +3088,14 @@
     if (!player.useVideo || player.loadState !== 'ready') return;
     if (isTypingTarget(e.target)) return;
     e.preventDefault();
-    if (inLobbyRoom()) {
-      enforceNormalRateInLobby();
-      showOsd('Скорость недоступна в совместном просмотре', { warn: true });
-      showAndSchedule();
-      return;
-    }
     const direction: 1 | -1 = e.deltaY < 0 ? 1 : -1;
     changePlaybackRate(stepPlaybackRate(player.playbackRate, direction), { osd: true });
     showAndSchedule();
   }
 
-  // ── Pending sync ───────────────────────────────────────────────────────────
-  function applyRemotePlaybackSync(p: Record<string, unknown>, opts?: { barrier?: boolean }) {
-    if (!videoEl || videoEl.hidden) {
-      pendingSync = p;
-      return;
-    }
-    isApplyingSync = true;
-    preventAutoPause = true;
-    const targetTime = typeof p.currentTime === 'number' ? p.currentTime : 0;
-    const dur = videoEl.duration;
-    const forceSeek = opts?.barrier === true;
-    const remoteAction = p.action === 'play' || p.action === 'pause' || p.action === 'seek' || p.action === 'changeEpisode'
-      ? String(p.action)
-      : null;
-    const localTime = Number.isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
-    const timeReset = remoteAction !== 'seek' && remoteAction !== 'changeEpisode'
-      && targetTime < 1 && localTime > 2.5;
-    const applyTime = timeReset ? localTime : targetTime;
-    if (Number.isFinite(dur) && dur > 0) {
-      const drift = Math.abs(videoEl.currentTime - applyTime);
-      if (!timeReset && (forceSeek || drift > 0.85)) {
-        fluo.setProgress(Math.min(applyTime, dur), { origin: 'sync' });
-      }
-    } else if (applyTime > 0 && forceSeek) {
-      fluo.setProgress(applyTime, { origin: 'sync' });
-    }
-    if (opts?.barrier || p.paused) {
-      lastLobbyPausedIntent = true;
-      fluo.pause({ origin: 'sync' });
-      player.paused = true;
-    } else {
-      lastLobbyPausedIntent = false;
-      fluo.play({ origin: 'sync' });
-      player.paused = false;
-    }
-    seedPlayerTimeFromVideo();
-    const guardMs = opts?.barrier ? 1600 : 1100;
-    if (applySyncTimer) clearTimeout(applySyncTimer);
-    applySyncTimer = window.setTimeout(() => {
-      if (!lobbyBarrierPending) {
-        isApplyingSync = false;
-        preventAutoPause = false;
-      }
-      applySyncTimer = null;
-    }, guardMs);
-  }
-
-  function applyPendingSync() {
-    if (!pendingSync || !videoEl || videoEl.readyState < 2) return;
-    if (localMediaSwap) return;
-    const p = pendingSync;
-    pendingSync = null;
-    applyRemotePlaybackSync(p);
-    applyLobbyJoinSeekIfNeeded();
-  }
-
   function doAutoPlay() {
     if (localMediaSwap || resume.holdsPlayback) return;
-    if (pendingSync) { applyPendingSync(); return; }
     if (preventAutoPause || isApplyingSync) return;
-    if (inLobbyRoom() && (player.paused || lastLobbyPausedIntent === true)) return;
     videoEl?.play().catch(() => {});
   }
 
@@ -3677,12 +3158,6 @@
     dubName?: string,
     srcName?: string,
   ) {
-    if (inLobbyRoom()) {
-      showOsd('В комнате нельзя переключиться на скачанные файлы', { warn: true });
-      return;
-    }
-    lobbyIdleMode = false;
-    soloEmptyIdle = false;
     localPlaybackPath = filePath;
     externalPlaybackUrl = '';
     const fileUrl = pathToLocalMediaUrl(filePath);
@@ -3749,12 +3224,6 @@
       player.errorText = 'Некорректная ссылка на видео.';
       return;
     }
-    if (inLobbyRoom()) {
-      showOsd('В комнате нельзя открыть внешнее видео', { warn: true });
-      return;
-    }
-    lobbyIdleMode = false;
-    soloEmptyIdle = false;
     localPlaybackPath = '';
     externalPlaybackUrl = raw;
     lastExternalOpts = opts;
@@ -3989,17 +3458,8 @@
         return;
       }
       if (isApplyingSync || localMediaSwap || preventAutoPause) return;
-      if (inLobbyRoom()) {
-        if (lastLobbyPausedIntent === true) {
-          try { el.pause(); } catch { /* ignore */ }
-          return;
-        }
-        player.paused = false;
-        sendToLobby('play');
-        return;
-      }
       player.paused = false;
-      sendToLobby('play');
+      notifyPlayerAction('play');
     }, { signal });
     el.addEventListener('enterpictureinpicture', () => {
       if (!pipActive) setPipChrome(true);
@@ -4012,16 +3472,8 @@
     el.addEventListener('pause', () => {
       resume.flush();
       if (isApplyingSync || localMediaSwap || preventAutoPause || el.seeking) return;
-      if (inLobbyRoom()) {
-        if (lastLobbyPausedIntent === false) {
-          return;
-        }
-        player.paused = true;
-        sendToLobby('pause');
-        return;
-      }
       player.paused = true;
-      sendToLobby('pause');
+      notifyPlayerAction('pause');
     }, { signal });
     el.addEventListener('ended', () => {
       goToNextEpisodeAuto();
@@ -4038,12 +3490,8 @@
       sendPresenceState();
       syncVideoPlaybackRate();
       if (!upscaleHoldForNewFrame && player.upscaleEnabled && isGpuAvailable()) scheduleUpscaleRestart();
-      if (pendingSync && !localMediaSwap) applyPendingSync();
-      applyLobbyJoinSeekIfNeeded();
-      maybeArmLobbySyncAfterLoad(pendingBarrierPlayback);
     }, { signal });
     el.addEventListener('playing', () => {
-      if (lastLobbyPausedIntent === true) return;
       player.paused = false;
       if (!upscaleHoldForNewFrame) revealPlayerMedia();
       if (!isApplyingSync) preventAutoPause = false;
@@ -4116,15 +3564,7 @@
     window.addEventListener('pagehide', flushEqOnLeave);
     window.addEventListener('beforeunload', flushEqOnLeave);
 
-    inLobby = !!getCurrentRoomId();
-    enforceNormalRateInLobby();
     void syncExtraVideoHostsToMain();
-
-    if (initialLobbyCode && !getCurrentRoomId()) {
-      void joinLobbyRoomAndOpenPlayer(initialLobbyCode).catch(() => {
-        chooserOpen = true;
-      });
-    }
 
     if (releaseId) {
       void loadDownloadedEpisodes();
@@ -4207,7 +3647,6 @@
         await tick();
         if (!isCurrent()) return;
         applyVideoAndUI(resolved.url, uv, ep, watchState.title, watchState.sourceName, watchState.dubberId, initialSeek, initialJoinPaused, resolveError);
-        if (initialSeek != null) rememberLobbyJoinSeek(initialSeek);
         refreshDubberNameFromApi();
         refreshSourceNameFromApi();
         fetchEpisodesSilently();
@@ -4265,56 +3704,11 @@
         hotkeys = normalizePlayerHotkeys(e.detail);
       }) as EventListener],
 
-      ['lobby:wsJoined', (() => {
-        inLobby = true;
-        sidebarOpen = true;
-        soloEmptyIdle = false;
-        if (!watchState.releaseId && !isLocalPlaybackMode) {
-          lobbyIdleMode = true;
-          if (!watchState.title || watchState.title === 'Просмотр аниме') {
-            watchState.title = 'Совместный просмотр';
-          }
-        }
-        enforceNormalRateInLobby();
-      }) as EventListener],
-
-      ['lobby:left', (() => {
-        inLobby = !!getCurrentRoomId();
-        if (!inLobby) {
-          sidebarOpen = false;
-          lobby.resetRoom();
-          restorePlaybackRateFromStore();
-          if (!watchState.releaseId && !isLocalPlaybackMode) {
-            lobbyIdleMode = false;
-            soloEmptyIdle = true;
-            watchState.title = 'Просмотр аниме';
-          }
-        }
-      }) as EventListener],
-
-      ['lobby:roomGone', (() => {
-        inLobby = false;
-        sidebarOpen = false;
-        lobby.resetRoom();
-        restorePlaybackRateFromStore();
-        if (!watchState.releaseId && !isLocalPlaybackMode) {
-          lobbyIdleMode = false;
-          soloEmptyIdle = true;
-          watchState.title = 'Просмотр аниме';
-        }
-      }) as EventListener],
-
       ['player:changeContent', ((e: CustomEvent) => {
         const p = e.detail as any;
         autoResumeOnce = !!p?.resume;
         startsElsewhereOnce = typeof p?.currentTime === 'number' && p.currentTime > 0.5;
         if (p?.externalUrl) {
-          if (inLobbyRoom()) {
-            showOsd('В комнате нельзя открыть внешнее видео', { warn: true });
-            return;
-          }
-          lobbyIdleMode = false;
-          soloEmptyIdle = false;
           beginMediaCover();
           void startExternalUrlPlayback(String(p.externalUrl), {
             title: p.title != null ? String(p.title) : undefined,
@@ -4325,13 +3719,6 @@
           return;
         }
         if (p?.localFile) {
-          // В комнате нельзя уходить на локальный файл — не трогаем watchState/топбар
-          if (inLobbyRoom()) {
-            showOsd('В комнате нельзя переключиться на скачанные файлы', { warn: true });
-            return;
-          }
-          lobbyIdleMode = false;
-          soloEmptyIdle = false;
           const nextReleaseId = p.releaseId != null && String(p.releaseId).trim() !== ''
             ? String(p.releaseId)
             : '';
@@ -4379,8 +3766,6 @@
           else current.delete('webplayer');
           window.history.replaceState(null, '', `${window.location.pathname}?${current.toString()}`);
         }
-        lobbyIdleMode = false;
-        soloEmptyIdle = false;
         externalPlaybackUrl = '';
         beginMediaCover(String(p.releaseId));
         watchState.releaseId  = p.releaseId;
@@ -4393,346 +3778,21 @@
         invalidateDubbersPickerCache();
         if (!watchState.dubberName && watchState.dubberId) refreshDubberNameFromApi();
         refreshSourceNameFromApi();
-        if (p.local && !p.applyRoomPlayback) sendToLobby('changeEpisode', 0);
+        if (p.local) notifyPlayerAction('changeEpisode', 0);
         isApplyingSync = true;
-        const joinSeek = typeof p.currentTime === 'number' ? p.currentTime : (p.applyRoomPlayback ? 0 : undefined);
-        rememberLobbyJoinSeek(joinSeek);
-        loadEpisode(parseInt(p.releaseId, 10), parseInt(p.sourceId, 10), parseInt(p.ep, 10), p.title || watchState.title, p.sourceName || '', p.dubberId || '', p.applyRoomPlayback || p.local ? (joinSeek ?? 0) : joinSeek, p.applyRoomPlayback ? p.paused !== false : !!p.paused)
+        const startAt = typeof p.currentTime === 'number' ? p.currentTime : undefined;
+        loadEpisode(parseInt(p.releaseId, 10), parseInt(p.sourceId, 10), parseInt(p.ep, 10), p.title || watchState.title, p.sourceName || '', p.dubberId || '', p.local ? (startAt ?? 0) : startAt, !!p.paused)
           .then(() => {
             fetchEpisodesSilently();
-            applyLobbyJoinSeekIfNeeded();
-            maybeArmLobbySyncAfterLoad(p);
           })
           .catch(() => {});
         if (applySyncTimer) clearTimeout(applySyncTimer);
         applySyncTimer = setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, 4000);
       }) as EventListener],
 
-      ['player:applySync', ((e: CustomEvent) => {
-        const p = e.detail as any;
-        if (!p?.releaseId || !p.sourceId || episodeIndex(p.ep) == null) return;
-        if (localMediaSwap) {
-          pendingSync = p;
-          logLobbyAction({
-            origin: 'server',
-            action: 'player.applySync.queued',
-            playback: snapshotPlayback(p),
-            via: 'player',
-            note: 'смена качества/источника',
-          });
-          return;
-        }
-        const same = watchState.releaseId === p.releaseId && watchState.sourceId === p.sourceId && watchState.ep === Number(p.ep) && (watchState.dubberId || '') === (p.dubberId || '');
-        const remoteAction = p.action === 'play' || p.action === 'pause' || p.action === 'seek';
-        const inBarrier = needsLobbySyncReady();
-        rememberLobbyJoinSeek(p.currentTime);
-        if (same && player.loadState === 'error') {
-          releaseLobbySyncAfterPlaybackError();
-          return;
-        }
-        if (same && (videoEl?.hidden || !videoEl || videoEl.readyState < 2)) {
-          pendingSync = p;
-          applyLobbyJoinSeekIfNeeded();
-          return;
-        }
-        if (same && remoteAction && videoEl && !videoEl.hidden) {
-          applyRemotePlaybackSync(p, { barrier: inBarrier });
-          applyLobbyJoinSeekIfNeeded();
-          if (inLobbyRoom() && inBarrier) {
-            armLobbyPlayerSyncedOnce(typeof p.currentTime === 'number' ? p.currentTime : undefined);
-          }
-          return;
-        }
-        isApplyingSync = true;
-        if (same && videoEl && !videoEl.hidden && videoEl.readyState >= 2) {
-          applyRemotePlaybackSync(p);
-        } else if (same && videoEl && videoEl.readyState < 2) {
-          lobbyStalePlaybackBeforeSwitch = null;
-          pendingSync = p;
-        } else if (!same) {
-          if (
-            lobbyStalePlaybackBeforeSwitch &&
-            lobbyPlaybackMatchesStaleSnap(p as Record<string, unknown>, lobbyStalePlaybackBeforeSwitch)
-          ) {
-            isApplyingSync = false;
-            return;
-          }
-          lobbyStalePlaybackBeforeSwitch = null;
-          beginMediaCover(String(p.releaseId));
-          watchState.releaseId = p.releaseId; watchState.sourceId = p.sourceId;
-          watchState.dubberName = p.dubberName != null && p.dubberName !== '' ? String(p.dubberName) : '';
-          invalidateDubbersPickerCache();
-          if (!watchState.dubberName && (p.dubberId || '')) refreshDubberNameFromApi();
-          loadEpisode(parseInt(p.releaseId, 10), parseInt(p.sourceId, 10), parseInt(p.ep, 10), p.title || watchState.title, p.sourceName || watchState.sourceName, p.dubberId || '', typeof p.currentTime === 'number' ? p.currentTime : undefined, !!p.paused)
-            .then(() => {
-              fetchEpisodesSilently();
-              maybeArmLobbySyncAfterLoad(p);
-            })
-            .catch(() => {});
-        }
-        if (applySyncTimer) clearTimeout(applySyncTimer);
-        applySyncTimer = setTimeout(() => { isApplyingSync = false; applySyncTimer = null; }, pendingSync ? 3000 : 1500);
-      }) as EventListener],
-
-      ['lobby:barrierSync', ((e: CustomEvent) => {
-        if (!inLobbyRoom()) return;
-        lobbyBarrierPending = true;
-        lobbySyncAwaiting = true;
-        isApplyingSync = true;
-        const d = e.detail as {
-          playback?: Record<string, unknown> | null;
-          reason?: 'join' | 'episode' | 'buffer';
-          joinerPeerId?: string | null;
-        } | null;
-        const pb = d?.playback ?? null;
-        const reason = d?.reason ?? 'buffer';
-        pendingBarrierPlayback = pb;
-
-        if (reason === 'join') {
-          const sameIds = !!(pb?.releaseId
-            && watchState.releaseId === String(pb.releaseId)
-            && watchState.sourceId === String(pb.sourceId)
-            && watchState.ep === Number(pb.ep)
-            && (watchState.dubberId || '') === String(pb.dubberId || ''));
-          const same = sameIds && !!videoEl && !videoEl.hidden;
-          if (same) {
-            lastLobbyPausedIntent = true;
-            preventAutoPause = true;
-            try { videoEl.pause(); } catch { /* ignore */ }
-            player.paused = true;
-            notifyLobbyPlayerSyncedIfReady();
-          } else if (sameIds && player.loadState === 'error') {
-            notifyLobbyPlayerSyncedIfReady();
-          } else if (pb?.releaseId && pb.sourceId && episodeIndex(pb.ep) != null) {
-            beginMediaCover(String(pb.releaseId));
-            watchState.releaseId = String(pb.releaseId);
-            watchState.sourceId = String(pb.sourceId);
-            watchState.dubberName = pb.dubberName != null && pb.dubberName !== '' ? String(pb.dubberName) : '';
-            invalidateDubbersPickerCache();
-            if (!watchState.dubberName && (pb.dubberId || '')) refreshDubberNameFromApi();
-            const seekTo = typeof pb.currentTime === 'number' ? pb.currentTime : 0;
-            loadEpisode(parseInt(String(pb.releaseId), 10), parseInt(String(pb.sourceId), 10), parseInt(String(pb.ep), 10), String(pb.title || watchState.title), String(pb.sourceName || watchState.sourceName), String(pb.dubberId || ''), seekTo, true)
-              .then(() => {
-                fetchEpisodesSilently();
-                maybeArmLobbySyncAfterLoad({ ...pb, currentTime: seekTo });
-              })
-              .catch(() => notifyLobbyPlayerSyncedIfReady());
-          } else {
-            try { videoEl?.pause(); } catch { /* ignore */ }
-            armLobbyPlayerSyncedOnce(videoEl && !isNaN(videoEl.currentTime) ? videoEl.currentTime : undefined);
-          }
-          return;
-        }
-
-        const barrierSame = !!(pb?.releaseId && pb.sourceId && episodeIndex(pb.ep) != null
-          && watchState.releaseId === String(pb.releaseId)
-          && watchState.sourceId === String(pb.sourceId)
-          && watchState.ep === Number(pb.ep)
-          && (watchState.dubberId || '') === String(pb.dubberId || ''));
-        if (barrierSame && videoEl && !videoEl.hidden) {
-          applyRemotePlaybackSync(pb, { barrier: true });
-          armLobbyPlayerSyncedOnce(typeof pb.currentTime === 'number' ? pb.currentTime : 0);
-        } else if (pb?.releaseId && pb.sourceId && episodeIndex(pb.ep) != null && !barrierSame) {
-          beginMediaCover(String(pb.releaseId));
-          watchState.releaseId = String(pb.releaseId);
-          watchState.sourceId = String(pb.sourceId);
-          watchState.dubberName = pb.dubberName != null && pb.dubberName !== '' ? String(pb.dubberName) : '';
-          invalidateDubbersPickerCache();
-          if (!watchState.dubberName && (pb.dubberId || '')) refreshDubberNameFromApi();
-          const seekTo = reason === 'episode' ? 0 : (typeof pb.currentTime === 'number' ? pb.currentTime : 0);
-          loadEpisode(parseInt(String(pb.releaseId), 10), parseInt(String(pb.sourceId), 10), parseInt(String(pb.ep), 10), String(pb.title || watchState.title), String(pb.sourceName || watchState.sourceName), String(pb.dubberId || ''), seekTo, true)
-            .then(() => {
-              fetchEpisodesSilently();
-              maybeArmLobbySyncAfterLoad({ ...pb, currentTime: seekTo });
-            })
-            .catch(() => {
-              localMediaSwap = false;
-              isApplyingSync = false;
-              notifyLobbyPlayerSyncedIfReady();
-            });
-        } else {
-          armLobbyPlayerSyncedOnce();
-        }
-      }) as EventListener],
-
-      ['lobby:syncState', ((e: CustomEvent) => {
-        const d = e.detail as { blocked?: boolean; awaiting?: boolean } | null;
-        lobbySyncAwaiting = !!d?.awaiting;
-        if (!d?.blocked && !d?.awaiting) {
-          lobbyBarrierPending = false;
-          pendingBarrierPlayback = null;
-        }
-      }) as EventListener],
-
-      ['lobby:syncResume', (() => {
-        lobbyBarrierPending = false;
-        lobbySyncAwaiting = false;
-        pendingBarrierPlayback = null;
-        preventAutoPause = false;
-        isApplyingSync = false;
-      }) as EventListener],
-
-      ['lobby:proposal', ((e: CustomEvent) => {
-        const d = e.detail as any;
-        if (!d) return;
-        if (d.type === 'vote' && d.proposalId) {
-          lobby.voteProposal = {
-            proposalId: d.proposalId,
-            proposerLogin: d.proposerLogin ?? 'Участник',
-            playback: d.playback ?? {},
-            expiresAt: typeof d.expiresAt === 'number' ? d.expiresAt : undefined,
-          };
-          lobby.voteState    = 'vote';
-        } else if (d.type === 'waiting') {
-          lobby.waitingTitle = d.newPlayback?.title || 'новое аниме';
-          lobby.voteState    = 'waiting';
-        } else if (d.type === 'accepted') {
-          lobby.showResult('Смена аниме одобрена!', 'accepted');
-        } else if (d.type === 'rejected') {
-          lobby.showResult(d.reason === 'timeout' ? 'Время голосования истекло' : 'Смена аниме отклонена', 'rejected');
-        }
-      }) as EventListener],
-
-      ['lobby:participantsList', ((e: CustomEvent) => {
-        const detail = e.detail as { participants?: unknown[]; hostPeerId?: string | null } | unknown[] | null;
-        const list = Array.isArray(detail)
-          ? detail
-          : Array.isArray((detail as { participants?: unknown[] } | null)?.participants)
-            ? (detail as { participants: unknown[] }).participants
-            : [];
-        const hostId = !Array.isArray(detail) && detail && typeof detail === 'object'
-          ? ((detail as { hostPeerId?: string | null }).hostPeerId != null
-            ? String((detail as { hostPeerId?: string | null }).hostPeerId)
-            : lobby.hostPeerId)
-          : lobby.hostPeerId;
-        if (hostId != null) lobby.hostPeerId = hostId;
-        lobby.participants = (list as typeof lobby.participants).map((p) => ({
-          ...p,
-          isHost: !!(lobby.hostPeerId && String(p.peerId ?? '') === lobby.hostPeerId),
-        }));
-      }) as EventListener],
-
-      ['lobby:activityFeed', ((e: CustomEvent) => {
-        const d = e.detail as LobbyActivityEntry | null;
-        if (!d?.type || !d.login) return;
-        lobby.addLogEntry(d);
-        lobby.addChat({
-          id: `sys-${Date.now()}-${d.login}-${d.type}`,
-          text: `${d.login} ${lobbyActionText(d.type)}`,
-          login: d.login,
-          avatar: d.avatar ?? null,
-          ts: Date.now(),
-          system: true,
-        });
-        if (d.type === 'left') {
-          const pid = d.peerId != null ? String(d.peerId) : '';
-          lobby.participants = pid
-            ? lobby.participants.filter(p => String(p.peerId ?? p.id) !== pid)
-            : lobby.participants.filter(p => p.login !== d.login);
-        }
-      }) as EventListener],
-
-      ['lobby:session', ((e: CustomEvent) => {
-        const session = e.detail as {
-          inLobby?: boolean;
-          roomCode?: string | null;
-          participants?: unknown[];
-          hostPeerId?: string | null;
-          myPeerId?: string | null;
-          settings?: { controlMode?: string; chatEnabled?: boolean; animeSelectMode?: string; episodeVoteEnabled?: boolean } | null;
-        } | null;
-        const wasInLobby = inLobby;
-        const next = !!session?.inLobby;
-        inLobby = next;
-        if (next) {
-          sidebarOpen = true;
-          chooserOpen = false;
-          soloEmptyIdle = false;
-          lobby.roomCode = String(session?.roomCode ?? '');
-          lobby.hostPeerId = session?.hostPeerId != null ? String(session.hostPeerId) : null;
-          lobby.myPeerId = session?.myPeerId != null ? String(session.myPeerId) : null;
-          const mode = session?.settings?.controlMode;
-          lobby.controlMode = mode === 'host' ? 'host' : 'everyone';
-          const anime = session?.settings?.animeSelectMode;
-          lobby.animeSelectMode = anime === 'host' || anime === 'vote' || anime === 'everyone'
-            ? anime
-            : (session?.settings?.episodeVoteEnabled === true || mode === 'vote' ? 'vote' : 'everyone');
-          lobby.chatEnabled = session?.settings?.chatEnabled !== false;
-          if (Array.isArray(session?.participants)) {
-            const hostId = lobby.hostPeerId;
-            lobby.participants = (session.participants as typeof lobby.participants).map((p) => ({
-              ...p,
-              isHost: !!(hostId && String(p.peerId ?? '') === hostId),
-            }));
-          }
-          if (!watchState.releaseId && !isLocalPlaybackMode) {
-            lobbyIdleMode = true;
-            if (!watchState.title || watchState.title === 'Просмотр аниме') {
-              watchState.title = 'Совместный просмотр';
-            }
-          }
-          enforceNormalRateInLobby();
-          // Хост, уже смотрящий тайтл, публикует часы. Гость при join этого делать не должен:
-          // плеер ещё на 0:00 и иначе откатит комнату в начало.
-          if (!wasInLobby && String(watchState.releaseId ?? '').trim()) {
-            const iAmHost = !!lobby.myPeerId && !!lobby.hostPeerId && lobby.myPeerId === lobby.hostPeerId;
-            if (iAmHost) sendToLobby('changeEpisode');
-          }
-          startLobbyPreviewLoop();
-        } else {
-          stopLobbyPreviewLoop();
-          sidebarOpen = false;
-          lobby.resetRoom();
-          restorePlaybackRateFromStore();
-          if (!watchState.releaseId && !isLocalPlaybackMode) {
-            lobbyIdleMode = false;
-            soloEmptyIdle = true;
-            watchState.title = 'Просмотр аниме';
-          }
-        }
-      }) as EventListener],
-
-      ['lobby:chat', ((e: CustomEvent) => {
-        const msg = e.detail as LobbyChatMessage | null;
-        if (!msg?.id || !msg.text) return;
-        lobby.addChat(msg);
-      }) as EventListener],
-
-      ['lobby:chatHistory', ((e: CustomEvent) => {
-        const messages = (e.detail as { messages?: LobbyChatMessage[] } | null)?.messages;
-        if (!Array.isArray(messages) || !messages.length) return;
-        lobby.setChatHistory(messages);
-      }) as EventListener],
-
-      ['lobby:kicked', (() => {
-        inLobby = false;
-        sidebarOpen = false;
-        lobby.resetRoom();
-        showOsd('Вас выгнали из комнаты', { warn: true });
-      }) as EventListener],
-
-      ['lobby:participantKicked', ((e: CustomEvent) => {
-        const login = String((e.detail as { login?: string | null } | null)?.login ?? '').trim();
-        if (login) {
-          lobby.addChat({
-            id: `kick-${Date.now()}`,
-            text: `${login} выгнали из комнаты`,
-            login: 'Система',
-            ts: Date.now(),
-            system: true,
-          });
-        }
-      }) as EventListener],
-
-      ['lobby:playerWaitingOverlay', ((e: CustomEvent) => {
-        const d = e.detail as LobbyWaitOverlay;
-        lobbyWaitOverlay = d ?? null;
-      }) as EventListener],
-
     ];
 
     handlers.forEach(([evt, fn]) => window.addEventListener(evt, fn));
-    window.electron?.lobbyRequestSession?.();
     window.addEventListener('keydown', onKeyDown, true);
     const wheelOpts: AddEventListenerOptions = { passive: false };
     window.addEventListener('wheel', onWheel, wheelOpts);
@@ -4749,7 +3809,6 @@
       window.removeEventListener('pagehide', flushEqOnLeave);
       window.removeEventListener('beforeunload', flushEqOnLeave);
       handlers.forEach(([evt, fn]) => window.removeEventListener(evt, fn));
-      stopLobbyPreviewLoop();
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('wheel', onWheel, wheelOpts);
       window.removeEventListener('pointermove', onPointerActivity, true);
@@ -4759,7 +3818,6 @@
       core.destroy();
       ro?.disconnect();
       if (winResizeHandler) window.removeEventListener('resize', winResizeHandler);
-      lobby.destroy();
       if (applySyncTimer)  clearTimeout(applySyncTimer);
       if (idleTimer)       clearTimeout(idleTimer);
       if (osdTimer)        clearTimeout(osdTimer);
@@ -4827,7 +3885,7 @@
           .map((quality) => [quality, '']))
       : player.availableQualities,
     currentQuality: player.currentQuality,
-    speedLocked: inLobby,
+    speedLocked: false,
     lastEpisodeTypeUpdateId,
     seekSeconds: hotkeys.seekSeconds,
     rewindSeconds: hotkeys.rewindSeconds,
@@ -4868,20 +3926,6 @@
     onseekBack: () => seekBySeconds(-hotkeys.seekSeconds),
     onseekForward: () => seekBySeconds(hotkeys.seekSeconds),
     onseekRewind: seekRewindTime,
-    inLobby,
-    sidebarOpen,
-    onopenLobby: () => {
-      if (inLobby) {
-        sidebarOpen = !sidebarOpen;
-        if (!sidebarOpen) actionLogOpen = false;
-        return;
-      }
-      if (isLocalPlaybackMode) {
-        showOsd('Совместный просмотр недоступен для скачанных файлов', { warn: true });
-        return;
-      }
-      chooserOpen = true;
-    },
   } satisfies PlayerChromeProps);
 </script>
 
@@ -4891,9 +3935,6 @@
     class:watch-page--pip={pipActive}
     class:watch-page--chrome-hidden={player.loadState === 'ready' && !player.overlayVisible && !pipActive}
     class:watch-page--error={player.loadState === 'error'}
-    class:watch-page--lobby={inLobby}
-    class:watch-page--lobby-sidebar={inLobby && sidebarOpen}
-    class:watch-page--lobby-log={inLobby && sidebarOpen && actionLogOpen}
     bind:this={playerWrapEl}
     onpointermove={onPointerActivity}
     onpointerdown={onPointerActivity}
@@ -4962,41 +4003,8 @@
             {/if}
           </div>
           <div class="watch-page__player-loading" role="status">Загрузка…</div>
-        {:else if (lobbyIdleMode || soloEmptyIdle || inLobbyRoom()) && !watchState.releaseId && !isLocalPlaybackMode}
-          <div class="watch-page__lobby-idle" role="status">
-            {#if inLobbyRoom() || lobbyIdleMode}
-              <p class="watch-page__lobby-idle-title">Совместный просмотр</p>
-              <p class="watch-page__lobby-idle-hint">Выберите аниме в приложении — оно откроется у всех в комнате</p>
-            {:else}
-              <p class="watch-page__lobby-idle-title">Просмотр аниме</p>
-              <p class="watch-page__lobby-idle-hint">Выберите аниме в приложении</p>
-            {/if}
-          </div>
         {/if}
 
-        {#if inLobby && lobbyWaitOverlay && player.loadState !== 'error'}
-          <div class="watch-page__lobby-wait" role="status" aria-live="polite">
-            {#if lobbyWaitOverlay.mode === 'peer'}
-              <div class="watch-page__lobby-wait-row">
-                {#if lobbyWaitOverlay.avatar}
-                  <img
-                    class="watch-page__lobby-wait-avatar"
-                    src={resolveCdnAssetUrl(lobbyWaitOverlay.avatar)}
-                    alt=""
-                    referrerpolicy="no-referrer"
-                  />
-                {/if}
-                <span class="watch-page__lobby-wait-text">
-                  Ожидаем пользователя <strong>{lobbyWaitOverlay.login ?? 'Участник'}</strong>
-                </span>
-              </div>
-              <p class="watch-page__lobby-wait-hint">Загрузка потока…</p>
-            {:else if lobbyWaitOverlay.mode === 'localBuffering'}
-              <p class="watch-page__lobby-wait-title">Загружаем поток…</p>
-              <p class="watch-page__lobby-wait-hint">Синхронизация с комнатой</p>
-            {/if}
-          </div>
-        {/if}
       </div>
 
       {#if player.loadState === 'error'}
@@ -5006,19 +4014,11 @@
           </p>
           <p class="watch-page__player-error-hint">
             {#if playbackAlt}
-              {#if inLobby}
-                {playbackAlt.sameDubber
-                  ? `Есть та же серия на ${playbackAlt.sourceName} — переключит у всех в комнате`
-                  : `Есть та же серия в озвучке ${playbackAlt.dubberName} — переключит у всех в комнате`}
-              {:else}
-                {playbackAlt.sameDubber
-                  ? `Есть та же серия на ${playbackAlt.sourceName}`
-                  : `Есть та же серия в озвучке ${playbackAlt.dubberName}`}
-              {/if}
+              {playbackAlt.sameDubber
+                ? `Есть та же серия на ${playbackAlt.sourceName}`
+                : `Есть та же серия в озвучке ${playbackAlt.dubberName}`}
             {:else}
-              {inLobby
-                ? 'Попробуйте снова или выберите другую озвучку / источник — смена будет у всех в комнате'
-                : 'Попробуйте снова или выберите другую озвучку / источник'}
+              Попробуйте снова или выберите другую озвучку / источник
             {/if}
           </p>
           <div class="watch-page__player-error-actions">
@@ -5045,25 +4045,10 @@
       {/if}
 
       {#if player.loadState === 'ready' || player.loadState === 'error'}
-        {#if inLobby}
-          <LobbyShell
-            {...chromeProps}
-            overlayVisible={player.overlayVisible}
-            participants={lobby.participants}
-            activityLog={lobby.activityLog}
-            voteState={lobby.voteState}
-            voteProposal={lobby.voteProposal}
-            waitingTitle={lobby.waitingTitle}
-            resultText={lobby.resultText}
-            resultType={lobby.resultType}
-            onvote={(id, accept) => lobby.handleVote(id, accept)}
-          />
-        {:else}
-          <SoloShell {...chromeProps} overlayVisible={player.overlayVisible} />
-        {/if}
+        <SoloShell {...chromeProps} overlayVisible={player.overlayVisible} />
       {/if}
 
-      {#if hasNextEp && nextPreviewEp != null && !inLobby && (nextPreviewUrl || nextPreviewVisible)}
+      {#if hasNextEp && nextPreviewEp != null && (nextPreviewUrl || nextPreviewVisible)}
         <NextEpisodePreview
           url={nextPreviewUrl}
           visible={nextPreviewVisible}
@@ -5116,52 +4101,5 @@
       ></div>
     </div>
 
-    {#if inLobby}
-      <LobbySidebar
-        roomCode={lobby.roomCode}
-        participants={lobby.participants}
-        messages={lobby.chatMessages}
-        myPeerId={lobby.myPeerId}
-        iAmHost={!!(lobby.myPeerId && lobby.hostPeerId && lobby.myPeerId === lobby.hostPeerId)}
-        chatEnabled={lobby.chatEnabled}
-        actionLogOpen={actionLogOpen}
-        collapsed={!sidebarOpen}
-        ontogglelog={() => { actionLogOpen = !actionLogOpen; }}
-        onleave={() => {
-          if (window.electron?.lobbyLeaveFromPlayer) window.electron.lobbyLeaveFromPlayer();
-          else void leaveLobbyRoomFromUi();
-        }}
-        onsend={(text) => {
-          if (!lobby.chatEnabled) return;
-          if (window.electron?.lobbyChatFromPlayer) {
-            window.electron.lobbyChatFromPlayer(text);
-            return;
-          }
-          const profile = getLobbyProfile();
-          sendLobbyChat({ text, login: profile.login, avatar: profile.avatar });
-        }}
-        onkick={(peerId) => {
-          if (window.electron?.lobbyKickFromPlayer) {
-            window.electron.lobbyKickFromPlayer(peerId);
-            return;
-          }
-          window.dispatchEvent(new CustomEvent('lobby:kickFromPlayer', { detail: { peerId } }));
-        }}
-        ontransferHost={(peerId) => {
-          if (window.electron?.lobbyTransferHostFromPlayer) {
-            window.electron.lobbyTransferHostFromPlayer(peerId);
-            return;
-          }
-          window.dispatchEvent(new CustomEvent('lobby:transferHostFromPlayer', { detail: { peerId } }));
-        }}
-      />
-      {#if actionLogOpen && sidebarOpen}
-        <LobbyActionLogPanel onclose={() => { actionLogOpen = false; }} />
-      {/if}
-    {/if}
   </div>
 </div>
-
-{#if chooserOpen}
-  <LobbyChooserOverlay onClose={() => { chooserOpen = false; }} getPlayback={getPlaybackPayload} />
-{/if}

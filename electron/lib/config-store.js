@@ -106,11 +106,6 @@ function getDiscordRpcShowImages() {
   return data.discordRpcShowImages !== false;
 }
 
-function getDiscordRpcShowParty() {
-  const data = _configCache ?? _readConfigFromDisk();
-  return data.discordRpcShowParty !== false;
-}
-
 function readDiscordRpcPageFlags(data) {
   const out = {};
   for (const key of DISCORD_RPC_PAGE_KEYS) {
@@ -127,7 +122,6 @@ function buildDiscordRpcSettingsPayload(data) {
     discordRpcShowProgress: getDiscordRpcShowProgress(),
     discordRpcShowDubber: getDiscordRpcShowDubber(),
     discordRpcShowImages: getDiscordRpcShowImages(),
-    discordRpcShowParty: getDiscordRpcShowParty(),
     ...readDiscordRpcPageFlags(data),
   };
 }
@@ -475,7 +469,6 @@ module.exports = {
   getDiscordRpcShowProgress,
   getDiscordRpcShowDubber,
   getDiscordRpcShowImages,
-  getDiscordRpcShowParty,
   readDiscordRpcPageFlags,
   buildDiscordRpcSettingsPayload,
   getLogDir,
