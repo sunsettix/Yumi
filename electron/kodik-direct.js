@@ -6,8 +6,6 @@ const { parseKodikSkipButton } = require('./lib/skip-marks');
 const KODIK_PLAYER_ORIGIN = 'https://kodikplayer.com/';
 /** Уже расшифрованный URL — не трогаем (solodcdn /s/m/, useruploads, cloud и т.п.). */
 const KODIK_PLAIN_SRC = /(?:kodik-storage|solodcdn)\.com\//i;
-const { BACKUP_API_PROXY, getBackupProxyEnabled } = require('./lib/backup-proxy');
-const { isAllowedMediaUrl } = require('./lib/media-proxy');
 
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
@@ -245,16 +243,6 @@ async function getDirectVideoLink(embedUrl) {
           return candidate.url;
         }, () => null).finally(() => cancelProbes.abort());
 
-        if (!directUrl && getBackupProxyEnabled() && isAllowedMediaUrl(unavailableUrl)) {
-          const proxy = new URL('/tv/media', BACKUP_API_PROXY);
-          proxy.searchParams.set('u', unavailableUrl);
-          proxy.searchParams.set('ref', dlHeaders.Referer);
-          if (await probeKodikMedia(proxy.href, dlHeaders)) {
-            for (const quality of Object.keys(qualityMap)) delete qualityMap[quality];
-            qualityMap[best] = proxy.href;
-            directUrl = proxy.href;
-          }
-        }
         if (!directUrl) console.warn('[kodik-direct] CDN candidates unreachable, fallback to embed iframe');
       }
 

@@ -23,7 +23,6 @@
   import { mapReleaseRawToCard } from '../utils/release-card';
   import { mapCollectionCard } from '../utils/collection';
   import { headlineFromLoadError } from '../utils/content-load-error';
-  import { searchCatalog, type CatalogHit } from '../services/catalog-search';
   import {
     SEARCH_TABS,
     RELEASE_SEARCH_BY_OPTIONS,
@@ -157,18 +156,6 @@
     return { data, content: extractContent(data) };
   }
 
-  /**
-   * Гибрид: выдача Anixart как есть + сверху тайтлы, скрытые из его поиска (найдены каталогом anixback).
-   * Если Anixart не нашёл ничего (опечатка, другая раскладка) — вся выдача каталога.
-   */
-  function mergeCatalog(hits: CatalogHit[]) {
-    const shown = new Set(releases.map((r) => r.id));
-    const fresh = hits.map((h) => h.card).filter((c) => !shown.has(c.id));
-    releases = releases.length
-      ? [...fresh.filter((c) => c.hiddenInAnixart), ...releases]
-      : fresh;
-  }
-
   async function filterReleaseRows(rows: Record<string, unknown>[], seq: number) {
     const matches = rows.filter((row) => matchesSearchRelease(row, appliedFilter));
     const types = appliedFilter.selected_types;
@@ -213,12 +200,8 @@
     const first = page === 0;
     isLoading = true;
     if (first) loadState = 'loading';
-    const catalog = first && activeTab === 'releases'
-      ? searchCatalog(query, { by: searchBy }).then((res) => res?.hits ?? [])
-      : null;
     try {
       const { data, content } = await fetchPage(page);
-      const hits = catalog ? await catalog : null;
       if (seq !== requestSeq) return;
 
       if (activeTab === 'releases') {
@@ -227,16 +210,13 @@
         const raw = content as Record<string, unknown>[];
         const rows = filtering ? await filterReleaseRows(raw, seq) : raw;
         if (seq !== requestSeq) return;
-        const catalogRows = filtering && hits ? await filterReleaseRows(hits.map((hit) => hit.raw), seq) : null;
-        if (seq !== requestSeq) return;
-        for (const row of [...rows, ...(catalogRows ?? [])]) {
+        for (const row of rows) {
           addedDates.set(Number(row.id), Number(row.last_update_date ?? row.creation_date ?? row.id) || 0);
         }
         const next = rows
           .map((row) => mapReleaseRawToCard(row))
           .filter((r) => !seen.has(r.id));
         releases = [...releases, ...next];
-        if (hits) mergeCatalog(catalogRows ? hits.filter((hit) => catalogRows.includes(hit.raw)) : hits);
         if (filtering) sortFilteredReleases();
       } else if (activeTab === 'collections') {
         const seen = new Set(collections.map((c) => c.id));
@@ -262,14 +242,8 @@
         else checkIfNeedsMore();
       });
     } catch (err) {
-      const hits = catalog ? await catalog : [];
       if (seq !== requestSeq) return;
-      if (first && hits.length && !(filtering && activeTab === 'releases')) {
-        // Anixart недоступен — хотя бы то, что знает каталог
-        releases = hits.map((h) => h.card);
-        hasMore = false;
-        loadState = 'ready';
-      } else if (first || loadState === 'loading') {
+      if (first || loadState === 'loading') {
         errorMsg = headlineFromLoadError(err);
         loadState = 'error';
       } else {
@@ -360,15 +334,9 @@
     if (!api) throw new Error('API поиска недоступно');
     const seed: SearchViewState = { page: 1, hasMore: true, loadState: 'ready', releases: [], collections: [], profiles: [], franchise: null };
     if (tabId === 'releases') {
-      const [data, catalog] = await Promise.all([
-        api.releases(query, 0, searchBy),
-        searchCatalog(query, { by: searchBy }).then((res) => res?.hits ?? []).catch(() => [] as CatalogHit[]),
-      ]);
+      const data = await api.releases(query, 0, searchBy);
       const content = extractContent(data);
-      const found = content.map((row) => mapReleaseRawToCard(row as Record<string, unknown>));
-      const shown = new Set(found.map((r) => r.id));
-      const fresh = catalog.map((h) => h.card).filter((card) => !shown.has(card.id));
-      seed.releases = found.length ? [...fresh.filter((card) => card.hiddenInAnixart), ...found] : fresh;
+      seed.releases = content.map((row) => mapReleaseRawToCard(row as Record<string, unknown>));
       if (searchBy === 0) seed.franchise = mapFranchise(data, content);
       seed.hasMore = content.length > 0;
       seed.loadState = seed.releases.length || seed.franchise ? 'ready' : 'empty';

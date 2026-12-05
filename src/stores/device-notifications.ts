@@ -1,7 +1,6 @@
 import { get, writable } from 'svelte/store';
 import { isAuthenticated } from './auth';
 import { fetchAllNotifications, refreshNotificationUnreadCount } from './notifications';
-import { resolveAnixbackUploadUrl } from '../services/anixback-endpoint';
 import { parseNotification } from '../utils/notification-format';
 import { resolveBadgeImageUrl, resolveBadgeName } from '../utils/badge';
 import { resolveCdnAssetUrl } from '../utils/posterUrl';

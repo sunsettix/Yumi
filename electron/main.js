@@ -13,7 +13,6 @@
 const path = require('path');
 const { loadLocalEnv } = require('./lib/load-dotenv');
 loadLocalEnv();
-require('./lib/anixart-proxy-auth').installAnixartProxyFetchAuth();
 
 const { app, BrowserWindow, shell } = require('electron');
 
@@ -204,9 +203,6 @@ app.whenReady().then(() => {
   createTray(deps);
   discord.initDiscordRpc();
   flushPendingDeepLink();
-  try {
-    require('./lib/backup-proxy').initBackupProxyKeepAlive();
-  } catch (_) {}
   // Ранний скан VLC/mpv/PotPlayer — к моменту выбора плеера список уже в кэше.
   setImmediate(() => {
     try {

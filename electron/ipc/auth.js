@@ -299,13 +299,6 @@ ipcMain.handle('anix:getAuthStatus', () => {
   return { hasToken: !!token };
 });
 
-// Пинг присутствия в anixback: токен добавляется здесь, в рендерер он не уходит.
-ipcMain.handle('anix:appPresence', (_event, payload) => {
-  const { sendAnixappPresence } = require('../lib/anixapp-presence');
-  const cfg = config.loadConfig();
-  return sendAnixappPresence(payload, cfg.token, cfg.profileId);
-});
-
 // Где пользователь остановился в сериях — локально, в userData/watch-progress.json.
 let watchProgressStore = null;
 ipcMain.handle('anix:watchProgress', (_event, request) => {
@@ -797,35 +790,9 @@ ipcMain.handle('anix:getBaseUrl', () => {
 
 ipcMain.handle('anix:setBaseUrl', (_, baseUrl) => {
   if (typeof baseUrl !== 'string' || !baseUrl) return;
-  const {
-    isBackupUrl,
-    clearSticky,
-    markSticky,
-    setBackupProxyEnabled,
-    BACKUP_API_PROXY: backupUrl,
-  } = require('../lib/backup-proxy');
-  if (isBackupUrl(baseUrl)) {
-    config.saveConfig({ baseUrl: backupUrl, backupProxyEnabled: true });
-    setBackupProxyEnabled(true);
-    markSticky();
-    state.anixart = null;
-    return undefined;
-  }
   config.saveConfig({ baseUrl });
-  clearSticky();
   state.anixart = null;
   return undefined;
-});
-
-ipcMain.handle('anix:getBackupProxy', async () => {
-  const { getStatusWithConnections } = require('../lib/backup-proxy');
-  return getStatusWithConnections();
-});
-
-ipcMain.handle('anix:setBackupProxyEnabled', (_, enabled) => {
-  const { setBackupProxyEnabled, getStatus } = require('../lib/backup-proxy');
-  setBackupProxyEnabled(enabled !== false);
-  return getStatus();
 });
 
 // Пинг произвольного эндпоинта без изменения глобального baseUrl и без оффлайн‑экрана.
@@ -835,7 +802,7 @@ ipcMain.handle('anix:pingBaseUrl', async (_, baseUrl) => {
   try {
     const started = Date.now();
     // Без failover — иначе мёртвый primary будет «зелёным» через прокси
-    const client = createAnixClient({ baseUrl, token: undefined, backupFailover: false });
+    const client = createAnixClient({ baseUrl, token: undefined });
     await client.endpoints.feed.latest(1);
     return { ok: true, latencyMs: Date.now() - started };
   } catch (err) {
@@ -868,48 +835,6 @@ ipcMain.handle('anix:testOffline', async () => {
 
 ipcMain.handle('app:getDeviceId', () => {
   return config.getOrCreateDeviceId();
-});
-
-ipcMain.handle('anix:getAnixbackEndpoint', () => {
-  const raw = config.getRawConfig();
-  const v = raw.anixbackEndpoint;
-  return v === 'local' || v === 'prod' ? v : null;
-});
-
-ipcMain.handle('anix:setAnixbackEndpoint', (_, mode) => {
-  if (mode !== 'local' && mode !== 'prod') return false;
-  config.saveConfig({ anixbackEndpoint: mode });
-  return true;
-});
-
-const ANIXBACK_LOCAL_ORIGIN = 'http://localhost:8787';
-const ANIXBACK_PROD_ORIGIN = 'https://api.anixapp.com';
-
-function getAnixbackOrigin() {
-  const raw = config.getRawConfig();
-  const mode = raw.anixbackEndpoint;
-  if (mode === 'local') return ANIXBACK_LOCAL_ORIGIN;
-  if (mode === 'prod') return ANIXBACK_PROD_ORIGIN;
-  return isDev ? ANIXBACK_LOCAL_ORIGIN : ANIXBACK_PROD_ORIGIN;
-}
-
-ipcMain.handle('anix:releaseInfoGeoBypass', async (_, releaseId) => {
-  const id = Number(releaseId);
-  if (!Number.isFinite(id) || id <= 0) {
-    throw new Error('invalid release id');
-  }
-
-  const { token } = config.loadConfig();
-  const url = `${getAnixbackOrigin()}/api/state.anixart/release/${id}?extended=true`;
-  const headers = { Accept: 'application/json' };
-  if (token) headers['X-Anixart-Token'] = token;
-
-  const res = await fetch(url, { headers });
-  const text = await res.text();
-  if (!res.ok) {
-    throw new Error(`anixback geo bypass HTTP ${res.status}: ${text.slice(0, 200)}`);
-  }
-  return JSON.parse(text);
 });
 
 ipcMain.handle('anix:selfProfile', async () => {

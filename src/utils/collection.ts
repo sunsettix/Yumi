@@ -152,7 +152,7 @@ export const COLLECTION_RELEASE_SORTS: { value: CollectionReleaseSort; label: st
   { value: 'title', label: 'По названию' },
 ];
 
-/** Те же поля и порядок, что SORT_SQL в anixback: пустые значения в конце, при равенстве новее id. */
+/** Порядок сортировки коллекций: пустые значения в конце, при равенстве новее id. */
 const SORT_FIELDS: Record<Exclude<CollectionReleaseSort, 'title'>, string[]> = {
   popular: ['favorites_count'],
   grade: ['grade', 'vote_count'],

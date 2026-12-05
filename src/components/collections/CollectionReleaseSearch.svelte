@@ -5,7 +5,6 @@
   import UiV2Button from '../uikit-v2/UiV2Button.svelte';
   import UiV2PillField from '../uikit-v2/UiV2PillField.svelte';
   import UiV2Skeleton from '../uikit-v2/UiV2Skeleton.svelte';
-  import { searchCatalog } from '../../services/catalog-search';
   import { toPosterDisplayUrl } from '../../utils/posterUrl';
   import { mapReleaseRawToCard, releaseCardMeta, releaseCardTitle } from '../../utils/release-card';
 
@@ -35,13 +34,6 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function fetchPage(q: string, offset: number): Promise<{ items: Raw[]; hasMore: boolean }> {
-    const catalog = await searchCatalog(q, { offset, limit: PAGE });
-    if (catalog) {
-      return {
-        items: catalog.hits.map((hit) => hit.raw),
-        hasMore: offset + catalog.hits.length < catalog.total,
-      };
-    }
     const data = (await window.anixApi!.search.releases(q, offset / PAGE, 0)) as Raw;
     const items = ((data?.content ?? data?.releases ?? []) as Raw[]).filter((raw) => Number(raw?.id) > 0);
     return { items, hasMore: items.length >= PAGE };

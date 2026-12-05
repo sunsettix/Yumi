@@ -189,7 +189,7 @@ describe('AnimeLib custom source integration', () => {
       '1080': 'anix-stream://video1.cdnlibs.org/.%D0%B0s/uploads/ep1_1080.mp4',
     });
 
-    const proxy = 'https://api.anixapp.com/tv/media';
+    const proxy = 'https://proxy.example/tv/media';
     const withUnavailableQuality = createCustomSources({
       fetcher,
       resolveAnimeLibStream: async (url) => url.endsWith('_1080.mp4') ? null : proxy,

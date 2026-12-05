@@ -1,7 +1,6 @@
 'use strict';
 
 const { protocol, nativeImage } = require('electron');
-const { fetchAnixartProxy, getProxyAppKey } = require('./lib/anixart-proxy-auth');
 
 const ANIXART_SITE_ORIGIN = 'https://anixart.tv';
 const ANIXART_SITE_REFERER = `${ANIXART_SITE_ORIGIN}/`;
@@ -11,7 +10,7 @@ const ANIXART_CDN_HOSTS = ['anixmirai.com', 'anixart.tv', 'anixsekai.com'];
 
 const CACHE_MAX = 256;
 const CACHE_TTL_MS = 60 * 60 * 1000;
-/** Сколько раз пробовать зеркало / origin / relay при полном провале. */
+/** Сколько раз пробовать зеркало / origin при полном провале. */
 const CDN_FETCH_ATTEMPTS = 6;
 const CDN_FETCH_BASE_MS = 280;
 /** После сбоя прямого CDN — не долбить заблокированный хост (zapret/DPI). */
@@ -24,7 +23,7 @@ const CDN_ORIGIN_TIMEOUT_MS = 5_000;
 const cache = new Map();
 /** @type {Map<string, { buffer: Buffer, mimeType: string, ts: number }>} */
 const thumbnailCache = new Map();
-/** @type {'auto' | 'mirror' | 'direct' | 'relay'} */
+/** @type {'auto' | 'mirror' | 'direct'} */
 let cdnRoute = 'auto';
 let cdnRouteUntil = 0;
 /** @type {{ info?: Function, warn?: Function, error?: Function } | null} */
@@ -216,7 +215,6 @@ function readPersistedCdnRoute() {
   try {
     const { getRawConfig } = require('./lib/config-store');
     const r = getRawConfig()?.cdnRoute;
-    // relay больше не sticky: бэкап часто висит, а прямой CDN у нас живой.
     if (r === 'mirror' || r === 'direct') return r;
   } catch {
     /* app not ready */
@@ -225,11 +223,6 @@ function readPersistedCdnRoute() {
 }
 
 function persistCdnRoute(route) {
-  if (route === 'relay') {
-    cdnRoute = 'auto';
-    cdnRouteUntil = 0;
-    return;
-  }
   if (route !== 'mirror' && route !== 'direct') return;
   const changed = cdnRoute !== route;
   cdnRoute = route;
@@ -245,7 +238,7 @@ function persistCdnRoute(route) {
 }
 
 function currentCdnRoute() {
-  if ((cdnRoute === 'mirror' || cdnRoute === 'direct' || cdnRoute === 'relay')
+  if ((cdnRoute === 'mirror' || cdnRoute === 'direct')
     && Date.now() < cdnRouteUntil) {
     return cdnRoute;
   }
@@ -257,35 +250,6 @@ function currentCdnRoute() {
 
 let originBlockedUntil = 0;
 let mirrorBlockedUntil = 0;
-
-/**
- * Server-side CDN relay via AnixApp backup API.
- * Client only talks to api.anixapp.com — avoids zapret/WinDivert breaking s3.anixmirai.com TLS.
- */
-async function fetchCdnAssetViaRelay(url) {
-  if (!getProxyAppKey()) {
-    throw new Error('CDN relay unavailable: proxy key not set');
-  }
-  const path = `/cdn-asset?u=${encodeURIComponent(url)}`;
-  const response = await fetchAnixartProxy(path, {
-    method: 'GET',
-    redirect: 'follow',
-    signal: AbortSignal.timeout(20_000),
-    headers: {
-      Accept: 'image/*,application/octet-stream,*/*',
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`CDN relay HTTP ${response.status}`);
-  }
-  const mimeType = response.headers.get('content-type')?.split(';')[0]?.trim() || guessMime(url);
-  if (/json|html|text\/plain/i.test(mimeType)) {
-    throw new Error(`CDN relay returned ${mimeType}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (isDummyCdnBody(buffer)) throw new Error('Empty CDN relay body');
-  return cacheEntry(url, buffer, mimeType);
-}
 
 async function fetchCdnAssetDirect(url, _httpFetch, headers, timeoutMs) {
   const response = await nodeCdnGet(url, headers, timeoutMs);
@@ -322,16 +286,12 @@ async function fetchCdnAsset(url) {
     }
 
     const route = currentCdnRoute();
-    /** @type {Promise<{ via: 'mirror' | 'direct' | 'relay', value: { buffer: Buffer, mimeType: string, ts: number } }>[]} */
+    /** @type {Promise<{ via: 'mirror' | 'direct', value: { buffer: Buffer, mimeType: string, ts: number } }>[]} */
     const raced = [];
 
     const originBlocked = Date.now() < originBlockedUntil;
     const mirrorBlocked = Date.now() < mirrorBlockedUntil;
 
-    const pushRelay = () => {
-      if (!getProxyAppKey()) return;
-      raced.push(fetchCdnAssetViaRelay(url).then((value) => ({ via: 'relay', value })));
-    };
     const pushMirror = () => {
       if (!hasMirror || mirrorBlocked) return;
       raced.push(
@@ -355,30 +315,27 @@ async function fetchCdnAsset(url) {
             return { via: 'direct', value };
           })
           .catch((err) => {
-            // Любой провал origin (502/DPI/dummy) — дальше предпочитаем зеркало/relay.
+            // Любой провал origin (502/DPI/dummy) — дальше предпочитаем зеркало.
             originBlockedUntil = Date.now() + (isTimeoutErr(err) ? CDN_ROUTE_TTL_MS : 45_000);
             throw err;
           }),
       );
     };
 
-    // auto: сначала origin (быстро). После сбоя — зеркало/relay, иначе все 6 попыток
+    // auto: сначала origin (быстро). После сбоя — зеркало, иначе все 6 попыток
     // долбят мёртвый s.anixmirai.com и отдают 502 в renderer.
     if (route === 'mirror' && !mirrorBlocked) {
       pushMirror();
       pushOrigin();
-      pushRelay();
     } else if (route === 'direct' && !originBlocked) {
       pushOrigin();
       if (attempt > 0) {
         pushMirror();
-        pushRelay();
       }
     } else {
       pushOrigin();
       if (attempt > 0 || originBlocked) {
         pushMirror();
-        pushRelay();
       }
     }
 
@@ -387,7 +344,6 @@ async function fetchCdnAsset(url) {
       mirrorBlockedUntil = 0;
       pushOrigin();
       pushMirror();
-      pushRelay();
     }
 
     try {

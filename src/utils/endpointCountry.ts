@@ -9,7 +9,6 @@ export type EndpointCountryInfo = {
 
 /** Запасные значения, если live-geo недоступен (VPN fake-IP / Clash 198.18). */
 const STATIC_ENDPOINT_COUNTRY: Record<string, EndpointCountryInfo> = {
-  'api.anixapp.com': { countryCode: 'DE', countryName: 'Германия' },
   // Один anycast/CDN IP у основных Anixart API (ip-api → BZ)
   'api-s.anixsekai.com': { countryCode: 'BZ', countryName: 'Белиз' },
   'api.anixart.app': { countryCode: 'BZ', countryName: 'Белиз' },

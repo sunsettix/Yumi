@@ -12,8 +12,6 @@ const { ANIXART_UA } = require('./lib/constants');
 const { attachAnixErrorMessages, enrichAnixError } = require('./lib/anix-errors');
 const homeCustomFilter = require('./home-custom-filter');
 const { getDirectVideoLink } = require('./lib/direct-video-link');
-const { resolveViaAnixback } = require('./lib/stream-resolve-remote');
-const { sendAnixappPresence } = require('./lib/anixapp-presence');
 const { createWatchProgressStore, handleWatchProgressRequest } = require('./lib/watch-progress-store');
 
 const DEFAULT_BASE_URL = 'https://api-s.anixsekai.com';
@@ -204,21 +202,13 @@ function createAnixBridgeCore(options = {}) {
     return { success: false, code: res?.code, suggestedLogins };
   }
 
-  function createClient({ baseUrl, token, backupFailover = true } = {}) {
+  function createClient({ baseUrl, token } = {}) {
     const cfg = loadConfig();
-    let client = attachLegacyEndpoints(new Anixart({
+    const client = attachLegacyEndpoints(new Anixart({
       baseUrl: baseUrl ?? cfg.baseUrl,
       token: token ?? cfg.token ?? undefined,
       userAgent: ANIXART_UA,
     }));
-    if (backupFailover !== false) {
-      try {
-        const { attachBackupProxyFailover } = require('./lib/backup-proxy');
-        client = attachBackupProxyFailover(client);
-      } catch {
-        /* без failover */
-      }
-    }
     return attachAnixErrorMessages(client);
   }
 
@@ -238,13 +228,6 @@ function createAnixBridgeCore(options = {}) {
     const url = String(embedUrl || '').trim();
     if (!url) {
       return { directUrl: null, quality: null, qualityMap: {}, downloadHeaders: {}, skip: null, error: null };
-    }
-    try {
-      const remote = await resolveViaAnixback(url);
-      if (remote?.directUrl) return remote;
-      if (remote?.error === 'libria-release-missing') return remote;
-    } catch (e) {
-      console.warn('[stream] anixback resolve failed, local fallback:', e?.message || e);
     }
     return getDirectVideoLink(url);
   }
@@ -273,10 +256,6 @@ function createAnixBridgeCore(options = {}) {
 
   const HANDLERS = {
     'anix:getAuthStatus': async (c) => ({ hasToken: !!c.loadConfig().token }),
-    'anix:appPresence': async (c, [payload]) => {
-      const cfg = c.loadConfig();
-      return sendAnixappPresence(payload, cfg.token, cfg.profileId);
-    },
     'anix:watchProgress': async (c, [request]) => {
       return handleWatchProgressRequest(watchProgressStore, c.loadConfig().profileId, request);
     },
@@ -597,40 +576,12 @@ function createAnixBridgeCore(options = {}) {
       c.saveConfig({ baseUrl });
       c.resetClient();
     },
-    'anix:getBackupProxy': async () => {
-      try {
-        const { getStatusWithConnections } = require('./lib/backup-proxy');
-        return await getStatusWithConnections();
-      } catch {
-        return {
-          enabled: true,
-          url: 'https://api.anixapp.com/anixart-api',
-          active: false,
-          stickyUntil: null,
-          connections: null,
-        };
-      }
-    },
-    'anix:setBackupProxyEnabled': async (_c, [enabled]) => {
-      try {
-        const { setBackupProxyEnabled, getStatus } = require('./lib/backup-proxy');
-        setBackupProxyEnabled(enabled !== false);
-        return getStatus();
-      } catch {
-        return {
-          enabled: enabled !== false,
-          url: 'https://api.anixapp.com/anixart-api',
-          active: false,
-          stickyUntil: null,
-        };
-      }
-    },
     'anix:pingBaseUrl': async (c, [baseUrl]) => {
       if (typeof baseUrl !== 'string' || !baseUrl) return { ok: false, latencyMs: null };
       if (baseUrl.includes('.invalid')) return { ok: false, latencyMs: null };
       try {
         const started = Date.now();
-        const client = c.createClient({ baseUrl, token: undefined, backupFailover: false });
+        const client = c.createClient({ baseUrl, token: undefined });
         await client.endpoints.feed.latest(1);
         return { ok: true, latencyMs: Date.now() - started };
       } catch {

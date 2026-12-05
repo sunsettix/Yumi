@@ -102,62 +102,14 @@ export interface AnixApi {
       countryName?: string | null;
       ip?: string | null;
     }>;
-    getBackupProxy: () => Promise<{
-      enabled: boolean;
-      url: string;
-      active: boolean;
-      stickyUntil: number | null;
-      connections?: number | null;
-      tunnel?: {
-        mode?: string | null;
-        ready?: boolean;
-        label?: string | null;
-        serverHost?: string | null;
-        serverIp?: string | null;
-        countryHint?: string | null;
-        latencyMs?: number | null;
-        exitIp?: string | null;
-        lastUpstream?: string | null;
-        error?: string | null;
-      } | null;
-    }>;
-    setBackupProxyEnabled: (enabled: boolean) => Promise<{
-      enabled: boolean;
-      url: string;
-      active: boolean;
-      stickyUntil: number | null;
-      connections?: number | null;
-      tunnel?: {
-        mode?: string | null;
-        ready?: boolean;
-        label?: string | null;
-        serverHost?: string | null;
-        serverIp?: string | null;
-        countryHint?: string | null;
-        latencyMs?: number | null;
-        exitIp?: string | null;
-        lastUpstream?: string | null;
-        error?: string | null;
-      } | null;
-    }>;
     getAuthStatus: () => Promise<{ hasToken: boolean }>;
     checkConnection: () => Promise<boolean>;
-    /** Presence ping to anixback; the bridge attaches the Anixart token. */
-    appPresence?: (payload: {
-      origin: string;
-      install_id: string;
-      platform: string;
-      version: string | null;
-      event: 'launch' | 'heartbeat' | 'quit';
-      user_id: number | null;
-    }) => Promise<{ ok: boolean; verified?: string; badge_granted?: boolean; heartbeat_sec?: number; error?: string }>;
     /** Где пользователь остановился в сериях; хранится локально (electron/lib/watch-progress-store.js). */
     watchProgress?: (request: {
       method: 'GET' | 'PUT';
       query?: Record<string, string | number>;
       body?: unknown;
     }) => Promise<{ ok: boolean; items?: unknown[]; status?: number; error?: string }>;
-    /** Chat agent session: the bridge trades the Anixart token for an anixback session id. */
     testOffline: () => Promise<void>;
   };
 

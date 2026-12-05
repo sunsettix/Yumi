@@ -7,7 +7,6 @@ const { session, net, dialog, shell, app, ipcMain } = require('electron');
 const { BROWSER_UA } = require('../cdn-proxy');
 const { ANIXART_UA } = require('../lib/constants');
 const { getDirectVideoLink, isHtmlPlayerPage } = require('../lib/direct-video-link');
-const { resolveViaAnixback } = require('../lib/stream-resolve-remote');
 const config = require('../lib/config-store');
 const state = require('../lib/app-state');
 const { formatDownloadError, extractRawMessage } = require('../lib/download-errors');
@@ -61,15 +60,7 @@ async function refreshDownloadUrl(job) {
     if (!embed || typeof embed !== 'string') return null;
     const embedUrl = embed.startsWith('http') ? embed : `https:${embed}`;
 
-    const direct = await (async () => {
-      try {
-        const remote = await resolveViaAnixback(embedUrl);
-        if (remote?.directUrl) return remote;
-      } catch (e) {
-        console.warn('[stream] anixback resolve failed in download refresh:', e?.message || e);
-      }
-      return getDirectVideoLink(embedUrl);
-    })();
+    const direct = await getDirectVideoLink(embedUrl);
     let url = direct?.directUrl || '';
     if (!url) return null;
     // То же качество, что было: иначе докачка HLS по частям склеит сегменты разных потоков
@@ -459,20 +450,8 @@ ipcMain.handle('anix:getDirectVideoLink', async (_, embedUrl) => {
   if (!url) {
     return { directUrl: null, quality: null, qualityMap: {}, downloadHeaders: {}, skip: null, error: null };
   }
-  let host = '';
-  try { host = new URL(url.startsWith('//') ? `https:${url}` : url).hostname; } catch { /* invalid URL */ }
-  const isKodik = /kodik|aniqit|anixis|aniqart/i.test(host);
-  // Kodik CDN reachability depends on the client's network.
-  const local = isKodik ? await getDirectVideoLink(url) : null;
-  if (local?.directUrl) return local;
-  try {
-    const remote = await resolveViaAnixback(url);
-    if (remote?.directUrl) return remote;
-    if (remote?.error === 'libria-release-missing') return remote;
-  } catch (e) {
-    console.warn('[stream] anixback resolve failed, local fallback:', e?.message || e);
-  }
-  return local ?? getDirectVideoLink(url);
+  // Только локальный резолвер — без сервера автора оригинала.
+  return getDirectVideoLink(url);
 });
 
 function getDefaultDownloadDirectory() {

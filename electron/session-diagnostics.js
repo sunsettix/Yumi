@@ -306,8 +306,8 @@ function attachNetwork(ses) {
     const url = String(details.url || '');
     // Skip noisy local scheme noise
     if (/^(devtools:|chrome-extension:|data:|blob:)/i.test(url)) return;
-    // AnixBack settings health probes — intentional, not useful in the live feed.
-    if (/\/health(?:\?|$)/i.test(url) && /anixapp\.com|localhost|127\.0\.0\.1|:8787/i.test(url)) {
+    // Local health probes — intentional, not useful in the live feed.
+    if (/\/health(?:\?|$)/i.test(url) && /localhost|127\.0\.0\.1/i.test(url)) {
       return;
     }
 

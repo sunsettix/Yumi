@@ -45,7 +45,7 @@ export interface AppReleaseInfo {
   isNewer: boolean;
   isOlder: boolean;
   channel?: 'stable' | 'beta';
-  source?: 'github' | 'anixback';
+  source?: 'github';
   downloadUrl?: string | null;
   /** Original installer name. Beta URLs end in `/download`, so the updater needs this. */
   fileName?: string;
@@ -381,10 +381,6 @@ declare global {
       installUpdate?: () => Promise<void>;
       getLinuxInstallType?: () => Promise<string | null>;
       getDeviceId: () => Promise<string>;
-      getAnixbackEndpoint?: () => Promise<'local' | 'prod' | null>;
-      setAnixbackEndpoint?: (mode: 'local' | 'prod') => Promise<boolean>;
-      /** AnixBack proxy for geo-blocked release info (GET /api/anixart/release/:id). */
-      fetchReleaseGeoBypass?: (releaseId: number) => Promise<unknown>;
       getSettings?: () => Promise<AppSettings>;
       saveSettings?: (settings: Partial<AppSettings>) => Promise<void>;
       /** Уведомления устройства (нативные тосты, баннеры, звук). */

@@ -195,7 +195,7 @@ function throwIfAborted(signal?: AbortSignal) {
   }
 }
 
-/** Серия → прямая ссылка (через AnixBack, как и во встроенном плеере). */
+/** Серия → прямая ссылка (локальный резолвер, как и во встроенном плеере). */
 async function resolveEpisodeStream(
   releaseId: string | number,
   sourceId: string | number,

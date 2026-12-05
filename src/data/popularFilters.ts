@@ -18,12 +18,11 @@ export const POPULAR_VIEW_TABS: readonly { id: PopularViewTab; label: string }[]
   { id: 'specials', label: 'Спешлы' },
 ];
 
-/** Чья статистика: /filter Anixart или каталог AnixApp (anixback). */
+/** Чья статистика. В Yumi только /filter Anixart: каталог 'anixapp' жил на сервере автора оригинала. */
 export type PopularSource = 'anixart' | 'anixapp';
 
 export const POPULAR_SOURCE_TABS: readonly { id: PopularSource; label: string }[] = [
   { id: 'anixart', label: 'Anixart' },
-  { id: 'anixapp', label: 'AnixApp' },
 ];
 
 /** Этих типов нет в условиях вкладок Anixart: только каталог AnixApp. */
@@ -140,7 +139,7 @@ export const POPULAR_GENRE_OPTIONS: { value: string; label: string }[] = [
     .map((g) => ({ value: g, label: g.charAt(0).toUpperCase() + g.slice(1) })),
 ];
 
-/** id как в каталоге anixback (GET /animedata/filters); 0 — «Не известно». */
+/** id статусов релиза; 0 — «Не известно». */
 export const POPULAR_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'any', label: 'Любой статус' },
   { value: '0', label: 'Не известно' },

@@ -15,7 +15,8 @@ const { getDirectVideoLink, isHtmlPlayerPage } = require('../electron/lib/direct
 
 const RELEASE_ID = Number(process.argv[2] || 17419);
 const cfgPath = path.join(os.homedir(), '.anixapp', 'web-config.json');
-const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+// Без входа в dev-мост конфига нет — проверяем гостем.
+const cfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : {};
 
 const client = attachLegacyEndpoints(new Anixart({
   baseUrl: cfg.baseUrl || 'https://api-s.anixsekai.com',

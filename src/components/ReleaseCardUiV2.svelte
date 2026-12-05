@@ -12,7 +12,6 @@
   import { releaseListStatusOverrides, resolveReleaseListStatus } from '../stores/release-list-status';
   import type { ReleaseCardData } from '../types/release';
   import { formatReleaseEpisodes } from '../utils/release-card';
-  import { isReleaseHiddenInAnixart } from '../services/hidden-releases';
 
   interface Props {
     data: ReleaseCardData;
@@ -47,21 +46,6 @@
 
   const id = $derived(data.id);
   const listStatus = $derived(resolveReleaseListStatus($releaseListStatusOverrides, data.id, data.listStatus));
-  /** Пометка из каталога anixback — для карточек вне поиска (главная, подборки…). */
-  let hiddenInAnixart = $state(false);
-  $effect(() => {
-    const releaseId = id;
-    hiddenInAnixart = !!data.hiddenInAnixart;
-    if (!releaseId || data.hiddenInAnixart) return;
-    let alive = true;
-    void isReleaseHiddenInAnixart(releaseId).then((hidden) => {
-      if (alive) hiddenInAnixart = hidden;
-    });
-    return () => {
-      alive = false;
-    };
-  });
-
   const isHistory = $derived(cardVariant === 'history' || !!data.historyView);
   const title = $derived(data.titleRu || data.titleEn || 'Без названия');
   const genres = $derived(
@@ -144,7 +128,6 @@
   {showMenu}
   {showTvOpenHint}
   {compact}
-  posterNote={hiddenInAnixart ? 'скрыт в Anixart' : null}
   onclick={openRelease}
   onFavoriteChange={handleFavoriteChange}
   onListStatusChange={handleListStatusChange}

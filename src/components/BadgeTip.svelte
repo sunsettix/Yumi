@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Подсказка значка: крупное превью + название. Оборачивает любой значок
-   * (Anixart — `url`, Lottie тоже; AnixApp/anixback — готовый `imageSrc`).
+   * (Anixart — `url`, Lottie тоже; или готовый `imageSrc`).
    */
   import type { Snippet } from 'svelte';
   import UiV2Tooltip from './uikit-v2/UiV2Tooltip.svelte';

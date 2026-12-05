@@ -10,7 +10,6 @@
   import ReleaseCardUiV2 from '../components/ReleaseCardUiV2.svelte';
   import DiscoverHero from '../components/DiscoverHero.svelte';
   import { iconFlame } from '../components/icons';
-  import { browseCatalog } from '../services/catalog-search';
   import UiV2ContentRetryOverlay from '../components/uikit-v2/UiV2ContentRetryOverlay.svelte';
   import { headlineFromLoadError } from '../utils/content-load-error';
   import { mapCardData } from './Release/_utils';
@@ -22,14 +21,11 @@
     countPopularFilters,
     POPULAR_GENRE_OPTIONS,
     POPULAR_SEASON_OPTIONS,
-    POPULAR_SOURCE_TABS,
     POPULAR_STATUS_OPTIONS,
     describePopularFilters,
     effectivePopularFilters,
-    isAnixappOnlyTab,
     isDefaultPopularFilters,
     loadPopularFilters,
-    popularBrowseParams,
     popularFilterArgs,
     popularSortOptions,
     popularFiltersKey,
@@ -37,9 +33,7 @@
     popularViewTabs,
     popularYearOptions,
     savePopularFilters,
-    withSource,
     type PopularFilters,
-    type PopularSource,
     type PopularViewTab,
   } from '../data/popularFilters';
   import {
@@ -132,9 +126,6 @@
     { id: 'genre', label: 'Жанр', options: POPULAR_GENRE_OPTIONS, value: filters.genre, onChange: (v) => patchFilters({ genre: v }) },
     { id: 'status', label: 'Статус', options: POPULAR_STATUS_OPTIONS, value: statusValue, onChange: onStatusChange },
   ]);
-  const sourceTabs = POPULAR_SOURCE_TABS.map((t) => ({ id: t.id, label: t.label }));
-  /** Страница каталога AnixApp: меньше 25 в ответе — дальше нет. */
-  const BROWSE_PAGE = 25;
   const PODIUM_SIZE = 3;
 
   const podium = $derived(items.slice(0, PODIUM_SIZE));
@@ -148,9 +139,6 @@
   const tabPrefetch = createTabPrefetch<ReleaseCardData[]>(async (id) => {
     const tab = id as PopularViewTab;
     const f = filtersForTab(tab);
-    if (f.source === 'anixapp') {
-      return (await browseCatalog({ ...popularBrowseParams(tab, f), offset: 0, limit: BROWSE_PAGE })).items;
-    }
     const data = await window.anixApi?.release.filter(0, toIpcArgs(popularFilterArgs(tab, f)), true) as { content?: unknown[] };
     return ((data?.content ?? []) as Record<string, unknown>[]).map(mapCardData);
   });
@@ -188,25 +176,13 @@
     if (nextPage === 0 && loadState !== 'error') loadState = 'loading';
 
     try {
-      let cards: ReleaseCardData[];
-      if (applied.source === 'anixapp') {
-        const res = await browseCatalog({
-          ...popularBrowseParams(activeTab, applied),
-          offset: nextPage * BROWSE_PAGE,
-          limit: BROWSE_PAGE,
-        });
-        if (gen !== loadGen) return;
-        cards = res.items;
-        if (cards.length < BROWSE_PAGE) hasMore = false;
-      } else {
-        const data = await window.anixApi.release.filter(
-          nextPage,
-          toIpcArgs(popularFilterArgs(activeTab, applied)),
-          true,
-        ) as { content?: unknown[] };
-        if (gen !== loadGen) return;
-        cards = ((data?.content ?? []) as Record<string, unknown>[]).map(mapCardData);
-      }
+      const data = await window.anixApi.release.filter(
+        nextPage,
+        toIpcArgs(popularFilterArgs(activeTab, applied)),
+        true,
+      ) as { content?: unknown[] };
+      if (gen !== loadGen) return;
+      const cards = ((data?.content ?? []) as Record<string, unknown>[]).map(mapCardData);
       if (!cards.length) {
         hasMore = false;
         if (nextPage === 0) loadState = 'empty';
@@ -269,7 +245,7 @@
       isLoading = false;
       items = prefetched;
       page = 1;
-      hasMore = applied.source !== 'anixapp' || prefetched.length >= BROWSE_PAGE;
+      hasMore = true;
       loadState = 'ready';
       errorMsg = '';
       requestAnimationFrame(checkIfNeedsMore);
@@ -333,12 +309,6 @@
     }
   }
 
-  function onSourceChange(id: string) {
-    const next = withSource(filters, id as PopularSource);
-    if (next.source === 'anixart' && isAnixappOnlyTab(activeTab)) setView('all', next);
-    else setFilters(next);
-  }
-
   onMount(() => {
     unregisterScrollKey = registerActiveScrollKey(() => POPULAR_VIEW_KEY());
     window.addEventListener('anix:beforeNavigate', onBeforeNavigate);
@@ -364,37 +334,17 @@
   });
 </script>
 
-<!-- Фильтры есть только у AnixApp: кнопка всегда в разметке, чтобы появляться и уходить со сдвигом полосы -->
-{#snippet filtersButton()}
-  {@const shown = filters.source === 'anixapp'}
-  <div class="popular-filters-slot" class:popular-filters-slot--hidden={!shown} inert={!shown}>
-    <PopularFiltersButton rows={filterRows} count={countPopularFilters(applied)} onReset={resetFilters} />
-  </div>
-{/snippet}
-
 <div class="view view-popular discover-page" bind:this={wrapEl}>
   <DiscoverHero title="Популярное" subtitle={filtersSummary || 'Топ релизов по категориям'}>
-    {#snippet actions()}
-      <div role="group" aria-label="Чья статистика">
-        <UiV2Tabs
-          tabs={sourceTabs}
-          activeId={filters.source}
-          onChange={onSourceChange}
-          class="uiv2-tabs--static popular-source__tabs"
-        />
-      </div>
-    {/snippet}
-
     <UiV2Tabs
       {tabs}
       activeId={activeTab} swipe={tabSwipe}
       onChange={onTabChange}
       class="uiv2-tabs--static popular-main-tabs"
-      leftActions={filtersButton}
     />
   </DiscoverHero>
 
-  <!-- activeId — вкладка и все фильтры: любая смена списка, в том числе Anixart / AnixApp, идёт плавно.
+  <!-- activeId — вкладка и фильтры: любая смена списка идёт плавно.
        Скелетон и пустое состояние внутри блока, иначе он пересоздаётся и переходу не на чем играть -->
   <div use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: `${activeTab}|${popularFiltersKey(applied)}`, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
     {#if loadState === 'loading' && items.length === 0}

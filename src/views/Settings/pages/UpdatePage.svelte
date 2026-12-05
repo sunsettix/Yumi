@@ -552,7 +552,7 @@
         desc: [
           unavailable ? `нет сборки для ${platform}` : null,
           r.isCurrent ? 'текущая' : r.isNewer ? 'новее' : r.isOlder ? 'старше' : null,
-          r.source === 'anixback' ? 'AnixBack' : 'GitHub',
+          'GitHub',
           formatDate(r.publishedAt),
         ].filter(Boolean).join(' · '),
         warning: unavailable

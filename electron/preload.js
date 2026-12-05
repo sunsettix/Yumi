@@ -78,9 +78,6 @@ ipcRenderer.on('anix:offline', (_, payload) => {
   window.dispatchEvent(new CustomEvent('anix:offline', { detail: payload }));
 });
 
-ipcRenderer.on('anix:backupProxy', (_, payload) => {
-  window.dispatchEvent(new CustomEvent('anix:backupProxy', { detail: payload }));
-});
 
 // Upscale settings sync from main window → player window
 ipcRenderer.on('upscale:settingsChanged', (_, settings) => {
@@ -132,9 +129,6 @@ contextBridge.exposeInMainWorld('electron', {
   getAppVersion: () => ipcRenderer.invoke('app:getVersion'),
   getVersions: () => ipcRenderer.invoke('app:getVersions'),
   getDeviceId: () => ipcRenderer.invoke('app:getDeviceId'),
-  getAnixbackEndpoint: () => ipcRenderer.invoke('anix:getAnixbackEndpoint'),
-  setAnixbackEndpoint: (mode) => ipcRenderer.invoke('anix:setAnixbackEndpoint', mode),
-  fetchReleaseGeoBypass: (releaseId) => ipcRenderer.invoke('anix:releaseInfoGeoBypass', releaseId),
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
     maximize: () => ipcRenderer.send('window:maximize'),
@@ -345,11 +339,8 @@ contextBridge.exposeInMainWorld('anixApi', {
     setBaseUrl: (baseUrl) => ipcRenderer.invoke('anix:setBaseUrl', baseUrl),
     pingBaseUrl: (baseUrl) => ipcRenderer.invoke('anix:pingBaseUrl', baseUrl),
     endpointGeo: (baseUrl) => ipcRenderer.invoke('anix:endpointGeo', baseUrl),
-    getBackupProxy: () => ipcRenderer.invoke('anix:getBackupProxy'),
-    setBackupProxyEnabled: (enabled) => ipcRenderer.invoke('anix:setBackupProxyEnabled', enabled),
     getAuthStatus: () => ipcRenderer.invoke('anix:getAuthStatus'),
     checkConnection: () => ipcRenderer.invoke('anix:checkConnection'),
-    appPresence: (payload) => ipcRenderer.invoke('anix:appPresence', payload),
     watchProgress: (request) => ipcRenderer.invoke('anix:watchProgress', request),
     testOffline: () => ipcRenderer.invoke('anix:testOffline'),
   },

@@ -1,5 +1,3 @@
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { createRequire } from 'module';
 import https from 'node:https';
 
@@ -8,58 +6,6 @@ const { proxyMediaRequest, corsHeaders } = require('../electron/lib/media-proxy.
 
 const ANIXART_REFERER = 'https://anixart.tv/';
 const ANIXART_ORIGIN = 'https://anixart.tv';
-
-const ANIXBACK_PROD_ORIGIN = 'https://api.anixapp.com';
-const ANIXBACK_LOCAL_ORIGIN = 'http://localhost:8787';
-
-function anixbackTargetOrigins() {
-  const seen = new Set();
-  const out = [];
-  const add = (raw) => {
-    const v = (raw || '').replace(/\/$/, '');
-    if (v && !seen.has(v)) {
-      seen.add(v);
-      out.push(v);
-    }
-  };
-  add(process.env.VITE_ANIXBACK_ORIGIN);
-  add(ANIXBACK_LOCAL_ORIGIN);
-  add(process.env.ANIXBACK_PROXY_TARGET);
-  add(ANIXBACK_PROD_ORIGIN);
-  return out;
-}
-
-function anixbackTargetOrigin() {
-  return anixbackTargetOrigins()[0] ?? ANIXBACK_PROD_ORIGIN;
-}
-
-function shouldTryNextOrigin(res, path, originIndex, total) {
-  if (originIndex >= total - 1) return false;
-  if (res.ok) return false;
-  // Admin API must stay on the selected origin (no silent failover to prod).
-  if (path.startsWith('/api/admin/')) return false;
-  if (res.status >= 500) return true;
-  return (
-    path.startsWith('/uploads/')
-    || path.startsWith('/badges/')
-    || path.startsWith('/api/badges/images/')
-    || isAnixmediaPath(path)
-  ) && res.status === 404;
-}
-
-function isAnixmediaPath(path) {
-  return path.startsWith('/api/anixapp/media/') || path.startsWith('/api/anixapp/files/');
-}
-
-/** ffmpeg download / render can take minutes — never apply the short proxy timeout. */
-function isLongRunningAnixbackPath(path) {
-  return (
-    /\/admin\/overview\/overrides\/[^/?#]+\/(source-url|source|render|bg)\b/.test(path)
-    || /\/api\/admin\/ads(\/|$)/.test(path)
-    // AAWA: стрим ответа с вызовами инструментов может идти дольше 30 с.
-    || /^\/api\/agent\/chat/.test(path)
-  );
-}
 
 function readBody(req, maxBytes = 4 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -90,34 +36,6 @@ function sendJson(res, code, payload) {
   if (res.headersSent || res.writableEnded) return;
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload));
-}
-
-async function proxyCdnViaRelay(url) {
-  try {
-    const { loadLocalEnv } = require('../electron/lib/load-dotenv.js');
-    loadLocalEnv();
-  } catch {
-    /* optional */
-  }
-  const key = String(process.env.ANIXART_PROXY_APP_KEY || process.env.ANIXAPP_PROXY_KEY || '').trim();
-  if (!key) throw new Error('CDN relay unavailable: proxy key not set');
-
-  const relayUrl = `https://api.anixapp.com/anixart-api/cdn-asset?u=${encodeURIComponent(url)}`;
-  const upstream = await fetch(relayUrl, {
-    method: 'GET',
-    headers: {
-      Accept: 'image/*,application/octet-stream,*/*',
-      'User-Agent': 'AnixApp/0.1 (Web Dev)',
-      'x-anixapp-proxy-key': key,
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!upstream.ok) throw new Error(`CDN relay HTTP ${upstream.status}`);
-  const buf = Buffer.from(await upstream.arrayBuffer());
-  if (!buf.length) throw new Error('Empty CDN relay body');
-  const ct = upstream.headers.get('content-type') || 'application/octet-stream';
-  return { buf, ct };
 }
 
 async function proxyCdn(url, res) {
@@ -226,139 +144,9 @@ async function proxyCdn(url, res) {
       }
     }
 
-    try {
-      writeCdn(await proxyCdnViaRelay(url), { 'X-AnixApp-Cdn-Relay': '1' });
-      return;
-    } catch (err) {
-      lastErr = err;
-    }
   }
 
   sendJson(res, 502, { ok: false, error: String(lastErr?.message || lastErr || 'CDN fetch failed') });
-}
-
-async function proxyAnixback(req, res, url) {
-  const path = url.replace(/^\/__anixback/, '') || '/';
-  // Production serves these paths through nginx and anixmedia, outside anixback.
-  const origins = isAnixmediaPath(path)
-    ? [...new Set([process.env.ANIXMEDIA_PROXY_TARGET?.trim().replace(/\/$/, '') || ANIXBACK_PROD_ORIGIN, ...anixbackTargetOrigins()])]
-    : anixbackTargetOrigins();
-
-  try {
-    const headers = {
-      Accept: req.headers.accept || '*/*',
-      'User-Agent': 'AnixApp/0.1 (Web Dev)',
-    };
-    if (req.headers['content-type']) headers['Content-Type'] = req.headers['content-type'];
-    if (req.headers['x-admin-token']) headers['X-Admin-Token'] = req.headers['x-admin-token'];
-    // AAWA chat session (Bearer) — без него /api/agent/* отвечает 401.
-    if (req.headers.authorization) headers.Authorization = req.headers.authorization;
-    if (req.headers.range) headers.Range = req.headers.range;
-
-    const longRunning = isLongRunningAnixbackPath(path);
-    let body;
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      // source/bg могут нести data_url целиком (видео/картинка в JSON).
-      const maxBytes = longRunning ? 300 * 1024 * 1024 : 4 * 1024 * 1024;
-      const parsed = await readBody(req, maxBytes);
-      if (parsed !== null && parsed !== undefined && Object.keys(parsed).length > 0) {
-        body = JSON.stringify(parsed);
-      }
-    }
-
-    let upstream = null;
-    let usedOrigin = origins[0];
-    let lastErr = null;
-
-    for (let i = 0; i < origins.length; i++) {
-      const origin = origins[i];
-      const upstreamUrl = `${origin}${path}`;
-      try {
-        const isUpload = path.includes('/uploads/');
-        const fetchOpts = {
-          method: req.method,
-          headers,
-          body: body ?? undefined,
-        };
-        if (!isUpload && !longRunning) {
-          fetchOpts.signal = AbortSignal.timeout(30_000);
-        } else if (longRunning) {
-          // Скачивание серии / ffmpeg render — до 15 минут.
-          fetchOpts.signal = AbortSignal.timeout(15 * 60_000);
-        }
-        const attempt = await fetch(upstreamUrl, fetchOpts);
-        if (shouldTryNextOrigin(attempt, path, i, origins.length)) {
-          continue;
-        }
-        upstream = attempt;
-        usedOrigin = origin;
-        break;
-      } catch (err) {
-        lastErr = err;
-        // Long-running: не прыгаем на другой origin.
-        // Admin: при недоступном localhost всё же пробуем prod (иначе сейвы «в никуда»).
-        if (longRunning) break;
-      }
-    }
-
-    if (!upstream) {
-      throw lastErr ?? new Error('anixback unreachable');
-    }
-
-    const outHeaders = {};
-    for (const [key, value] of upstream.headers.entries()) {
-      const lower = key.toLowerCase();
-      if (lower === 'content-length' && upstream.headers.has('content-encoding')) continue;
-      if (['content-type', 'content-length', 'content-range', 'accept-ranges', 'cache-control', 'etag', 'last-modified'].includes(lower)) {
-        outHeaders[key] = value;
-      }
-    }
-    if (!upstream.ok) {
-      // Не кэшируем ошибки: иначе 404 от локального бэка залипает после фолбэка на прод.
-      delete outHeaders['cache-control'];
-      outHeaders['Cache-Control'] = 'no-store';
-    } else if (!outHeaders['cache-control']) {
-      if (path.startsWith('/embed/') || path.startsWith('/api/agent')) {
-        outHeaders['Cache-Control'] = 'no-store, no-cache, must-revalidate';
-      } else {
-        outHeaders['Cache-Control'] = path.includes('/uploads/')
-          ? 'public, max-age=31536000, immutable'
-          : 'public, max-age=300';
-      }
-    }
-    if (usedOrigin !== origins[0]) {
-      outHeaders['X-Anixback-Proxy-Origin'] = usedOrigin;
-    }
-
-    if (!res.headersSent) {
-      res.writeHead(upstream.status, outHeaders);
-    }
-
-    if (req.method === 'HEAD' || !upstream.body) {
-      if (!res.writableEnded) res.end();
-      return;
-    }
-
-    const readable = Readable.fromWeb(upstream.body);
-    const abortStream = () => {
-      try {
-        readable.destroy();
-      } catch {
-        /* ignore */
-      }
-    };
-    readable.on('error', abortStream);
-    res.on('close', abortStream);
-    req.on('aborted', abortStream);
-
-    await pipeline(readable, res).catch(abortStream);
-  } catch (err) {
-    if (!res.headersSent && !res.writableEnded) {
-      sendJson(res, 502, { ok: false, error: String(err?.message || err) });
-    } else if (!res.writableEnded) {
-      res.destroy();
-    }
-  }
 }
 
 function attachBridgeMiddleware(server, bridge) {
@@ -374,7 +162,7 @@ export function createAnixBridgeInstance(options = {}) {
   return createAnixBridgeCore(options);
 }
 
-/** HTTP handler for /__anix/*, /__anix/media, /__cdn, /__anixback (Node http or Vite middleware). */
+/** HTTP handler for /__anix/*, /__anix/media, /__cdn (Node http or Vite middleware). */
 export function createBridgeRequestHandler(bridge) {
   return async (req, res, next) => {
     const url = req.url ?? '';
@@ -414,11 +202,6 @@ export function createBridgeRequestHandler(bridge) {
         return;
       }
       await proxyCdn(target, res);
-      return;
-    }
-
-    if (url.startsWith('/__anixback/') || url === '/__anixback') {
-      await proxyAnixback(req, res, url);
       return;
     }
 
@@ -507,7 +290,6 @@ export function anixWebBridgePlugin() {
     configureServer(server) {
       attachBridgeMiddleware(server, getBridge());
       console.log('[anix-web-bridge] Browser API at /__anix/invoke');
-      console.log(`[anix-web-bridge] Anixback proxy /__anixback → ${anixbackTargetOrigins().join(' → ')}`);
       console.log(`[anix-web-bridge] Session config: ${getBridge().configPath}`);
     },
     configurePreviewServer(server) {

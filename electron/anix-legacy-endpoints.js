@@ -2,7 +2,7 @@ const editorMedia = require('./lib/article-editor-media');
 
 /**
  * Anixapi joins absolute paths with `new URL('/x', base)` — path prefixes on base
- * (e.g. https://api.anixapp.com/anixart-api) would be dropped. Rewrite to relative join.
+ * (a base URL with a path) would be dropped. Rewrite to relative join.
  * @param {import('anixapi').Anixart} client
  */
 function patchPathPrefixedBaseUrl(client) {

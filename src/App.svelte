@@ -27,7 +27,6 @@
   import { getSidebarDefaultNavHref } from './prefs';
   import { initTabNavigation, recordTabNavigation } from './stores/tab-navigation';
   import { initTheme, applyThemeById } from './services/themes';
-  import { initAnixbackEndpoint } from './services/anixback-endpoint';
   import { initTooltipSystem } from './utils/body-tooltip';
   import { initBookmarksChangeSync } from './utils/favorites-events';
   import { stepZoom } from './utils/zoom';
@@ -63,8 +62,6 @@
   import { isSearchTab, type SearchTab } from './search-controller';
   import Downloads from './views/Downloads.svelte';
   import WebPlayerShell from './components/WebPlayerShell.svelte';
-  import { isEmbeddedWebPlayer } from './utils/watch-nav';
-  import { startAppPresence } from './services/app-presence';
 
   import SettingsModal from './components/SettingsModal.svelte';
   import NotificationsModal from './components/NotificationsModal.svelte';
@@ -309,7 +306,6 @@
     initTooltipSystem();
     seedAnixHistory();
     const stopBookmarksSync = initBookmarksChangeSync();
-    void initAnixbackEndpoint();
 
     // Стартовый раздел из настроек навигации (только если открыли «корень»).
     {
@@ -327,9 +323,6 @@
       appScreen.set('login');
       return () => stopBookmarksSync();
     }
-
-    // Launch/heartbeat → «В AnixApp» badge + analytics (not from embedded player windows).
-    if (!isEmbeddedWebPlayer()) startAppPresence();
 
     // Routing listeners
     const onNav = () => {

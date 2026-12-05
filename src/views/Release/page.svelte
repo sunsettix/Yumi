@@ -6,7 +6,6 @@
   import { openWatchModal } from '../../stores/modals';
   import { buildPosterUrl, buildScreenshotUrl, toPosterDisplayUrl } from '../../utils/posterUrl';
   import { setDiscordContext, refreshDiscordPresence } from '../../services/discord-presence';
-  import { releaseMedia, watchReleaseMedia } from '../../services/release-media';
   import { loadContinueTarget, type ContinueTarget } from '../../services/watch-continue';
   import type { SelectOption } from '../../components/select';
   import { LIST_STATUSES, type ListStatusId } from './_types';
@@ -26,7 +25,6 @@
   import { ReleaseHead, ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseRelated, ReleaseCollectionLinks, ReleaseRecommendations, ReleaseScreenshots, ReleaseComments } from './components';
   import { notifyFavoritesChanged } from '../../utils/favorites-events';
   import { applyReleaseListStatus } from '../../utils/release-list-status';
-  import { enrichBlockedRelease } from '../../services/release-geo-bypass';
   import { extractHistoryEpisodeInfo } from '../../utils/historyFormat';
   import UiV2ContentRetryOverlay from '../../components/uikit-v2/UiV2ContentRetryOverlay.svelte';
   import { headlineFromLoadError } from '../../utils/content-load-error';
@@ -280,20 +278,9 @@
   });
 
   // ── Derived: lists / related / screenshots ────────────────────────────────
-  // Screenshots from anixmedia, asked for when the release opens.
-  const mediaEnabled = !false;
-  $effect(() => {
-    if (!mediaEnabled || !id) return;
-    return watchReleaseMedia(id);
-  });
-
-  /** Фон шапки на телефоне и планшете: только наши кадры, у Anixart они слишком мелкие для всего экрана. */
-  const backdropImages = $derived(mediaEnabled ? ($releaseMedia[id]?.screenshots ?? []) : []);
+  const backdropImages: string[] = [];
 
   const screenshots   = $derived.by(() => {
-    // Our 8 frames from the first episode are sharper than Anixart's; theirs until ours are ready.
-    const own = mediaEnabled ? $releaseMedia[id]?.screenshots : undefined;
-    if (own?.length) return own;
     if (!release) return [] as string[];
     const si = release.screenshot_images as string[] | undefined;
     if (si) return si.map((u) => buildScreenshotUrl(u));
@@ -450,7 +437,6 @@
       const data = await window.anixApi.release.info(id, true) as any;
       let raw = data?.release ?? data;
       if (raw && typeof raw === 'object') {
-        raw = await enrichBlockedRelease(id, raw as Record<string, unknown>);
         release = { ...release, ...raw } as Record<string, unknown>;
         isFavorite = !!(raw.is_favorite);
         if (typeof raw.favorites_count === 'number') favoritesCount = raw.favorites_count;
@@ -484,7 +470,6 @@
         loadState = 'error';
         return;
       }
-      raw = await enrichBlockedRelease(id, raw as Record<string, unknown>);
       release        = raw as Record<string, unknown>;
       isFavorite     = !!(raw.is_favorite);
       favoritesCount = (raw.favorites_count ?? 0) as number;

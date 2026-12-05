@@ -56,7 +56,6 @@
   import { listPlayableDubberSources, NO_EPISODE_PICK_OTHER_DUB, sourcePlayerLabel } from '../utils/dubber-sources';
   import { isCustomSourceId, supportsSourceWebPlayer } from '../../electron/lib/custom-sources.mjs';
   import { checkEpisodeAvailability, sourceAvailabilityLabels, type SourceAvailability } from '../views/Watch/source-availability';
-  import { releaseMedia, watchReleaseMedia } from '../services/release-media';
   import { fetchWatchProgress, isResumable, type WatchProgress } from '../services/watch-progress';
   import { fmtTime } from '../views/Watch/_utils';
   import { touchLongPress } from '../actions/touchLongPress';
@@ -241,23 +240,12 @@
   const isTv = false;
   /** ПК: ТВ-подобные крупные карточки, но под мышь (ховеры, пин и отметка кнопками). */
   const isDesktop = !isTv && !false;
-  /** The modal asks for covers itself: it also opens from the home page. */
-  const coversEnabled = true;
-  $effect(() => {
-    if (!coversEnabled || !Number.isFinite(releaseId) || releaseId <= 0) return;
-    return watchReleaseMedia(releaseId);
-  });
-  /** Episode position → cover frame (anixmedia). */
-  const episodeCovers = $derived(coversEnabled ? ($releaseMedia[releaseId]?.episodes ?? {}) : {});
-  const hasCovers = $derived(Object.keys(episodeCovers).length > 0);
-  /** The server is still grabbing frames for this release. */
-  const coversBusy = $derived.by(() => {
-    if (!coversEnabled) return false;
-    const state = $releaseMedia[releaseId]?.state;
-    return state === 'planning' || state === 'working';
-  });
-  /** Episodes the players don't have: a stub card instead of a frame. */
-  const coversMissing = $derived(new Set(coversEnabled ? ($releaseMedia[releaseId]?.missing ?? []) : []));
+  /** Кадры серий давал сервер автора оригинала; в Yumi их нет — карточки серий без превью. */
+  type EpisodeCover = { url?: string; alt?: string };
+  const episodeCovers: Record<string, EpisodeCover | undefined> = {};
+  const hasCovers = false;
+  const coversBusy = false;
+  const coversMissing = new Set<number>();
   const coversReady = $derived(
     episodes.filter((ep) => episodeCovers[String(ep.position)] || coversMissing.has(ep.position)).length,
   );
