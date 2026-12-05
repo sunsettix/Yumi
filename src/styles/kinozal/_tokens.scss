@@ -1,0 +1,28 @@
+// «Кинозал» — токены дизайн-системы (spec §5.4). Акцент переопределяет stores/accent.ts.
+
+:root {
+  --kz-bg: #060608;
+  --kz-surface-1: rgb(255 255 255 / 0.04);
+  --kz-surface-2: rgb(255 255 255 / 0.06);
+  --kz-surface-3: rgb(255 255 255 / 0.1);
+  --kz-border: rgb(255 255 255 / 0.1);
+
+  --kz-text: #f4f1ea;
+  --kz-text-2: rgb(244 241 234 / 0.66);
+  --kz-text-3: rgb(244 241 234 / 0.42);
+
+  --kz-accent: #f2b84b;
+  --kz-accent-rgb: 242 184 75;
+
+  --kz-radius-sm: 12px;
+  --kz-radius: 14px;
+  --kz-radius-lg: 16px;
+  --kz-blur: 20px;
+
+  --kz-topbar-h: 76px;
+  --kz-font: 'Inter Tight Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --kz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --kz-dur-fast: 140ms;
+  --kz-dur: 240ms;
+}

@@ -31,7 +31,7 @@
         "lint:scss": "stylelint \"src/**/*.{scss,css}\" \"src/**/*.svelte\"",
         "lint:fix": "eslint . --fix && stylelint \"src/**/*.{scss,css}\" \"src/**/*.svelte\" --fix",
         "check": "svelte-check --tsconfig ./tsconfig.json --tsgo && npm run lint",
-        "test": "node --test \"electron/lib/__tests__/*.test.js\""
+        "test": "node --test \"electron/lib/__tests__/*.test.js\" \"tests/ui/*.test.ts\""
     },
     "keywords": [
         "anime",
@@ -44,6 +44,7 @@
         "@electron/rebuild": "^4.2.1",
         "@eslint/compat": "^2.1.1",
         "@eslint/js": "^10.0.1",
+        "@fontsource-variable/inter-tight": "^5.3.0",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
         "@typescript-eslint/eslint-plugin": "^8.50.1",
         "@typescript-eslint/parser": "^8.50.1",
