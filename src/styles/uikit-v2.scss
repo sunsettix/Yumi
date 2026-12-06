@@ -5504,10 +5504,13 @@ body.uiv2-scroll-dragging * {
   box-sizing: border-box;
   width: 17.75rem;
   padding: 0.7rem 0.75rem 0.8rem;
-  border-radius: 12px;
-  background: var(--uiv2-tooltip-bg, var(--uikit-v2-elevated, #{$color-surface-hover}));
-  box-shadow: var(--uiv2-chrome-shadow, 0 12px 32px rgba(0, 0, 0, 0.4));
-  color: var(--uikit-v2-text, #{$color-text});
+  border: 1px solid var(--kz-border);
+  border-radius: var(--kz-radius);
+  background: rgb(18 18 22 / 86%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+  color: var(--kz-text);
+  font-family: var(--kz-font);
+  backdrop-filter: blur(var(--kz-blur)) saturate(1.4);
 }
 
 .uiv2-air-cal__panel-head {

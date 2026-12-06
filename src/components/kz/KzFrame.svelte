@@ -14,10 +14,35 @@
     emphasis?: boolean;
     /** Ширина в px, высота по 16:9 */
     width?: number;
-    onclick?: () => void;
+    /** Значок по центру при наведении (SVG); по умолчанию «▶», null — без значка */
+    icon?: string | null;
+    /** Подпись для экранного диктора, если без заголовка */
+    ariaLabel?: string;
+    /** Картинка не с CDN Anixart (YouTube, VK): обычный <img> без зеркал и ретраев */
+    plain?: boolean;
+    onclick?: (e: MouseEvent) => void;
   }
 
-  let { image, title, label, progress = null, emphasis = false, width = 286, onclick }: Props = $props();
+  let {
+    image,
+    title,
+    label,
+    progress = null,
+    emphasis = false,
+    width = 286,
+    icon,
+    ariaLabel,
+    plain = false,
+    onclick,
+  }: Props = $props();
+
+  let broken = $state(false);
+  $effect(() => {
+    void image;
+    broken = false;
+  });
+
+  const glyph = $derived(icon === undefined ? iconPlay(20) : icon);
 </script>
 
 <button
@@ -25,19 +50,33 @@
   class="kz-frame"
   class:kz-frame--emphasis={emphasis}
   style="--kz-frame-w: {width}px"
-  aria-label={label ? `${title}. ${label}` : title}
+  aria-label={ariaLabel ?? (label ? `${title}. ${label}` : title)}
   {onclick}
 >
   <span class="kz-frame__media">
-    <PosterImage src={image} alt="" class="kz-frame__img" />
+    {#if plain}
+      {#if image && !broken}
+        <img
+          class="kz-frame__img"
+          src={image}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          onerror={() => (broken = true)}
+        />
+      {/if}
+    {:else}
+      <PosterImage src={image} alt="" class="kz-frame__img" />
+    {/if}
     <span class="kz-frame__shade" aria-hidden="true"></span>
-    <span class="kz-frame__play" aria-hidden="true">{@html iconPlay(20)}</span>
+    {#if glyph}<span class="kz-frame__play" class:kz-frame__play--icon={icon !== undefined} aria-hidden="true">{@html glyph}</span>{/if}
     {#if label}<span class="kz-frame__label" aria-hidden="true">{label}</span>{/if}
     {#if progress != null}
       <span class="kz-frame__progress" aria-hidden="true"><i style="width: {Math.round(progress * 100)}%"></i></span>
     {/if}
   </span>
-  <span class="kz-frame__title">{title}</span>
+  {#if title}<span class="kz-frame__title">{title}</span>{/if}
 </button>
 
 <style>
@@ -104,6 +143,10 @@
 
   .kz-frame__play :global(svg) {
     margin-left: 3px;
+  }
+
+  .kz-frame__play--icon :global(svg) {
+    margin-left: 0;
   }
 
   .kz-frame--emphasis .kz-frame__play,

@@ -73,7 +73,7 @@
 </script>
 
 {#if loading && loadedItems.length === 0}
-  <section class="anix-comments release-page__section" id="comments">
+  <section class="anix-comments" id="comments">
     <header class="anix-comments__header">
       <div class="anix-comments__heading">
         <h2 class="anix-comments__title">

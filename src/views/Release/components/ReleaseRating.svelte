@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
   import { onMount } from 'svelte';
   import { requireAuth } from '../../../stores/auth';
   import { handleBanCode, handleBanError } from '../../../stores/ban-alert';
@@ -57,14 +57,22 @@
 
   const totalList = $derived(watchingCount + planCount + completedCount + holdOnCount + droppedCount);
   const lp = (n: number) => totalList > 0 ? (n / totalList) * 100 : 0;
+  /** Цвета статусов — как у кнопки статуса в герое */
+  const LIST_ROWS = $derived([
+    { id: 'watching', label: 'Смотрю', count: watchingCount, color: '#6fa873' },
+    { id: 'planned', label: 'В планах', count: planCount, color: '#a76fac' },
+    { id: 'completed', label: 'Просмотрено', count: completedCount, color: '#6974ac' },
+    { id: 'on_hold', label: 'Отложено', count: holdOnCount, color: '#d29742' },
+    { id: 'dropped', label: 'Брошено', count: droppedCount, color: '#c24e4d' },
+  ]);
   /** Как в Anixart: у анонса «Смотрю» и «Просмотрено» не считаются */
   const announceTotal = $derived(planCount + holdOnCount + droppedCount);
   const ap = (n: number) => announceTotal > 0 ? (n / announceTotal) * 100 : 0;
   const announceLists = $derived(
     [
-      { id: 'planned', label: 'В планах', count: planCount },
-      { id: 'on_hold', label: 'Отложено', count: holdOnCount },
-      { id: 'dropped', label: 'Брошено', count: droppedCount },
+      { id: 'planned', label: 'В планах', count: planCount, color: '#a76fac' },
+      { id: 'on_hold', label: 'Отложено', count: holdOnCount, color: '#d29742' },
+      { id: 'dropped', label: 'Брошено', count: droppedCount, color: '#c24e4d' },
     ].filter((l) => l.count > 0),
   );
 
@@ -139,154 +147,381 @@
   }
 </script>
 
+{#snippet listBar(rows: { id: string; label: string; count: number; color: string }[], pct: (n: number) => number)}
+  <div class="rate__bar" role="img" aria-label={rows.map((r) => `${r.label}: ${r.count.toLocaleString('ru-RU')}`).join(', ')}>
+    {#each rows as r (r.id)}
+      {#if r.count > 0}<i style:width="{pct(r.count)}%" style:background={r.color}></i>{/if}
+    {/each}
+  </div>
+  <ul class="rate__legend">
+    {#each rows as r (r.id)}
+      {#if r.count > 0}
+        <li><span class="rate__dot" style:background={r.color}></span>{r.label}<b>{r.count.toLocaleString('ru-RU')}</b></li>
+      {/if}
+    {/each}
+  </ul>
+{/snippet}
+
 {#if isAnnounce}
   {#if announceTotal > 0}
-    <div class="release-page__section release-page__announce-stats">
-      <h2 class="release-page__block-title">В списках у людей</h2>
-
-      <div class="release-page__announce-plan">
-        <span class="release-page__announce-plan-icon" aria-hidden="true">
-          <svg class="release-page__announce-clock" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <div class="rate">
+      <div class="rate__plan">
+        <span class="rate__plan-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="12" cy="12" r="10" />
-            <line class="release-page__announce-clock-hour" x1="12" y1="12" x2="12" y2="8" />
-            <line class="release-page__announce-clock-minute" x1="12" y1="12" x2="12" y2="5.5" />
-            <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+            <line x1="12" y1="12" x2="12" y2="8" />
+            <line x1="12" y1="12" x2="15" y2="14" />
           </svg>
         </span>
-        <div class="release-page__announce-plan-text">
-          <span class="release-page__announce-plan-count">{announcePlanText}</span>
-          <span class="release-page__announce-plan-sub">смотреть этот релиз</span>
+        <div>
+          <div class="rate__plan-count">{announcePlanText}</div>
+          <div class="rate__plan-sub">смотреть этот релиз</div>
         </div>
       </div>
-
-      <div class="release-page__announce-bar">
-        {#each announceLists as l (l.id)}
-          <div
-            class="release-page__list-stats-seg release-page__list-stats-seg--{l.id}"
-            style="flex-basis:{ap(l.count)}%"
-          ></div>
-        {/each}
-      </div>
-
-      <div class="release-page__announce-legend">
-        {#each announceLists as l (l.id)}
-          <div class="release-page__announce-legend-item release-page__announce-legend-item--{l.id}">
-            <i aria-hidden="true"></i>
-            <span class="release-page__announce-legend-label">{l.label}</span>
-            <span class="release-page__announce-legend-count">{l.count.toLocaleString('ru-RU')}</span>
-          </div>
-        {/each}
-      </div>
+      {@render listBar(announceLists, ap)}
     </div>
   {/if}
 {:else}
-<div class="release-page__section release-page__rating-block">
-  <h2 class="release-page__block-title">Рейтинг</h2>
-
-  <div class="release-page__rating-layout">
-    <div class="release-page__rating-content">
-      <div class="release-page__rating-summary">
-        <div class="release-page__rating-value">
-          {ratingText}
-        </div>
-        {#if voteCount > 0}
-          <div class="release-page__rating-votes-label">{voteCount.toLocaleString('ru-RU')} голосов</div>
-        {/if}
+  <div class="rate">
+    <div class="rate__top">
+      <div class="rate__score">
+        <span class="rate__value">{ratingText}</span>
+        <span class="rate__stars" aria-hidden="true">
+          {#each [1, 2, 3, 4, 5] as star (star)}
+            <span class:rate__star--on={grade != null && hasRating && star <= Math.round(grade)}>{@html iconStar(14, true)}</span>
+          {/each}
+        </span>
+        <span class="rate__votes">{voteCount > 0 ? `${voteCount.toLocaleString('ru-RU')} голосов` : 'Нет голосов'}</span>
       </div>
-
-      <div class="release-page__rating-bars">
-        {#each [5, 4, 3, 2, 1] as star}
+      <div class="rate__bars" aria-label="Распределение оценок">
+        {#each [5, 4, 3, 2, 1] as star (star)}
           {@const v = star === 5 ? vote5 : star === 4 ? vote4 : star === 3 ? vote3 : star === 2 ? vote2 : vote1}
           {@const pct = voteCount > 0 ? (v / voteCount) * 100 : 0}
-          <div class="release-page__rating-bar-row">
-            <span class="release-page__rating-bar-label">{star}</span>
-            <div class="release-page__rating-bar-track">
-              <div class="release-page__rating-bar-fill" style="width:{pct}%"></div>
-            </div>
+          <div class="rate__bar-row" title="{star}: {v.toLocaleString('ru-RU')}">
+            <span class="rate__bar-label">{star}</span>
+            <span class="rate__track"><i style:width="{pct}%"></i></span>
           </div>
         {/each}
       </div>
     </div>
 
-    <div
-      class="release-page__rating-vote"
-      class:release-page__rating-vote--busy={busy}
-      class:release-page__rating-vote--disabled={!canVote}
-    >
-      <div
-        class="release-page__rating-vote-avatar{profileAvatar ? ' release-page__rating-vote-avatar--img' : ''}"
-        style={profileAvatar ? `background-image:url(${profileAvatar})` : ''}
+    <div class="rate__mine" class:rate__mine--busy={busy}>
+      <span
+        class="rate__avatar"
+        style:background-image={profileAvatar ? `url(${profileAvatar})` : undefined}
         aria-hidden="true"
-      ></div>
-
-      <div class="release-page__rating-vote-body">
-        <span class="release-page__rating-vote-title">Ваша оценка</span>
+      ></span>
+      <div class="rate__mine-body">
+        <span class="rate__mine-title">Ваша оценка</span>
         {#if !canVote}
-          <div class="release-page__rating-vote-stars" aria-hidden="true">
-            {#each [1, 2, 3, 4, 5] as star}
-              <span class="release-page__rating-vote-star">
-                {@html iconStar(34, false)}
-              </span>
-            {/each}
-          </div>
-          <span class="release-page__rating-vote-hint">Оценка недоступна</span>
+          <span class="rate__hint">Оценка недоступна</span>
         {:else if showPicker}
           <div
-            class="release-page__rating-stars"
+            class="rate__pick"
             role="group"
             aria-label="Поставить оценку"
             onmouseleave={() => { hoverStar = 0; }}
           >
-            {#each [1, 2, 3, 4, 5] as star}
+            {#each [1, 2, 3, 4, 5] as star (star)}
               <button
                 type="button"
-                class="release-page__rating-star"
-                class:release-page__rating-star--active={star <= displayStars}
+                class="rate__pick-star"
+                class:rate__pick-star--on={star <= displayStars}
                 disabled={busy}
                 aria-label="{star} из 5"
                 onmouseenter={() => { hoverStar = star; }}
+                onfocus={() => { hoverStar = star; }}
+                onblur={() => { hoverStar = 0; }}
                 onclick={() => submitVote(star)}
-              >
-                {@html iconStar(34, star <= displayStars)}
-              </button>
+              >{@html iconStar(26, star <= displayStars)}</button>
             {/each}
           </div>
         {:else}
-          <div class="release-page__rating-vote-stars" aria-hidden="true">
-            {#each [1, 2, 3, 4, 5] as star}
-              <span class="release-page__rating-vote-star" class:release-page__rating-vote-star--active={star <= yourVote}>
-                {@html iconStar(34, star <= yourVote)}
-              </span>
-            {/each}
-          </div>
-          <div class="release-page__rating-vote-meta">
-            <span class="release-page__rating-vote-label">Вы проголосовали</span>
-            <button type="button" class="release-page__rating-vote-change" disabled={busy} onclick={startChangeVote}>
-              Изменить
-            </button>
+          <div class="rate__mine-row">
+            <span class="rate__mine-stars" aria-label="Вы поставили {yourVote} из 5">
+              {#each [1, 2, 3, 4, 5] as star (star)}
+                <span class:rate__star--on={star <= yourVote}>{@html iconStar(18, star <= yourVote)}</span>
+              {/each}
+            </span>
+            <button type="button" class="rate__change" disabled={busy} onclick={startChangeVote}>Изменить</button>
           </div>
         {/if}
       </div>
     </div>
-  </div>
 
-  {#if totalList > 0}
-    <div class="release-page__list-stats">
-      <div class="release-page__list-stats-bar">
-        <div class="release-page__list-stats-seg release-page__list-stats-seg--watching" style="width:{lp(watchingCount)}%" title="Смотрю: {watchingCount.toLocaleString('ru-RU')}"></div>
-        <div class="release-page__list-stats-seg release-page__list-stats-seg--planned" style="width:{lp(planCount)}%" title="В планах: {planCount.toLocaleString('ru-RU')}"></div>
-        <div class="release-page__list-stats-seg release-page__list-stats-seg--completed" style="width:{lp(completedCount)}%" title="Просмотрено: {completedCount.toLocaleString('ru-RU')}"></div>
-        <div class="release-page__list-stats-seg release-page__list-stats-seg--on_hold" style="width:{lp(holdOnCount)}%" title="Отложено: {holdOnCount.toLocaleString('ru-RU')}"></div>
-        <div class="release-page__list-stats-seg release-page__list-stats-seg--dropped" style="width:{lp(droppedCount)}%" title="Брошено: {droppedCount.toLocaleString('ru-RU')}"></div>
-      </div>
-      <div class="release-page__list-stats-legend">
-        <span class="release-page__list-stats-legend-item release-page__list-stats-legend-item--watching"><i></i> Смотрю — {watchingCount.toLocaleString('ru-RU')}</span>
-        <span class="release-page__list-stats-legend-item release-page__list-stats-legend-item--planned"><i></i> В планах — {planCount.toLocaleString('ru-RU')}</span>
-        <span class="release-page__list-stats-legend-item release-page__list-stats-legend-item--completed"><i></i> Просмотрено — {completedCount.toLocaleString('ru-RU')}</span>
-        <span class="release-page__list-stats-legend-item release-page__list-stats-legend-item--on_hold"><i></i> Отложено — {holdOnCount.toLocaleString('ru-RU')}</span>
-        <span class="release-page__list-stats-legend-item release-page__list-stats-legend-item--dropped"><i></i> Брошено — {droppedCount.toLocaleString('ru-RU')}</span>
-      </div>
-    </div>
-  {/if}
-</div>
+    {#if totalList > 0}
+      <div class="rate__lists">{@render listBar(LIST_ROWS, lp)}</div>
+    {/if}
+  </div>
 {/if}
+
+<style>
+  .rate {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px;
+    border: 1px solid var(--kz-border);
+    border-radius: var(--kz-radius-lg);
+    background: var(--kz-surface-1);
+    color: var(--kz-text);
+    font-family: var(--kz-font);
+  }
+
+  .rate__top {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .rate__score {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 96px;
+  }
+
+  .rate__value {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rate__stars,
+  .rate__mine-stars {
+    display: inline-flex;
+    gap: 2px;
+    color: rgb(255 255 255 / 18%);
+  }
+
+  .rate__star--on {
+    color: var(--kz-accent);
+  }
+
+  .rate__stars span,
+  .rate__mine-stars span {
+    display: inline-flex;
+  }
+
+  .rate__votes {
+    color: var(--kz-text-3);
+    font-size: 12.5px;
+  }
+
+  .rate__bars {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .rate__bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rate__bar-label {
+    width: 10px;
+    color: var(--kz-text-3);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .rate__track {
+    flex: 1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .rate__track i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--kz-accent);
+  }
+
+  .rate__mine {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--kz-border);
+    transition: opacity var(--kz-dur-fast) var(--kz-ease);
+  }
+
+  .rate__mine--busy {
+    opacity: 0.6;
+  }
+
+  .rate__avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--kz-surface-3) center / cover no-repeat;
+  }
+
+  .rate__mine-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .rate__mine-title {
+    color: var(--kz-text-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .rate__hint {
+    color: var(--kz-text-3);
+    font-size: 13px;
+  }
+
+  .rate__pick {
+    display: flex;
+    gap: 2px;
+  }
+
+  .rate__pick-star {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: rgb(255 255 255 / 22%);
+    cursor: pointer;
+    transition:
+      color var(--kz-dur-fast) var(--kz-ease),
+      transform var(--kz-dur-fast) var(--kz-ease);
+  }
+
+  .rate__pick-star--on {
+    color: var(--kz-accent);
+  }
+
+  .rate__pick-star:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+
+  .rate__pick-star:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 1px;
+  }
+
+  .rate__mine-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rate__change {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--kz-text-2);
+    font: 600 13px var(--kz-font);
+    cursor: pointer;
+  }
+
+  .rate__change:hover:not(:disabled) {
+    color: var(--kz-accent);
+  }
+
+  .rate__lists {
+    padding-top: 16px;
+    border-top: 1px solid var(--kz-border);
+  }
+
+  .rate__bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .rate__bar i {
+    display: block;
+    height: 100%;
+  }
+
+  .rate__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rate__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--kz-surface-2);
+    color: var(--kz-text-2);
+    font-size: 12.5px;
+  }
+
+  .rate__legend b {
+    color: var(--kz-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rate__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .rate__plan {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .rate__plan-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(var(--kz-accent-rgb) / 14%);
+    color: var(--kz-accent);
+  }
+
+  .rate__plan-count {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .rate__plan-sub {
+    color: var(--kz-text-3);
+    font-size: 13px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rate__pick-star:hover:not(:disabled) {
+      transform: none;
+    }
+  }
+</style>

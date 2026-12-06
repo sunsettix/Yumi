@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import ReleaseCarouselNav from './ReleaseCarouselNav.svelte';
+  import { onMount, tick } from 'svelte';
+  import KzRow from '../../../components/kz/KzRow.svelte';
+  import KzFrame from '../../../components/kz/KzFrame.svelte';
+  import KzSection from '../../../components/kz/KzSection.svelte';
+  import { iconX } from '../../../components/icons';
   import {
     formatVideoDate,
     normalizeStreamingPlatforms,
@@ -19,35 +22,23 @@
     releaseTitle: string;
   }
 
-  let { releaseId, releaseTitle }: Props = $props();
+  let { releaseId }: Props = $props();
 
   let loading = $state(true);
   let blocks = $state<ReleaseVideoBlockData[]>([]);
   let streamingPlatforms = $state<ReleaseStreamingPlatform[]>([]);
-  let expanded = $state(false);
-  let activeCategoryId = $state<number | null>(null);
+  /** Категория, раскрытая целиком (все видео, а не первые из блока) */
+  let fullCategoryId = $state<number | null>(null);
   let categoryVideos = $state<ReleaseVideoItem[]>([]);
   let categoryLoading = $state(false);
-  let playingVideo = $state<ReleaseVideoItem | null>(null);
-  let failedImages = $state<Set<string>>(new Set());
-
-  function imageKey(scope: 'cat' | 'video', id: number) {
-    return `${scope}:${id}`;
-  }
-
-  function markImageFailed(key: string) {
-    if (failedImages.has(key)) return;
-    failedImages = new Set([...failedImages, key]);
-  }
-
-  function showPoster(image: string | undefined, key: string) {
-    return Boolean(image) && !failedImages.has(key);
-  }
+  let playing = $state<{ video: ReleaseVideoItem; categoryId: number } | null>(null);
+  let playerEl = $state<HTMLElement | null>(null);
 
   const hasContent = $derived(blocks.length > 0 || streamingPlatforms.length > 0);
-  const activeBlock = $derived(blocks.find((b) => b.category.id === activeCategoryId) ?? null);
-  const activeCategoryName = $derived(activeBlock?.category.name ?? '');
-  const embedSrc = $derived(playingVideo ? videoEmbedUrl(playingVideo) : '');
+  const embedSrc = $derived(playing ? videoEmbedUrl(playing.video) : '');
+
+  /** Блок в списке короче полной категории: API отдаёт первые видео */
+  const BLOCK_PREVIEW = 3;
 
   async function loadVideos() {
     if (!window.anixApi) return;
@@ -64,63 +55,43 @@
     }
   }
 
-  async function loadCategoryVideos(categoryId: number, seed: ReleaseVideoItem[]) {
-    if (!window.anixApi) {
-      categoryVideos = seed;
-      return;
-    }
-    categoryLoading = true;
+  async function openFullCategory(categoryId: number, seed: ReleaseVideoItem[]) {
+    fullCategoryId = categoryId;
     categoryVideos = seed;
+    if (!window.anixApi) return;
+    categoryLoading = true;
     try {
       for (const page of [0, 1]) {
         const data = await window.anixApi.release.getVideoInCategory(releaseId, categoryId, page) as Record<string, unknown>;
         const content = Array.isArray(data.content) ? data.content : [];
         if (!content.length) break;
         const mapped = content.map((v) => normalizeVideo(v as Record<string, unknown>));
+        if (fullCategoryId !== categoryId) return;
         categoryVideos = page === 0 ? mapped : [...categoryVideos, ...mapped];
         if (content.length < 25) break;
       }
     } catch {
-      categoryVideos = seed;
+      /* остаются первые видео блока */
     } finally {
       categoryLoading = false;
     }
   }
 
-  function openCategory(categoryId: number) {
-    activeCategoryId = categoryId;
-    expanded = false;
-    playingVideo = null;
-    const block = blocks.find((b) => b.category.id === categoryId);
-    void loadCategoryVideos(categoryId, block?.videos ?? []);
+  function videosOf(block: ReleaseVideoBlockData): ReleaseVideoItem[] {
+    return fullCategoryId === block.category.id ? categoryVideos : block.videos;
   }
 
-  function showAll() {
-    expanded = true;
-    activeCategoryId = null;
-    playingVideo = null;
-    categoryVideos = [];
+  function videoLabel(video: ReleaseVideoItem): string {
+    const parts = [video.hosting?.name || videoAuthor(video)];
+    if (video.timestamp) parts.push(formatVideoDate(video.timestamp));
+    return parts.filter(Boolean).join(' · ');
   }
 
-  function closeCategory() {
-    activeCategoryId = null;
-    categoryVideos = [];
-    playingVideo = null;
-  }
-
-  function collapseAll() {
-    expanded = false;
-    activeCategoryId = null;
-    categoryVideos = [];
-    playingVideo = null;
-  }
-
-  function playVideo(video: ReleaseVideoItem) {
-    playingVideo = video;
-  }
-
-  function closePlayer() {
-    playingVideo = null;
+  async function playVideo(video: ReleaseVideoItem, categoryId: number) {
+    playing = { video, categoryId };
+    await tick();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    playerEl?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
   }
 
   function openPlatform(url: string) {
@@ -132,169 +103,192 @@
   });
 </script>
 
-{#if loading}
-  <!-- skeleton omitted -->
-{:else if hasContent}
-  <div class="release-page__section release-page__videos">
-    <div class="release-page__block-header release-page__videos-header">
-      <h2 class="release-page__block-title">Видео</h2>
-      {#if !expanded && !activeCategoryId && blocks.length > 0}
-        <button type="button" class="release-page__block-link" onclick={showAll}>Показать все</button>
-      {:else if expanded || activeCategoryId}
-        <button type="button" class="release-page__block-link" onclick={collapseAll}>Свернуть</button>
-      {/if}
-    </div>
-
-    {#if streamingPlatforms.length > 0 && (expanded || !activeCategoryId)}
-      <div class="release-page__video-platforms">
-        {#each streamingPlatforms as platform (platform.id)}
-          <button
-            type="button"
-            class="release-page__video-platform"
-            onclick={() => openPlatform(platform.url)}
-          >
-            {#if platform.icon}
-              <img src={platform.icon} alt="" loading="lazy" decoding="async" />
-            {/if}
-            <span>{platform.name}</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-
-    {#if playingVideo && embedSrc}
-      <div class="release-page__video-player">
-        <div class="release-page__video-player-frame">
-          <iframe
-            src={embedSrc}
-            title={playingVideo.title || 'Видео'}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen
-          ></iframe>
-        </div>
-        <div class="release-page__video-player-meta">
-          <span class="release-page__video-player-title">{playingVideo.title}</span>
-          <button type="button" class="release-page__video-player-close" onclick={closePlayer}>Закрыть</button>
-        </div>
-      </div>
-    {/if}
-
-    {#if expanded}
-      {#each blocks as block (block.category.id)}
-        <div class="release-page__video-block">
-          <h3 class="release-page__video-block-title">{block.category.name}</h3>
-          <ReleaseCarouselNav measureKey={block.videos.length} scrollClass="release-page__carousel-scroll--video-thumbs">
-            {#each block.videos as video (video.id)}
-              <button type="button" class="release-page__video-thumb" onclick={() => playVideo(video)}>
-                {#if showPoster(video.image, imageKey('video', video.id))}
-                  <img
-                    src={video.image}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    referrerpolicy="no-referrer"
-                    onerror={() => markImageFailed(imageKey('video', video.id))}
-                  />
-                {:else}
-                  <div class="release-page__video-poster-placeholder">
-                    <span>{video.title || block.category.name}</span>
-                  </div>
-                {/if}
-                {#if video.hosting?.icon}
-                  <span class="release-page__video-host-icon">
-                    <img src={video.hosting.icon} alt="" />
-                  </span>
-                {/if}
-                <span class="release-page__video-thumb-label">{video.title}</span>
-              </button>
-            {/each}
-          </ReleaseCarouselNav>
-        </div>
-      {/each}
-    {:else if activeCategoryId}
-      <div class="release-page__video-category-head">
-        <button type="button" class="release-page__video-back" onclick={closeCategory} aria-label="Назад">←</button>
-        <span>{activeCategoryName}</span>
-      </div>
-
-      <div class="release-page__video-list">
-        {#if categoryLoading && categoryVideos.length === 0}
-          <div class="release-page__video-list-loading">Загрузка…</div>
-        {:else}
-          {#each categoryVideos as video (video.id)}
-            <button
-              type="button"
-              class="release-page__video-row"
-              class:release-page__video-row--active={playingVideo?.id === video.id}
-              onclick={() => playVideo(video)}
-            >
-              <div class="release-page__video-row-poster">
-                {#if showPoster(video.image, imageKey('video', video.id))}
-                  <img
-                    src={video.image}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    referrerpolicy="no-referrer"
-                    onerror={() => markImageFailed(imageKey('video', video.id))}
-                  />
-                {:else}
-                  <div class="release-page__video-poster-placeholder">
-                    <span>{video.title || activeCategoryName}</span>
-                  </div>
-                {/if}
-                {#if video.hosting?.icon}
-                  <span class="release-page__video-host-icon">
-                    <img src={video.hosting.icon} alt="" />
-                  </span>
-                {/if}
-              </div>
-              <div class="release-page__video-row-body">
-                <span class="release-page__video-row-title">{video.title}</span>
-                <span class="release-page__video-row-meta">
-                  {videoAuthor(video)}
-                  {#if video.timestamp}
-                    <span aria-hidden="true"> · </span>{formatVideoDate(video.timestamp)}
-                  {/if}
-                </span>
-                <span class="release-page__video-row-release">{releaseTitle}</span>
-                {#if video.category?.name}
-                  <span class="release-page__video-row-tag">{video.category.name}</span>
-                {/if}
-              </div>
+{#if !loading && hasContent}
+  <div class="vid">
+    {#if streamingPlatforms.length > 0}
+      <KzSection title="Смотреть официально">
+        <div class="vid__platforms">
+          {#each streamingPlatforms as platform (platform.id)}
+            <button type="button" class="vid__platform" onclick={() => openPlatform(platform.url)}>
+              {#if platform.icon}<img src={platform.icon} alt="" loading="lazy" decoding="async" />{/if}
+              <span>{platform.name}</span>
             </button>
           {/each}
-        {/if}
-      </div>
-    {:else if blocks.length > 0}
-      <ReleaseCarouselNav measureKey={blocks.length}>
-        {#each blocks as block (block.category.id)}
-          {@const cover = block.videos[0]?.image}
+        </div>
+      </KzSection>
+    {/if}
+
+    {#each blocks as block (block.category.id)}
+      {#if playing && playing.categoryId === block.category.id && embedSrc}
+        <div class="vid__player" bind:this={playerEl}>
+          <div class="vid__frame">
+            <iframe
+              src={embedSrc}
+              title={playing.video.title || 'Видео'}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+            ></iframe>
+          </div>
+          <div class="vid__player-bar">
+            <span class="vid__player-title">{playing.video.title}</span>
+            <button type="button" class="vid__close" aria-label="Закрыть видео" onclick={() => (playing = null)}>
+              {@html iconX(18)}
+            </button>
+          </div>
+        </div>
+      {/if}
+
+      <KzRow title={block.category.name}>
+        {#each videosOf(block) as video (video.id)}
+          <KzFrame
+            plain
+            image={video.image}
+            title={video.title || block.category.name}
+            label={videoLabel(video)}
+            emphasis={playing?.video.id === video.id}
+            onclick={() => void playVideo(video, block.category.id)}
+          />
+        {/each}
+        {#if fullCategoryId !== block.category.id && block.videos.length >= BLOCK_PREVIEW}
           <button
             type="button"
-            class="release-page__video-category-card"
-            onclick={() => openCategory(block.category.id)}
-          >
-            <div class="release-page__video-category-poster">
-              {#if showPoster(cover, imageKey('cat', block.category.id))}
-                <img
-                  src={cover}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                  onerror={() => markImageFailed(imageKey('cat', block.category.id))}
-                />
-              {:else}
-                <div class="release-page__video-category-placeholder">
-                  <span>{block.category.name}</span>
-                </div>
-              {/if}
-            </div>
-            <span class="release-page__video-category-label">{block.category.name}</span>
-          </button>
-        {/each}
-      </ReleaseCarouselNav>
-    {/if}
+            class="vid__more"
+            onclick={() => void openFullCategory(block.category.id, block.videos)}
+          >Все видео</button>
+        {:else if fullCategoryId === block.category.id && categoryLoading}
+          <span class="vid__more vid__more--busy" aria-live="polite">Загрузка…</span>
+        {/if}
+      </KzRow>
+    {/each}
   </div>
 {/if}
+
+<style>
+  .vid {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .vid__platforms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vid__platform {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px 0 8px;
+    border: 1px solid var(--kz-border);
+    border-radius: 999px;
+    background: var(--kz-surface-2);
+    color: var(--kz-text);
+    font: 600 13.5px var(--kz-font);
+    cursor: pointer;
+    transition: background-color var(--kz-dur-fast) var(--kz-ease);
+  }
+
+  .vid__platform:hover {
+    background: var(--kz-surface-3);
+  }
+
+  .vid__platform:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 2px;
+  }
+
+  .vid__platform img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .vid__player {
+    width: min(960px, calc(100% - 2 * var(--kz-gutter)));
+    margin: 0 var(--kz-gutter);
+    scroll-margin: calc(var(--kz-topbar-h) + 16px) 0 24px;
+  }
+
+  .vid__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--kz-radius-lg);
+    background: #000;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 50%);
+  }
+
+  .vid__frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .vid__player-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .vid__player-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vid__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--kz-border);
+    border-radius: 50%;
+    background: var(--kz-surface-2);
+    color: var(--kz-text);
+    cursor: pointer;
+  }
+
+  .vid__close:hover {
+    background: var(--kz-surface-3);
+  }
+
+  .vid__more {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 180px;
+    aspect-ratio: 16 / 9;
+    align-self: flex-start;
+    border: 1px dashed rgb(255 255 255 / 18%);
+    border-radius: var(--kz-radius);
+    background: var(--kz-surface-1);
+    color: var(--kz-text-2);
+    font: 600 14px var(--kz-font);
+    cursor: pointer;
+    transition:
+      background-color var(--kz-dur-fast) var(--kz-ease),
+      color var(--kz-dur-fast) var(--kz-ease);
+  }
+
+  .vid__more:hover {
+    background: var(--kz-surface-2);
+    color: var(--kz-text);
+  }
+
+  .vid__more--busy {
+    cursor: default;
+  }
+</style>

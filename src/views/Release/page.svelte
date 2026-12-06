@@ -26,7 +26,13 @@
   import { releaseBackdropSource, releaseKicker, watchCta } from '../../lib/kinozal/release';
   import { heroMeta } from '../../lib/kinozal/hero';
   import { useReleaseEpisodes } from './_useReleaseEpisodes.svelte';
-  import { ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseRelated, ReleaseCollectionLinks, ReleaseRecommendations, ReleaseScreenshots, ReleaseComments } from './components';
+  import { ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseCollectionLinks, ReleaseComments } from './components';
+  import ReleaseAbout from './components/ReleaseAbout.svelte';
+  import KzRow from '../../components/kz/KzRow.svelte';
+  import KzFrame from '../../components/kz/KzFrame.svelte';
+  import KzPoster from '../../components/kz/KzPoster.svelte';
+  import { iconMaximize2 } from '../../components/icons';
+  import { openImageLightboxGallery } from '../../utils/image-lightbox';
   import { notifyFavoritesChanged } from '../../utils/favorites-events';
   import { applyReleaseListStatus } from '../../utils/release-list-status';
   import UiV2ContentRetryOverlay from '../../components/uikit-v2/UiV2ContentRetryOverlay.svelte';
@@ -214,7 +220,8 @@
     const catSegments = buildCategorySegments(
       categoryName,
       statusName,
-      statusId === 2 || statusId === 3 || /^выходит$/i.test(statusName),
+      // Календарь выхода уже есть в герое — здесь просто статус
+      false,
     );
     if (catSegments.length) rows.push({ kind: 'category', segments: catSegments });
 
@@ -245,7 +252,8 @@
       : typeof release?.comments_count === 'number' ? release.comments_count
       : comments.length,
   );
-  const relatedCards     = $derived(relatedReleases.map(r => mapCardData(r)));
+  // В цепочке связанных есть и сам тайтл — в ряду он не нужен
+  const relatedCards     = $derived(relatedReleases.map(r => mapCardData(r)).filter((c) => c.id !== id));
   const recommendedCards = $derived(recommended.map(r => mapCardData(r)));
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -533,48 +541,59 @@
     <div class="kz-release__body">
       <ReleaseEpisodes ctl={episodesCtl} onOpenAll={() => releaseId && openWatchModal(releaseId, title)} />
 
-      <section class="release-page kz-release__legacy">
+      <ReleaseAbout rows={metaInfoRows}>
+        <ReleaseRating
+          releaseId={id}
+          {grade} {hasRating} {voteCount}
+          {vote1} {vote2} {vote3} {vote4} {vote5}
+          {yourVote}
+          {watchingCount} {planCount} {completedCount} {holdOnCount} {droppedCount}
+          {canVote}
+          {isAnnounce}
+          onRefresh={refreshReleaseData}
+        />
+      </ReleaseAbout>
+
+      {#if screenshots.length > 0}
+        <KzRow title="Кадры" subtitle={String(screenshots.length)}>
+          {#each screenshots as shot, i (shot)}
+            <KzFrame
+              image={shot}
+              title=""
+              ariaLabel={`Кадр ${i + 1} из ${screenshots.length}`}
+              icon={iconMaximize2(20)}
+              onclick={(e) => openImageLightboxGallery(screenshots, i, e.currentTarget as HTMLElement)}
+            />
+          {/each}
+        </KzRow>
+      {/if}
 
       <ReleaseVideos releaseId={id} releaseTitle={title} />
 
-      <!-- Rating block -->
-      <ReleaseRating
-        releaseId={id}
-        {grade} {hasRating} {voteCount}
-        {vote1} {vote2} {vote3} {vote4} {vote5}
-        {yourVote}
-        {watchingCount} {planCount} {completedCount} {holdOnCount} {droppedCount}
-        {canVote}
-        {isAnnounce}
-        onRefresh={refreshReleaseData}
-      />
+      {#if relatedCards.length > 0}
+        <KzRow title="Связанные" href={related?.id ? `/release/${related.id}/related?from=${id}` : undefined}>
+          {#each relatedCards as card (card.id)}
+            <KzPoster item={card} width={160} />
+          {/each}
+        </KzRow>
+      {/if}
+
+      {#if recommendedCards.length > 0}
+        <KzRow title="Похожие">
+          {#each recommendedCards as card (card.id)}
+            <KzPoster item={card} width={160} />
+          {/each}
+        </KzRow>
+      {/if}
+
+      <ReleaseCollectionLinks releaseId={id} {release} />
 
       <ReleaseFriends releaseId={id} />
 
-      <!-- Screenshots -->
-      {#if screenshots.length > 0}
-        <ReleaseScreenshots {screenshots} />
-      {/if}
-
-      <!-- Related releases -->
-      {#if relatedCards.length > 0 && related?.id}
-        <ReleaseRelated
-          releaseId={id}
-          relatedId={related.id}
-          items={relatedCards}
-        />
-      {/if}
-
-      <!-- Значки / коллекции -->
-      <ReleaseCollectionLinks releaseId={id} {release} />
-
-      <!-- Recommendations -->
-      <ReleaseRecommendations items={recommendedCards} />
-
-      <!-- Comments: блок с полем ввода есть всегда — у нового тайтла можно оставить первый комментарий -->
-      <ReleaseComments releaseId={id} {comments} totalCount={commentCount} commentsRoot={release} />
-
-      </section>
+      <!-- Внутри — общий блок комментариев (как в коллекциях и ленте); его перерисовка — этап 2 -->
+      <div class="kz-release__comments">
+        <ReleaseComments releaseId={id} {comments} totalCount={commentCount} commentsRoot={release} />
+      </div>
     </div>
   {/if}
 </div>
@@ -605,8 +624,11 @@
     margin-top: 8px;
   }
 
-  /* Старые блоки до перерисовки (задача 5) — в колонке с отступами «Кинозала» */
-  .kz-release__legacy {
+  .kz-release__comments {
     padding: 0 var(--kz-gutter);
+  }
+
+  .kz-release__comments :global(#comments) {
+    scroll-margin-top: calc(var(--kz-topbar-h) + 16px);
   }
 </style>

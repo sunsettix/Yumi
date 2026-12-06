@@ -3,7 +3,7 @@
   import { scale } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import { portal } from '../../../actions/portal';
-  import { iconChevronLeft, iconChevronRight } from '../../../components/icons';
+  import { iconChevronLeft, iconChevronRight, iconCalendar } from '../../../components/icons';
   import UiV2Tooltip from '../../../components/uikit-v2/UiV2Tooltip.svelte';
   import { fetchSchedule, findReleaseScheduleDay } from '../../../utils/schedule';
   import {
@@ -225,13 +225,14 @@
     <button
       bind:this={triggerEl}
       type="button"
-      class="release-page__meta-info-link uiv2-air-cal__trigger"
+      class="uiv2-air-cal__trigger kz-air-trigger"
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-label={triggerLabel}
       onclick={() => void toggleOpen()}
     >
-      {triggerLabel}
+      <span class="kz-air-trigger__icon" aria-hidden="true">{@html iconCalendar(15)}</span>
+      <span class="kz-air-trigger__label">{triggerLabel}</span>
     </button>
 
     {#if open}
@@ -345,3 +346,33 @@
 {:else if fallback}
   {fallback}
 {/if}
+
+<style>
+  .kz-air-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--kz-text-2);
+    font: 500 13.5px var(--kz-font);
+    cursor: pointer;
+    transition: color var(--kz-dur-fast) var(--kz-ease);
+  }
+
+  .kz-air-trigger:hover,
+  .kz-air-trigger[aria-expanded='true'] {
+    color: var(--kz-text);
+  }
+
+  .kz-air-trigger__icon {
+    display: inline-flex;
+    color: var(--kz-accent);
+  }
+
+  .kz-air-trigger__label {
+    text-decoration: underline dotted rgb(255 255 255 / 30%);
+    text-underline-offset: 4px;
+  }
+</style>

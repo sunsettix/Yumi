@@ -1,12 +1,19 @@
 <script lang="ts">
   /**
-   * Строки под связанными релизами (как в Anixart 11): «Значки», «Показать в коллекциях»,
-   * «Добавить к себе в коллекцию».
+   * «Коллекции» на странице тайтла: обложки коллекций с этим тайтлом, «Добавить к себе в коллекцию»
+   * и «Значки».
    */
+  import KzRow from '../../../components/kz/KzRow.svelte';
+  import KzFrame from '../../../components/kz/KzFrame.svelte';
+  import KzSection from '../../../components/kz/KzSection.svelte';
+  import KzButton from '../../../components/kz/KzButton.svelte';
+  import type { CollectionCardData } from '../../../components/CollectionCard.svelte';
+  import { mapCollectionCard } from '../../../utils/collection';
+  import { resolveJacksonRefs } from '../../../utils/jackson-refs';
   import { navigate } from '../../../stores/navigation';
   import { requireAuth } from '../../../stores/auth';
   import UserBadge from '../../../components/UserBadge.svelte';
-  import { iconChevronRight, iconPlus } from '../../../components/icons';
+  import { iconPlus } from '../../../components/icons';
   import type { ApiBadge } from '../../../types/api';
   import { badgeImage } from '../../../utils/badge-collection';
   import ReleaseBadgesSheet from './ReleaseBadgesSheet.svelte';
@@ -32,6 +39,27 @@
   const collectionCount = $derived(Math.max(0, Number(release.collection_count) || 0));
   const showBadges = $derived(badgeCount > 0 && !isDeleted);
 
+  /** Первые обложки коллекций — тот же запрос, что у страницы «Коллекции с тайтлом» */
+  let covers = $state<CollectionCardData[]>([]);
+  $effect(() => {
+    const id = releaseId;
+    const count = collectionCount;
+    covers = [];
+    const api = window.anixApi?.collection;
+    if (!count || isDeleted || !api?.releaseCollections) return;
+    let cancelled = false;
+    void api.releaseCollections(id, 0, 1)
+      .then((raw) => {
+        if (cancelled) return;
+        const data = resolveJacksonRefs(raw) as { content?: unknown[] } | null;
+        covers = ((data?.content ?? []) as Record<string, unknown>[]).map(mapCollectionCard).slice(0, 12);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  });
+
   function formatCount(n: number): string {
     return n.toLocaleString('ru-RU');
   }
@@ -48,47 +76,54 @@
   });
 </script>
 
-<div class="release-page__section release-links">
-  <div class="release-links__list">
+{#snippet actions()}
+  <div class="links__actions">
+    <KzButton variant="glass" size="md" icon={iconPlus(18)} label="Добавить в свою коллекцию" onclick={openAdd} />
+    {#if !covers.length && collectionCount > 0}
+      <KzButton
+        variant="glass"
+        size="md"
+        label="Все коллекции"
+        hint={formatCount(collectionCount)}
+        onclick={() => navigate(`/release/${releaseId}/collections`)}
+      />
+    {/if}
     {#if showBadges}
-      <button type="button" class="release-links__row" onclick={() => (badgesOpen = true)}>
-        <span class="release-links__title">Значки</span>
-        <span class="uiv2-card__pill">{formatCount(badgeCount)}</span>
-        <span class="release-links__end">
-          {#if badgesPreview.length}
-            <span class="release-links__badges" aria-hidden="true">
-              {#each badgesPreview as badge (badge.id)}
-                <UserBadge url={badgeImage(badge, 'static')} name={badge.name} size="md" showTooltip={false} />
-              {/each}
-            </span>
-          {/if}
-          <span class="release-links__icon">{@html iconChevronRight(20)}</span>
-        </span>
+      <button type="button" class="links__badges" onclick={() => (badgesOpen = true)}>
+        {#if badgesPreview.length}
+          <span class="links__badge-row" aria-hidden="true">
+            {#each badgesPreview as badge (badge.id)}
+              <UserBadge url={badgeImage(badge, 'static')} name={badge.name} size="md" showTooltip={false} />
+            {/each}
+          </span>
+        {/if}
+        <span>Значки</span>
+        <span class="links__count">{formatCount(badgeCount)}</span>
       </button>
     {/if}
-
-    <button
-      type="button"
-      class="release-links__row"
-      onclick={() => navigate(`/release/${releaseId}/collections`)}
-    >
-      <span class="release-links__title">Показать в коллекциях</span>
-      {#if collectionCount > 0}
-        <span class="uiv2-card__pill">{formatCount(collectionCount)}</span>
-      {/if}
-      <span class="release-links__end">
-        <span class="release-links__icon">{@html iconChevronRight(20)}</span>
-      </span>
-    </button>
-
-    <button type="button" class="release-links__row" onclick={openAdd}>
-      <span class="release-links__title">Добавить к себе в коллекцию</span>
-      <span class="release-links__end">
-        <span class="release-links__icon">{@html iconPlus(20)}</span>
-      </span>
-    </button>
   </div>
-</div>
+{/snippet}
+
+{#if covers.length}
+  <div class="links">
+    <KzRow title="Коллекции" subtitle={formatCount(collectionCount)} href={`/release/${releaseId}/collections`}>
+      {#each covers as c (c.id)}
+        <KzFrame
+          image={c.image ?? ''}
+          title={c.title}
+          label={c.releaseCount ? `${c.releaseCount} релизов` : undefined}
+          icon={null}
+          onclick={() => navigate(`/collection/${c.id}`)}
+        />
+      {/each}
+    </KzRow>
+    <div class="links__gutter">{@render actions()}</div>
+  </div>
+{:else}
+  <KzSection title="Коллекции">
+    {@render actions()}
+  </KzSection>
+{/if}
 
 {#if badgesOpen}
   <ReleaseBadgesSheet {releaseId} total={badgeCount} onClose={() => (badgesOpen = false)} />
@@ -98,88 +133,56 @@
   <ReleaseAddToCollectionSheet {releaseId} {release} onClose={() => (addOpen = false)} />
 {/if}
 
-<style lang="scss">
-  .release-links__list {
+<style>
+  .links {
     display: flex;
     flex-direction: column;
+    gap: 16px;
   }
 
-  .release-links__row {
+  .links__gutter {
+    padding: 0 var(--kz-gutter);
+  }
+
+  .links__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
-    width: 100%;
-    min-width: 0;
-    min-height: 3.5rem;
-    padding: 0.55rem 0.75rem;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--uikit-v2-text);
-    font: inherit;
-    text-align: left;
+    gap: 10px;
+  }
+
+  .links__badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 14px 0 8px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    border-radius: var(--kz-radius-sm);
+    background: rgb(255 255 255 / 10%);
+    color: var(--kz-text);
+    font: 600 14px var(--kz-font);
     cursor: pointer;
-    transition: background-color 0.16s ease;
-
-    & + & {
-      position: relative;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        right: 0.75rem;
-        left: 0.75rem;
-        border-top: 1px solid var(--uiv2-border-subtle);
-      }
-    }
-
-    &:hover {
-      background: var(--uiv2-hover-bg);
-
-      .release-links__icon {
-        color: var(--uikit-v2-text);
-      }
-    }
-
-    &:hover::before,
-    &:hover + .release-links__row::before {
-      opacity: 0;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--uikit-v2-accent);
-      outline-offset: -2px;
-    }
+    backdrop-filter: blur(var(--kz-blur));
+    transition: background-color var(--kz-dur-fast) var(--kz-ease);
   }
 
-  .release-links__title {
-    min-width: 0;
-    overflow: hidden;
-    font-size: 1rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .links__badges:hover {
+    background: rgb(255 255 255 / 16%);
   }
 
-  .release-links__end {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-left: auto;
-    flex: 0 0 auto;
+  .links__badges:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 3px;
   }
 
-  .release-links__badges {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  .links__badge-row {
+    display: inline-flex;
+    gap: 4px;
   }
 
-  .release-links__icon {
-    display: grid;
-    place-items: center;
-    color: var(--uiv2-fg-muted);
-    transition: color 0.16s ease;
+  .links__count {
+    color: var(--kz-text-2);
+    font-weight: 500;
   }
 </style>

@@ -114,8 +114,8 @@
 
 {#if auth}
   <div
-    class="release-page__section release-page__friends"
-    class:release-page__friends--hidden={!reveal}
+    class="kz-friends"
+    class:kz-friends--hidden={!reveal}
     bind:this={sectionEl}
     aria-hidden={!reveal}
   >
@@ -130,3 +130,20 @@
     {/if}
   </div>
 {/if}
+
+<style>
+  .kz-friends {
+    min-width: 0;
+    padding: 0 var(--kz-gutter);
+  }
+
+  /* Пока друзья не найдены, блок занимает ноль места, но остаётся целью IntersectionObserver */
+  .kz-friends--hidden {
+    height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+</style>
