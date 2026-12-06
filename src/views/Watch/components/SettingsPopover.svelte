@@ -280,6 +280,7 @@
   {anchor}
   {items}
   wide
+  menuClass="kz-player-menu"
   placement="anchor"
   onClose={onclose}
   onSelect={onSelect}

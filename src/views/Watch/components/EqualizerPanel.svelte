@@ -286,7 +286,7 @@
   }
 
   .eq-band--level .eq-band__fill {
-    background: #fff;
+    background: var(--kz-accent);
   }
 
   .eq-band--level .eq-band__input {
@@ -348,7 +348,7 @@
     bottom: 0;
     height: var(--eq-fill, 50%);
     border-radius: 999px;
-    background: #fff;
+    background: var(--kz-accent);
   }
 
   .eq-band__zero {

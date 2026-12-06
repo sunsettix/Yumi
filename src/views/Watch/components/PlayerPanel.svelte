@@ -341,9 +341,10 @@
     pointer-events: auto;
   }
 
+  /* В окне плеера сверху его заголовок — панель начинается под ним */
   .kz-panel {
     position: absolute;
-    top: 0;
+    top: var(--player-chrome-top, 0px);
     right: 0;
     bottom: 0;
     z-index: 6;

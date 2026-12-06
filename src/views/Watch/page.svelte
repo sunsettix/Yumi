@@ -55,7 +55,7 @@
   import NextEpisodePreview from './components/NextEpisodePreview.svelte';
   import ResumePrompt from './components/ResumePrompt.svelte';
   import { WatchResume } from './_useWatchResume.svelte';
-  import UiV2Button from '../../components/uikit-v2/UiV2Button.svelte';
+  import KzButton from '../../components/kz/KzButton.svelte';
   import { registerPlayerMuteToggle } from './core/player-mute';
   import type { PlayerChromeProps } from './shells/PlayerChrome.svelte';
   import { mapReleaseRawToCard } from '../../utils/release-card';
@@ -3978,20 +3978,12 @@
             <p class="watch-page__pip-standby-note">Видео сейчас в отдельном окне. Anime4K в режиме PiP не работает и включится снова, когда плеер вернётся сюда.</p>
             <div class="watch-page__pip-standby-actions">
               {#if pipHidden}
-                <button type="button" class="watch-page__open-browser" onclick={() => { void showPipWindow(); }}>
-                  Показать окно
-                </button>
+                <KzButton variant="glass" size="md" label="Показать окно" onclick={() => { void showPipWindow(); }} />
               {:else}
-                <button type="button" class="watch-page__open-browser" onclick={() => { void hidePipWindow(); }}>
-                  Скрыть окно
-                </button>
+                <KzButton variant="glass" size="md" label="Скрыть окно" onclick={() => { void hidePipWindow(); }} />
               {/if}
-              <button type="button" class="watch-page__open-browser" onclick={() => { void exitPip({ osd: true }); }}>
-                Вернуть сюда
-              </button>
-              <button type="button" class="watch-page__open-browser" onclick={() => { void exitPip({ fullscreen: true, osd: true }); }}>
-                Полный экран
-              </button>
+              <KzButton variant="primary" size="md" label="Вернуть сюда" onclick={() => { void exitPip({ osd: true }); }} />
+              <KzButton variant="glass" size="md" label="Полный экран" onclick={() => { void exitPip({ fullscreen: true, osd: true }); }} />
             </div>
           </div>
         {/if}
@@ -4002,7 +3994,10 @@
               <img class="watch-page__poster-img" src={posterUrl} alt="" />
             {/if}
           </div>
-          <div class="watch-page__player-loading" role="status">Загрузка…</div>
+          <div class="watch-page__player-loading" role="status">
+            <span class="watch-page__sr-only">Загрузка…</span>
+            <span class="watch-page__loading-bar" aria-hidden="true"></span>
+          </div>
         {/if}
 
       </div>
@@ -4022,19 +4017,9 @@
             {/if}
           </p>
           <div class="watch-page__player-error-actions">
-            <UiV2Button
-              label="Попробовать снова"
-              size="md"
-              variant="chrome"
-              onclick={retryCurrentPlayback}
-            />
+            <KzButton variant="glass" size="md" label="Попробовать снова" onclick={retryCurrentPlayback} />
             {#if playbackAlt}
-              <UiV2Button
-                label={playbackAltLabel(playbackAlt)}
-                size="md"
-                variant="primary"
-                onclick={acceptPlaybackAlt}
-              />
+              <KzButton variant="primary" size="md" label={playbackAltLabel(playbackAlt)} onclick={acceptPlaybackAlt} />
             {/if}
           </div>
         </div>

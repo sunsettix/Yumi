@@ -85,6 +85,8 @@
     emptyLabel?: string;
     /** Шире обычного меню (длинные названия, слайдер на корне) */
     wide?: boolean;
+    /** Класс на корне меню — локальная тема (например, стекло плеера) */
+    menuClass?: string;
     /** Триггер: клик по нему не считается click-outside */
     anchor?: HTMLElement | null;
     /** Клик по trailingIcon */
@@ -119,6 +121,7 @@
     searchInputMode = 'text',
     emptyLabel = 'Нет результатов',
     wide = false,
+    menuClass = '',
     anchor = null,
     onTrailingClick,
     sheet = false,
@@ -1227,7 +1230,7 @@
     </div>
   </div>
 {:else if open}
-  <div class="uiv2-popup-menu" use:portal aria-hidden="false">
+  <div class="uiv2-popup-menu {menuClass}" use:portal aria-hidden="false">
     <div
       bind:this={panelEl}
       class="uiv2-popup-menu__panel"
