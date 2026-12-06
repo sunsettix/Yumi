@@ -427,6 +427,8 @@
     padding: 0 20px 20px;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-color: rgb(255 255 255 / 18%) transparent;
+    scrollbar-width: thin;
   }
 
   .kz-panel__caption {
