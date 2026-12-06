@@ -6,10 +6,12 @@
     scrollId?: string;
     extraClass?: string;
     noPadding?: boolean;
+    /** Содержимое начинается под верхней панелью (герой главной); иначе — ниже неё. */
+    underTopBar?: boolean;
     children?: Snippet;
   }
 
-  let { scrollId = 'content', extraClass, noPadding = false, children }: Props = $props();
+  let { scrollId = 'content', extraClass, noPadding = false, underTopBar = false, children }: Props = $props();
 
   const pageClass = $derived(
     [
@@ -17,6 +19,7 @@
       'uiv2-scroll-area',
       'uiv2-scroll-area--y',
       !noPadding ? 'page--padded' : '',
+      !underTopBar ? 'page--below-topbar' : '',
       extraClass ?? '',
     ]
       .filter(Boolean)

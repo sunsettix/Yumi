@@ -24,7 +24,6 @@
   import { settingsModalOpen, notificationsModalOpen, watchModalOpen, watchModalReleaseId, watchModalReleaseTitle, isPlayerWindowOpen } from './stores/modals';
   import { getPath, getSearchParams } from './router';
   import { captureActiveScroll, hasActiveScrollKey, resetScrollAfterRouteChange } from './stores/view-state';
-  import { getSidebarDefaultNavHref } from './prefs';
   import { initTabNavigation, recordTabNavigation } from './stores/tab-navigation';
   import { initTooltipSystem } from './utils/body-tooltip';
   import { initBookmarksChangeSync } from './utils/favorites-events';
@@ -41,6 +40,7 @@
   import Login from './views/Login.svelte';
   import Home from './views/Home.svelte';
   import Overview from './views/Overview.svelte';
+  import Schedule from './views/Schedule.svelte';
   import Feed from './views/Feed.svelte';
   import FeedComposerWindow from './views/FeedComposerWindow.svelte';
   import Popular from './views/Popular.svelte';
@@ -305,16 +305,6 @@
     seedAnixHistory();
     const stopBookmarksSync = initBookmarksChangeSync();
 
-    // Стартовый раздел из настроек навигации (только если открыли «корень»).
-    {
-      const bootPath = getPath();
-      const defaultHref = getSidebarDefaultNavHref();
-      if ((bootPath === '/' || bootPath === '') && defaultHref !== '/') {
-        replacePath(defaultHref);
-        path = getPath();
-        currentPath.set(path);
-      }
-    }
 
     if (!window.anixApi) {
       authReady.set(true);
@@ -546,7 +536,7 @@
     {:else if path === '/overview/popular'}
       <Popular />
     {:else if path === '/schedule'}
-      <Overview />
+      <Schedule />
     {:else if path === '/collections/my'}
       <CollectionsList mine />
     {:else if path === '/collections'}

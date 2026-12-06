@@ -36,11 +36,26 @@
 
 .page--padded {
   --page-scroll-padding: 1.5rem;
+  --page-pad-top: 1.5rem;
+}
+
+/* Верхняя панель лежит поверх прокрутки: содержимое начинается ниже неё и уходит под стекло при прокрутке */
+.page--below-topbar {
+  --page-sticky-offset: var(--kz-topbar-h);
+}
+
+.page--below-topbar > .page__scroll {
+  padding-top: calc(var(--kz-topbar-h) + var(--page-pad-top, 0px));
+}
+
+.page--below-topbar > .uiv2-scroll-area__v-track {
+  top: var(--kz-topbar-h);
 }
 
 /* Лента сама задаёт боковые gutter — сверху как у остальных страниц */
 .page--feed {
   --page-scroll-padding: 1.5rem 0 0;
+  --page-pad-top: 1.5rem;
 }
 
 @media (max-width: 768px) {

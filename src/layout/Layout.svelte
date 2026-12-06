@@ -18,15 +18,11 @@
   import CommentsPanel from '../components/CommentsPanel.svelte';
   import SettingsModal from '../components/SettingsModal.svelte';
   import SidebarPanelResizeHandle from '../components/SidebarPanelResizeHandle.svelte';
-  import SidebarPins from '../components/SidebarPins.svelte';
-  import SidebarNavigation, { type SidebarDrag } from '../components/SidebarNavigation.svelte';
-  import SidebarNavRail from '../components/SidebarNavRail.svelte';
   import Page from '../components/Page.svelte';
   import UiV2Tooltip from '../components/uikit-v2/UiV2Tooltip.svelte';
   import UiV2MediaLightbox from '../components/uikit-v2/UiV2MediaLightbox.svelte';
   import { feedMediaLightbox } from '../utils/feed-media-lightbox';
   import { requestOpenExternal } from '../utils/external-link';
-  import { initSidebarPins } from '../stores/sidebar-pins';
   import {
     profilePanelOpen,
     profilePanelUserId,
@@ -47,12 +43,8 @@
     setProfilePanelWidthPx,
     setSettingsPanelWidthPx,
     setSchedulePanelWidthPx,
-    getSidebarNavChromeSide,
-    getSidebarNavEntriesForSide,
-    getSidebarPinsPlacement,
-    type SidebarNavRailEntry,
   } from '../prefs';
-  import { SIDEBAR_NAV_ITEMS, type SidebarPinsPlacement } from '../constants/sidebar-nav';
+  import { TOP_NAV } from '../lib/kinozal/nav';
   import { isMac } from '../utils/platform';
 
   interface Props {
@@ -63,36 +55,25 @@
 
   let { children, currentPath = '/', onConnectionRetry }: Props = $props();
 
-  let leftNavEntries = $state<SidebarNavRailEntry[]>(getSidebarNavEntriesForSide('left'));
-  let rightNavEntries = $state<SidebarNavRailEntry[]>(getSidebarNavEntriesForSide('right'));
-  let pinsPlacement = $state<SidebarPinsPlacement>(getSidebarPinsPlacement());
-  let navChromeSide = $state<'left' | 'right'>(getSidebarNavChromeSide());
-  let draggingNavigation = $state<SidebarDrag | null>(null);
-  const showLeftSidebar = $derived(leftNavEntries.length > 0 || pinsPlacement === 'left');
-  const showRightSidebar = $derived(rightNavEntries.length > 0 || pinsPlacement === 'right');
+  /** Разделы для меню «Переход» на macOS и для трея: верхнее меню плюс загрузки. */
+  const MENU_SECTIONS = [...TOP_NAV, { id: 'downloads', label: 'Загрузки', href: '/downloads' }];
 
-  function syncSidebarNavPrefs() {
-    leftNavEntries = getSidebarNavEntriesForSide('left');
-    rightNavEntries = getSidebarNavEntriesForSide('right');
-    navChromeSide = getSidebarNavChromeSide();
-  }
+  /** Верхняя панель становится стеклянной, когда содержимое прокручено под неё. */
+  let topbarSolid = $state(false);
+  let contentScrollEl: HTMLElement | null = null;
 
-  function syncPinsPlacement() {
-    pinsPlacement = getSidebarPinsPlacement();
+  function syncTopbar() {
+    topbarSolid = (contentScrollEl?.scrollTop ?? 0) > 8;
   }
 
   onMount(() => {
     const cleanupDl = downloads.init();
-    const cleanupPins = initSidebarPins();
-    syncSidebarNavPrefs();
-    syncPinsPlacement();
-    window.addEventListener('anix:sidebarNavPrefsChanged', syncSidebarNavPrefs);
-    window.addEventListener('anix:sidebarPinsPrefsChanged', syncPinsPlacement);
+    contentScrollEl = document.getElementById('content');
+    contentScrollEl?.addEventListener('scroll', syncTopbar, { passive: true });
+    syncTopbar();
     return () => {
       cleanupDl?.();
-      cleanupPins();
-      window.removeEventListener('anix:sidebarNavPrefsChanged', syncSidebarNavPrefs);
-      window.removeEventListener('anix:sidebarPinsPrefsChanged', syncPinsPlacement);
+      contentScrollEl?.removeEventListener('scroll', syncTopbar);
     };
   });
 
@@ -442,11 +423,6 @@
     settingsCloseTimer = setTimeout(finishSettingsClose, SCHEDULE_ANIM_MS + 50);
   }
 
-  function toggleSchedule() {
-    if (scheduleVisible && scheduleActive) closeSchedule();
-    else openSchedule();
-  }
-
   function onScheduleTransitionEnd(e: TransitionEvent) {
     if (e.target !== e.currentTarget) return;
     if (e.propertyName !== 'width') return;
@@ -467,6 +443,8 @@
 
   const isChatPage = $derived(/^\/announcement\/[^/]+\/chat$/.test(currentPath ?? ''));
   const isFeedPage = $derived((currentPath ?? '') === '/feed');
+  /** Главная: герой уходит под верхнюю панель, без отступов страницы. */
+  const isHeroPage = $derived((currentPath ?? '/') === '/');
   const pageExtraClass = $derived(
     [isChatPage ? 'page--chat' : '', isFeedPage ? 'page--feed' : '']
       .filter(Boolean)
@@ -474,11 +452,10 @@
   );
   const mediaPreviewOpen = $derived($feedMediaLightbox != null);
 
+  // Новый маршрут начинается сверху: панель снова прозрачная, пока страница не прокручена.
   $effect(() => {
-    if (currentPath === '/schedule') {
-      openSchedule();
-      navigate('/overview');
-    }
+    void currentPath;
+    requestAnimationFrame(syncTopbar);
   });
 
   $effect(() => {
@@ -528,14 +505,14 @@
       if (detail?.action === 'back') return goBack();
       if (detail?.action === 'forward') return goForward();
       if (detail?.action) return void runTrayAction(detail.action, detail.profileId);
-      const item = SIDEBAR_NAV_ITEMS.find((i) => i.id === detail?.id);
+      const item = MENU_SECTIONS.find((i) => i.id === detail?.id);
       if (!item) return;
       if (item.href === '/bookmarks' && !requireAuth()) return;
       navigateSidebarTab(item.href);
     };
     window.addEventListener('app:menuNavigate', onMenuNavigate);
     if (isMac) {
-      window.electron?.setAppMenuNav?.(SIDEBAR_NAV_ITEMS.map(({ id, label }) => ({ id, label })));
+      window.electron?.setAppMenuNav?.(MENU_SECTIONS.map(({ id, label }) => ({ id, label })));
     }
     window.dispatchEvent(new CustomEvent('app:menuReady'));
 
@@ -587,77 +564,24 @@
   }
 </script>
 
-{#snippet sidebarChrome(_side: 'left' | 'right')}
-  <div class="sidebar__bottom"></div>
-{/snippet}
-
 <div class="layout">
+  <main class="layout__main" class:layout__main--hero={isHeroPage}>
+    <Page scrollId="content" extraClass={pageExtraClass} noPadding={isFeedPage || isHeroPage} underTopBar={isHeroPage}>
+      {@render children?.()}
+    </Page>
+  </main>
+
   <TitleBar
-    onSchedule={toggleSchedule}
-    scheduleOpen={scheduleActive}
+    {currentPath}
+    solid={topbarSolid}
     onNotifications={() => {
       if (!requireAuth()) return;
       toggleNotificationsModal();
     }}
     onSettings={() => openSettingsModal()}
-    settingsOpen={settingsActive}
     onProfile={onProfileClick}
     {onConnectionRetry}
   />
-
-
-  <div class="layout__body">
-    {#if showLeftSidebar || draggingNavigation}
-      <div class="sidebar-column">
-        <SidebarNavigation side="left" bind:dragging={draggingNavigation}>
-          <SidebarNavRail
-            entries={leftNavEntries}
-            {currentPath}
-            side="left"
-            onNavigate={closeSchedule}
-          />
-          {#if pinsPlacement === 'left'}
-            <SidebarPins currentPath={currentPath} side="left" />
-          {/if}
-          {#if navChromeSide === 'left'}
-            {@render sidebarChrome('left')}
-          {/if}
-        </SidebarNavigation>
-      </div>
-    {/if}
-
-    <main class="layout__main">
-      <div class="content-panel" class:content-panel--with-right={showRightSidebar}
-        class:content-panel--without-left={!showLeftSidebar && !draggingNavigation}>
-        <div class="content-panel__body">
-          <Page scrollId="content" extraClass={pageExtraClass} noPadding={isFeedPage}>
-            {@render children?.()}
-          </Page>
-        </div>
-      </div>
-    </main>
-
-    {#if showRightSidebar || draggingNavigation}
-      <div class="sidebar-column sidebar-column--right">
-        <SidebarNavigation side="right" bind:dragging={draggingNavigation}>
-          <SidebarNavRail
-            entries={rightNavEntries}
-            {currentPath}
-            side="right"
-            onNavigate={closeSchedule}
-          />
-          {#if pinsPlacement === 'right'}
-            <SidebarPins currentPath={currentPath} side="right" />
-          {:else if navChromeSide !== 'right'}
-            <div class="sidebar__spacer" aria-hidden="true"></div>
-          {/if}
-          {#if navChromeSide === 'right'}
-            {@render sidebarChrome('right')}
-          {/if}
-        </SidebarNavigation>
-      </div>
-    {/if}
-  </div>
 
   {#if scheduleVisible || (profileVisible && panelUserId) || settingsVisible || (commentsVisible && commentsTarget)}
     <button

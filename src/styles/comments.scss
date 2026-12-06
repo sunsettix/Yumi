@@ -956,7 +956,7 @@ $anix-comment-thread-color: color-mix(in srgb, $color-border 85%, transparent);
   // Отдельная страница: шапка и вкладки закреплены вместе
   .profile-comments__sticky--page {
     position: sticky;
-    top: calc(-1 * var(--page-scroll-padding, 0rem));
+    top: calc(var(--page-sticky-offset, 0px) - var(--page-scroll-padding, 0rem));
     z-index: 12;
     display: block;
     background: var(--uikit-v2-bg);

@@ -3169,7 +3169,7 @@ $auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   gap: 0.75rem;
   position: sticky;
   // влезает — у верхнего края, нет — нижним краем к низу окна; считается в ReleaseHead
-  top: var(--release-aside-sticky-top, 0.75rem);
+  top: calc(var(--page-sticky-offset, 0px) + var(--release-aside-sticky-top, 0.75rem));
   align-self: start;
   min-width: 0;
 }
