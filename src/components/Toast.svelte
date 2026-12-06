@@ -1,56 +1,124 @@
 <script lang="ts">
   import { toasts } from '../stores/toast';
+  import { iconCheck, iconInfo, iconX } from './icons';
+
+  const ICONS = { ok: iconCheck(14), err: iconX(14), info: iconInfo(14) } as const;
 </script>
 
-<div class="toast-container">
+<div class="kz-toasts" role="status" aria-live="polite">
   {#each $toasts as t (t.id)}
-    <div class="toast toast--{t.type}">
-      {#if t.type === 'ok'}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-      {:else if t.type === 'err'}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      {:else}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      {/if}
-      <span>{t.message}</span>
+    <div class="kz-toast kz-toast--{t.type}" class:kz-toast--leaving={t.leaving}>
+      <span class="kz-toast__icon" aria-hidden="true">{@html ICONS[t.type]}</span>
+      <span class="kz-toast__text">{t.message}</span>
     </div>
   {/each}
 </div>
 
 <style>
-  .toast-container {
+  .kz-toasts {
     position: fixed;
-    bottom: 24px;
+    bottom: 28px;
     left: 50%;
-    transform: translateX(-50%);
+    z-index: 10001;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    z-index: 10001;
+    transform: translateX(-50%);
     pointer-events: none;
   }
 
-  .toast {
+  .kz-toast {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-size: 0.875rem;
+    gap: 10px;
+    max-width: min(560px, calc(100vw - 48px));
+    padding: 10px 18px 10px 10px;
+    border: 1px solid var(--kz-border);
+    border-radius: 14px;
+    background: rgb(16 16 20 / 82%);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+    color: var(--kz-text);
+    font-family: var(--kz-font);
+    font-size: 14px;
     font-weight: 500;
-    color: #fff;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 4px 24px rgba(0,0,0,.35);
-    animation: toast-in 0.2s ease;
+    line-height: 1.35;
+    backdrop-filter: blur(var(--kz-blur));
+    animation: kz-toast-in 220ms var(--kz-ease) both;
   }
 
-  .toast--ok   { background: rgba(34, 197, 94, 0.88); }
-  .toast--err  { background: rgba(239, 68, 68, 0.88); }
-  .toast--info { background: rgba(99, 102, 241, 0.88); }
+  .kz-toast--leaving {
+    animation: kz-toast-out 180ms var(--kz-ease) both;
+  }
 
-  @keyframes toast-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
+  .kz-toast__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 8%);
+    color: var(--kz-text-2);
+  }
+
+  .kz-toast--ok .kz-toast__icon {
+    background: rgb(var(--kz-accent-rgb) / 18%);
+    color: var(--kz-accent);
+  }
+
+  .kz-toast--err .kz-toast__icon {
+    background: rgb(255 107 91 / 18%);
+    color: #ff6b5b;
+  }
+
+  .kz-toast__text {
+    overflow-wrap: anywhere;
+  }
+
+  @keyframes kz-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes kz-toast-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kz-toast {
+      animation-name: kz-fade-in;
+    }
+
+    .kz-toast--leaving {
+      animation-name: kz-fade-out;
+    }
+
+    @keyframes kz-fade-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes kz-fade-out {
+      to {
+        opacity: 0;
+      }
+    }
   }
 </style>

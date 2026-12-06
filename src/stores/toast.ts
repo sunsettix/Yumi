@@ -1,19 +1,26 @@
 import { writable } from 'svelte/store';
+import {
+  TOAST_EXIT_MS,
+  markLeaving,
+  pushToast,
+  removeToast,
+  type ToastItem,
+  type ToastType,
+} from '../lib/kinozal/toast';
 
-export interface Toast {
-  id: number;
-  message: string;
-  type: 'ok' | 'err' | 'info';
-}
+export type Toast = ToastItem;
 
 export const toasts = writable<Toast[]>([]);
 
 let _id = 0;
 
-export function showToast(message: string, type: Toast['type'] = 'ok', duration = 3000): void {
+export function showToast(message: string, type: ToastType = 'ok', duration = 3000): void {
   const id = ++_id;
-  toasts.update(t => [...t, { id, message, type }]);
+  toasts.update((t) => pushToast(t, { id, message, type }));
   setTimeout(() => {
-    toasts.update(t => t.filter(x => x.id !== id));
+    toasts.update((t) => markLeaving(t, id));
+    setTimeout(() => {
+      toasts.update((t) => removeToast(t, id));
+    }, TOAST_EXIT_MS);
   }, duration);
 }
