@@ -196,14 +196,15 @@
   <button
     bind:this={triggerEl}
     type="button"
-    class="release-page__actions-chip release-page__actions-chip--more {className}"
-    class:release-page__actions-chip--pressed={open}
+    class="kz-more-btn {className}"
+    class:kz-more-btn--pressed={open}
     aria-label="Ещё"
+    title="Названия, ID и ссылка"
     aria-haspopup="menu"
     aria-expanded={open}
     onclick={toggle}
   >
-    <span class="release-page__actions-chip-icon" aria-hidden="true">{@html iconMoreHorizontal(20)}</span>
+    <span class="kz-more-btn__icon" aria-hidden="true">{@html iconMoreHorizontal(20)}</span>
   </button>
 
   <UiV2PopupMenu
@@ -308,3 +309,48 @@
     </div>
   {/if}
 {/if}
+
+<style>
+  /* Круглая стеклянная кнопка, как KzButton round lg */
+  .kz-more-btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: var(--kz-radius-lg);
+    background: rgb(255 255 255 / 6%);
+    color: var(--kz-text);
+    cursor: pointer;
+    backdrop-filter: blur(var(--kz-blur));
+    transition:
+      background-color var(--kz-dur-fast) var(--kz-ease),
+      transform var(--kz-dur-fast) var(--kz-ease);
+  }
+
+  .kz-more-btn:hover,
+  .kz-more-btn--pressed {
+    background: rgb(255 255 255 / 12%);
+  }
+
+  .kz-more-btn:active {
+    transform: scale(0.97);
+  }
+
+  .kz-more-btn:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 3px;
+  }
+
+  .kz-more-btn__icon {
+    display: inline-flex;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kz-more-btn:active {
+      transform: none;
+    }
+  }
+</style>

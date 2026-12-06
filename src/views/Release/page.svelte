@@ -7,8 +7,7 @@
   import { buildPosterUrl, buildScreenshotUrl, toPosterDisplayUrl } from '../../utils/posterUrl';
   import { setDiscordContext, refreshDiscordPresence } from '../../services/discord-presence';
   import { loadContinueTarget, type ContinueTarget } from '../../services/watch-continue';
-  import type { SelectOption } from '../../components/select';
-  import { LIST_STATUSES, type ListStatusId } from './_types';
+  import type { ListStatusId } from './_types';
   import type { ReleaseMetaInfoRow } from './_metaInfo';
   import {
     buildCategorySegments,
@@ -19,15 +18,17 @@
   } from './_metaInfo';
   import {
     getAgeRateText, getSeasonName, stripHtmlToText, sanitizeRichHtml,
-    numToStatusId, ratingHue, mapCardData, formatEpisodeAdded,
+    numToStatusId, ratingHue, mapCardData,
   } from './_utils';
   import { isReleaseAnnounce, formatReleaseEpisodes } from '../../utils/release-card';
   import ReleaseEpisodes from './components/ReleaseEpisodes.svelte';
+  import ReleaseHero from './components/ReleaseHero.svelte';
+  import { releaseBackdropSource, releaseKicker, watchCta } from '../../lib/kinozal/release';
+  import { heroMeta } from '../../lib/kinozal/hero';
   import { useReleaseEpisodes } from './_useReleaseEpisodes.svelte';
-  import { ReleaseHead, ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseRelated, ReleaseCollectionLinks, ReleaseRecommendations, ReleaseScreenshots, ReleaseComments } from './components';
+  import { ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseRelated, ReleaseCollectionLinks, ReleaseRecommendations, ReleaseScreenshots, ReleaseComments } from './components';
   import { notifyFavoritesChanged } from '../../utils/favorites-events';
   import { applyReleaseListStatus } from '../../utils/release-list-status';
-  import { extractHistoryEpisodeInfo } from '../../utils/historyFormat';
   import UiV2ContentRetryOverlay from '../../components/uikit-v2/UiV2ContentRetryOverlay.svelte';
   import { headlineFromLoadError } from '../../utils/content-load-error';
   import ReleaseEpisodeNotifyModal from '../../components/ReleaseEpisodeNotifyModal.svelte';
@@ -49,8 +50,6 @@
   let isFavorite  = $state(false);
   let favoritesCount = $state(0);
   let currentStatus  = $state<ListStatusId | null>(null);
-  let descCollapsed  = $state(true);
-  let historyResume  = $state<{ episode: string; dubber: string } | null>(null);
   let notifyCount = $state(0);
   let notifyOpen = $state(false);
   let notifyBusy = $state(false);
@@ -58,60 +57,6 @@
   let notifyCatalog = $state<VoiceoverTypeOption[]>([]);
   /** Колокольчик только в режиме «По выбранным релизам». */
   let showNotifyBell = $state(false);
-
-  function readResumeInfo(raw: Record<string, unknown> | null | undefined) {
-    if (!raw) return { episode: '', dubber: '' };
-
-    const lastEpisode = raw.last_view_episode as Record<string, unknown> | undefined;
-    const releaseRaw = (raw.release as Record<string, unknown> | undefined) ?? raw;
-    const categoryName = String(
-      (releaseRaw.category as { name?: string } | undefined)?.name ?? '',
-    );
-    const episodesTotal = typeof releaseRaw.episodes_total === 'number'
-      ? releaseRaw.episodes_total
-      : null;
-    const nested = extractHistoryEpisodeInfo(lastEpisode, {
-      isFilm: /фильм|movie|film/i.test(categoryName),
-      episodesTotal,
-    });
-    const fromNested = String(nested.episodeLabel ?? '').trim();
-    const rawEpisode = String(raw.last_view_episode_name ?? '').trim();
-    // Prefer episode object (name / corrected display). Raw name is often just "0".
-    let episode = fromNested;
-    if (!episode && rawEpisode) {
-      episode = /^\d+(?:[.,]\d+)?$/.test(rawEpisode)
-        ? `${rawEpisode} серия`
-        : rawEpisode;
-    }
-
-    const source = lastEpisode?.source as Record<string, unknown> | undefined;
-    const sourceDubber = source?.dubber as Record<string, unknown> | undefined;
-    const sourceType = source?.type as Record<string, unknown> | undefined;
-    const dubber = String(
-      raw.last_view_episode_type_name
-      ?? sourceDubber?.name
-      ?? sourceType?.name
-      ?? nested.dubberLabel
-      ?? '',
-    ).trim();
-
-    return { episode, dubber };
-  }
-
-  async function loadHistoryResume(releaseId: number) {
-    if (!window.anixApi?.history?.all) return null;
-
-    // Обычно нужный релиз находится на первой странице. Несколько страниц
-    // нужны для тайтлов, которые пользователь смотрел чуть раньше.
-    for (let page = 0; page < 6; page += 1) {
-      const response = await window.anixApi.history.all(page) as Record<string, unknown>;
-      const content = (response?.content ?? response?.releases ?? []) as Record<string, unknown>[];
-      const match = content.find((item) => Number(item.id ?? (item.release as Record<string, unknown> | undefined)?.id) === releaseId);
-      if (match) return readResumeInfo(match);
-      if (content.length === 0 || response?.last === true) break;
-    }
-    return null;
-  }
 
   // ── Derived: poster ────────────────────────────────────────────────────────
   const posterUrl = $derived.by(() => {
@@ -135,7 +80,6 @@
   const desc          = $derived((release?.description ?? '') as string);
   const descClean     = $derived(desc ? stripHtmlToText(desc) : '');
   const descHtml      = $derived(desc ? sanitizeRichHtml(desc) : '');
-  const descNeedsTruncate = $derived(descClean.length > 300);
   const noteHtml      = $derived.by(() => {
     if (release?.is_view_blocked) return '';
     return release?.note ? sanitizeRichHtml(release.note as string) : '';
@@ -181,7 +125,6 @@
   const isAdult      = $derived(!!(release?.is_adult));
   const ageRatingRaw = $derived(release?.age_rating as number | string | undefined);
   const ageRateText  = $derived(isAdult ? '18+' : getAgeRateText(ageRatingRaw));
-  const ageIsRestricted = $derived(ageRateText === '16+' || ageRateText === '18+');
   const duration     = $derived(release?.duration   as number | null | undefined);
   const season       = $derived(release?.season     as number | null | undefined);
   const seasonName   = $derived(getSeasonName(season));
@@ -209,14 +152,6 @@
     }
   }
 
-  const resumeInfo = $derived.by(() => {
-    const fromRelease = readResumeInfo(release);
-    return {
-      episode: historyResume?.episode || fromRelease.episode,
-      dubber: historyResume?.dubber || fromRelease.dubber,
-    };
-  });
-
   const airedText = $derived.by(() => {
     if (airedOnDate && airedOnDate > 0) {
       const d = new Date(airedOnDate * 1000);
@@ -226,25 +161,37 @@
     return releaseDate;
   });
 
-  const playBtnText     = $derived.by(() => {
-    if (isViewBlocked || hasEpisodesReleased) {
-      if (continueTarget) return 'Продолжить';
-      if (resumeInfo.episode && resumeInfo.dubber) {
-        return `${resumeInfo.episode} · ${resumeInfo.dubber}`;
-      }
-      if (resumeInfo.episode) return `Продолжить · ${resumeInfo.episode}`;
-      if (resumeInfo.dubber) return `Продолжить · ${resumeInfo.dubber}`;
-      return 'Воспроизвести';
-    }
-    return airedText ? `${airedText}` : 'Скоро';
+  // ── Derived: hero ─────────────────────────────────────────────────────────
+  const episodesCtl = useReleaseEpisodes(() => id, () => continueTarget, () => title);
+  const heroKicker = $derived(release ? releaseKicker(release) : null);
+  const heroBackdrop = $derived.by(() => {
+    const src = release ? releaseBackdropSource(release) : null;
+    if (!src) return null;
+    const url = src.kind === 'shot' ? buildScreenshotUrl(src.path) : buildPosterUrl(src.path);
+    return url ? { src: url, kind: src.kind } : null;
   });
-  const playBtnDisabled = $derived(!isViewBlocked && !hasEpisodesReleased);
-
-  const episodeAddedText = $derived.by(() => {
-    if (playBtnDisabled) return null;
-    if (continueTarget) return continueTarget.label;
-    return formatEpisodeAdded(release?.episode_last_update);
+  const heroMetaVal = $derived.by(() => {
+    if (!release) return null;
+    const m = heroMeta(release);
+    // Серии онгоинга уже в метке; у фильма считать нечего
+    const total = episodesTotal ?? episodesReleased ?? 0;
+    m.episodes = heroKicker?.includes(' эп') || total <= 1 ? null : `${total} эп`;
+    m.age = ageRateText || m.age;
+    return m;
   });
+  const episodesReady = $derived(episodesCtl.status === 'ready' && !!episodesCtl.next);
+  const heroCta = $derived.by(() => {
+    const st = episodesCtl.status;
+    const canPlay = st === 'ready'
+      ? !!episodesCtl.next
+      : st === 'empty' ? false : isViewBlocked || hasEpisodesReleased;
+    return watchCta({
+      canPlay,
+      episodeNumber: st === 'ready' ? episodesCtl.next?.number ?? null : null,
+      airedText,
+    });
+  });
+  const showAirCalendar = $derived(statusId === 2 || statusId === 3 || /^выходит$/i.test(statusName));
 
   const metaInfoRows = $derived.by((): ReleaseMetaInfoRow[] => {
     const rows: ReleaseMetaInfoRow[] = [];
@@ -280,7 +227,6 @@
   });
 
   // ── Derived: lists / related / screenshots ────────────────────────────────
-  const backdropImages: string[] = [];
 
   const screenshots   = $derived.by(() => {
     if (!release) return [] as string[];
@@ -302,12 +248,6 @@
   const relatedCards     = $derived(relatedReleases.map(r => mapCardData(r)));
   const recommendedCards = $derived(recommended.map(r => mapCardData(r)));
 
-  // ── Select options ────────────────────────────────────────────────────────
-  const selectOptions = $derived([
-    { value: '', label: 'Не в списке' },
-    ...LIST_STATUSES.map(s => ({ value: s.id, label: s.label })),
-  ] as SelectOption[]);
-
   // ── Actions ───────────────────────────────────────────────────────────────
   async function toggleFavorite() {
     if (!requireAuth()) return;
@@ -323,7 +263,12 @@
 
   function handleWatch() {
     if (!releaseId) return;
-    openWatchModal(releaseId, titleRu || title || titleOriginal || 'Без названия', continueTarget);
+    if (episodesReady) {
+      void episodesCtl.play();
+      return;
+    }
+    // Серии ещё грузятся или не загрузились — окно серий сделает то же самое
+    openWatchModal(releaseId, title, continueTarget);
   }
 
   /** Что пользователь смотрел последним; обновляется, когда закрылся плеер. */
@@ -351,8 +296,6 @@
       window.removeEventListener('player:windowClosed', onPlayerClosed);
     };
   });
-
-  const episodesCtl = useReleaseEpisodes(() => id, () => continueTarget, () => title);
 
   async function setStatus(value: string) {
     if (!requireAuth()) return;
@@ -466,7 +409,6 @@
     }
     if (loadState !== 'error') loadState = 'loading';
     try {
-      const historyResumePromise = loadHistoryResume(id).catch(() => null);
       const data = await window.anixApi.release.info(id, true) as any;
       let raw  = data?.release ?? data;
       if (!raw || (raw.id == null && !raw.title_ru && !raw.title_original)) {
@@ -493,10 +435,6 @@
         releasePoster: posterVal || undefined,
       });
       refreshDiscordPresence();
-
-      void historyResumePromise.then((resume) => {
-        if (resume?.episode || resume?.dubber) historyResume = resume;
-      });
     } catch (err) {
       errorMsg  = headlineFromLoadError(err);
       loadState = 'error';
@@ -514,49 +452,88 @@
   });
 </script>
 
-<div class="release-view-wrap">
-  <div class="view view-release">
+{#snippet airDateSnippet()}
+  <ReleaseAirCalendar
+    releaseId={id}
+    {broadcast}
+    {airedOnDate}
+    {episodesReleased}
+    {episodesTotal}
+    {statusId}
+    fallback={statusName || 'Выходит'}
+  />
+{/snippet}
+
+<div class="kz-release">
   {#if loadState === 'loading'}
-    <div class="release-loading">Загрузка…</div>
+    <ReleaseHero
+      pending
+      title=""
+      titleOriginal=""
+      titleAlt=""
+      releaseId={id}
+      posterUrl=""
+      backdrop={null}
+      kicker={null}
+      meta={null}
+      descHtml=""
+      descClean=""
+      noteHtml=""
+      isViewBlocked={false}
+      cta={{ label: 'Смотреть', disabled: true }}
+      onWatch={() => {}}
+      dubbers={[]}
+      dubberId={null}
+      onPickDubber={() => {}}
+      status={null}
+      onSetStatus={() => {}}
+      isFavorite={false}
+      favoritesCount={0}
+      onToggleFavorite={() => {}}
+      showNotify={false}
+      notifyEnabled={false}
+      onOpenNotify={() => {}}
+    />
 
   {:else if loadState === 'error'}
     <UiV2ContentRetryOverlay message={errorMsg} onRetry={() => void loadRelease()} />
 
   {:else if release}
-    <section class="release-page">
-
-      <!-- Head: poster + info -->
-      <ReleaseHead
-        {releaseId}
-        {posterUrl} {posterAnimation} {title} {titleRu} {titleOriginal} {titleAlt}
-        {ageRateText} {ageIsRestricted}
-        {isFavorite} {favoritesCount}
-        {isViewBlocked} {noteHtml} {descHtml} {descClean} {descNeedsTruncate} {descCollapsed}
-        {metaInfoRows} {playBtnText} {playBtnDisabled} {episodeAddedText}
-        {currentStatus} {selectOptions}
-        {backdropImages}
-        {notifyEnabled}
-        showNotify={showNotifyBell}
-        onToggleFavorite={toggleFavorite}
+      <ReleaseHero
+        {title}
+        {titleOriginal}
+        {titleAlt}
+        releaseId={id}
+        {posterUrl}
+        {posterAnimation}
+        backdrop={heroBackdrop}
+        kicker={heroKicker}
+        meta={heroMetaVal}
+        {descHtml}
+        {descClean}
+        {noteHtml}
+        {isViewBlocked}
+        cta={heroCta}
         onWatch={handleWatch}
-        onSetStatus={setStatus}
-        onToggleDesc={() => { descCollapsed = !descCollapsed; }}
+        dubbers={episodesCtl.dubbers}
+        dubberId={episodesCtl.dubberId}
+        onPickDubber={(dubId) => episodesCtl.selectDubber(dubId)}
+        status={currentStatus}
+        onSetStatus={(next) => void setStatus(next ?? '')}
+        {isFavorite}
+        {favoritesCount}
+        onToggleFavorite={toggleFavorite}
+        showNotify={showNotifyBell}
+        {notifyEnabled}
         onOpenNotify={() => { void openNotifyModal(); }}
-      >
-        {#snippet airDate()}
-          <ReleaseAirCalendar
-            releaseId={id}
-            {broadcast}
-            {airedOnDate}
-            {episodesReleased}
-            {episodesTotal}
-            {statusId}
-            fallback={statusName || 'Выходит'}
-          />
-        {/snippet}
-      </ReleaseHead>
+        {requireAuth}
+        airDate={showAirCalendar ? airDateSnippet : undefined}
+      />
 
+    <div class="kz-release__body">
       <ReleaseEpisodes ctl={episodesCtl} onOpenAll={() => releaseId && openWatchModal(releaseId, title)} />
+
+      <section class="release-page kz-release__legacy">
 
       <ReleaseVideos releaseId={id} releaseTitle={title} />
 
@@ -597,9 +574,9 @@
       <!-- Comments: блок с полем ввода есть всегда — у нового тайтла можно оставить первый комментарий -->
       <ReleaseComments releaseId={id} {comments} totalCount={commentCount} commentsRoot={release} />
 
-    </section>
+      </section>
+    </div>
   {/if}
-  </div>
 </div>
 
 <ReleaseEpisodeNotifyModal
@@ -611,3 +588,25 @@
   onClose={() => { notifyOpen = false; }}
   onSave={(ids) => saveNotifyTypes(ids)}
 />
+
+<style>
+  .kz-release {
+    min-height: 100%;
+    padding-bottom: 72px;
+    background: var(--kz-bg);
+    color: var(--kz-text);
+    font-family: var(--kz-font);
+  }
+
+  .kz-release__body {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+    margin-top: 8px;
+  }
+
+  /* Старые блоки до перерисовки (задача 5) — в колонке с отступами «Кинозала» */
+  .kz-release__legacy {
+    padding: 0 var(--kz-gutter);
+  }
+</style>

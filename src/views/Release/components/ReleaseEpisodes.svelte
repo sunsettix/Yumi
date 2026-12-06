@@ -119,7 +119,7 @@
 
   {#if ctl.status === 'loading'}
     <div class="eps__grid" aria-hidden="true">
-      {#each Array.from({ length: 12 }, (_, i) => i) as i (i)}<KzSkeleton height={84} radius={14} />{/each}
+      {#each Array.from({ length: 12 }, (_, i) => i) as i (i)}<KzSkeleton height={72} radius={14} />{/each}
     </div>
   {:else if ctl.status === 'empty'}
     <p class="eps__note">Серий пока нет.</p>
@@ -141,7 +141,7 @@
           onclick={() => void ctl.play(t)}
         >
           <span class="eps__num" class:eps__num--text={t.number == null}>{t.number ?? t.label}</span>
-          <span class="eps__name">{t.title ?? (t.number != null ? 'серия' : '')}</span>
+          {#if t.title}<span class="eps__name">{t.title}</span>{/if}
           {#if t.watched}
             <span class="eps__check" aria-hidden="true">{@html iconCheck(12)}</span>
           {:else if isNext}
@@ -189,7 +189,7 @@
     align-items: flex-start;
     justify-content: center;
     gap: 2px;
-    min-height: 84px;
+    min-height: 72px;
     padding: 12px 16px;
     overflow: hidden;
     border: 1px solid var(--kz-border);

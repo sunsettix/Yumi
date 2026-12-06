@@ -444,7 +444,8 @@
   const isChatPage = $derived(/^\/announcement\/[^/]+\/chat$/.test(currentPath ?? ''));
   const isFeedPage = $derived((currentPath ?? '') === '/feed');
   /** Главная: герой уходит под верхнюю панель, без отступов страницы. */
-  const isHeroPage = $derived((currentPath ?? '/') === '/');
+  /** Страницы с героем на весь экран: панель над ним прозрачная, при прокрутке стеклянная */
+  const isHeroPage = $derived((currentPath ?? '/') === '/' || /^\/release\/\d+$/.test(currentPath ?? ''));
   const pageExtraClass = $derived(
     [isChatPage ? 'page--chat' : '', isFeedPage ? 'page--feed' : '']
       .filter(Boolean)

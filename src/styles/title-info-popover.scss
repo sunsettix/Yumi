@@ -24,34 +24,6 @@
   --uiv2-popup-item-hover-bg: color-mix(in srgb, var(--uikit-v2-text) 9%, transparent);
 }
 
-// Выпадающий список статуса (UiV2Select panelClass)
-.uiv2-select__panel.release-status-panel {
-  @extend %release-light-panel;
-  border-radius: 16px;
-
-  .uiv2-select__option {
-    border-radius: 10px;
-  }
-
-  .uiv2-select__option:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--uikit-v2-text) 9%, transparent);
-  }
-
-  .uiv2-select__option--selected,
-  .uiv2-select__option--selected:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--uikit-v2-text) 12%, transparent);
-  }
-}
-
-.release-status-dot {
-  display: block;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--release-status-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--release-status-color) 22%, transparent);
-}
-
 .uiv2-title-info {
   display: flex;
   flex-direction: column;

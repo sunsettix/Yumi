@@ -10,6 +10,8 @@
     ariaLabel?: string;
     disabled?: boolean;
     type?: 'button' | 'submit';
+    /** Ссылка на кнопку — якорь для меню */
+    el?: HTMLButtonElement | null;
     onclick?: (e: MouseEvent) => void;
   }
 
@@ -22,11 +24,13 @@
     ariaLabel,
     disabled = false,
     type = 'button',
+    el = $bindable(null),
     onclick,
   }: Props = $props();
 </script>
 
 <button
+  bind:this={el}
   {type}
   class="kz-btn kz-btn--{variant} kz-btn--{size}"
   {disabled}
