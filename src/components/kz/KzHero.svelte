@@ -44,6 +44,9 @@
   }
 
   $effect(() => {
+    // Каждый новый слайд — новый отсчёт: без этого после первой смены цикл вставал,
+    // если длительность у слайдов одинаковая (баннеры без видео).
+    void index;
     if (!autoplay || slides.length < 2) return;
     const total = durationMs;
     let last = performance.now();
@@ -108,6 +111,15 @@
     if (!requireAuth()) return;
     bookmarkBusy = true;
     try {
+      // Статус мог измениться на странице тайтла, пока подробности лежали в кэше:
+      // не переносить «Смотрю» или «Просмотрено» в «В планах».
+      forgetHeroDetails(slide.releaseId);
+      const fresh = await loadHeroDetails(slide.releaseId);
+      if (fresh?.inList) {
+        if (detailsKey === slide.key) details = fresh;
+        showToast('Тайтл уже в ваших списках');
+        return;
+      }
       await window.anixApi?.release?.setListStatus?.(slide.releaseId, 2);
       forgetHeroDetails(slide.releaseId);
       if (details && detailsKey === slide.key) details = { ...details, inList: true };
