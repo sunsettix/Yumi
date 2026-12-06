@@ -38,8 +38,6 @@
 
   import Layout from './layout/Layout.svelte';
   import Login from './views/Login.svelte';
-  import Home from './views/Home.svelte';
-  import Overview from './views/Overview.svelte';
   import Schedule from './views/Schedule.svelte';
   import Feed from './views/Feed.svelte';
   import FeedComposerWindow from './views/FeedComposerWindow.svelte';
@@ -130,6 +128,12 @@
   $effect(() => {
     const route = path;
     if (!openProfileFromPath(route)) return;
+    queueMicrotask(() => replacePath('/'));
+  });
+
+  // «Обзор» влит в главную
+  $effect(() => {
+    if (path !== '/overview') return;
     queueMicrotask(() => replacePath('/'));
   });
 
@@ -526,8 +530,6 @@
       {#key collectionRouteId}
         <Collection id={collectionRouteId} />
       {/key}
-    {:else if path === '/overview'}
-      <Overview />
     {:else if path === '/feed/write'}
       <!-- Запись пишется в отдельном окне редактора -->
       <Feed />
@@ -562,7 +564,7 @@
     {:else if path === '/downloads'}
       <Downloads />
     {:else}
-      <Home />
+      <Catalog />
     {/if}
 {/snippet}
 

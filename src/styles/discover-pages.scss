@@ -107,7 +107,7 @@
 // поэтому появление не меняет раскладку и не дёргает прокрутку
 .discover-hero-dock {
   position: sticky;
-  top: calc(var(--page-sticky-offset, 0px) - var(--page-scroll-padding, 0rem));
+  top: calc(-1 * var(--page-scroll-padding, 0rem));
   z-index: 20;
   height: 0;
 }
