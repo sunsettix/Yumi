@@ -25,6 +25,7 @@
   import ReleaseHero from './components/ReleaseHero.svelte';
   import { releaseBackdropSource, releaseKicker, watchCta } from '../../lib/kinozal/release';
   import { heroMeta } from '../../lib/kinozal/hero';
+  import { peekReleasePreview } from '../../stores/release-preview';
   import { useReleaseEpisodes } from './_useReleaseEpisodes.svelte';
   import { ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseCollectionLinks, ReleaseComments } from './components';
   import ReleaseAbout from './components/ReleaseAbout.svelte';
@@ -47,6 +48,11 @@
 
   interface Props { id: number; }
   let { id }: Props = $props();
+
+  /** Название и постер с карточки, по которой открыли тайтл (страница пересоздаётся на каждый id) */
+  // svelte-ignore state_referenced_locally
+  const preview = peekReleasePreview(id);
+  const previewThumb = preview?.poster ? toPosterDisplayUrl(preview.poster, 'cardVertical') : undefined;
 
 
   // ── State ──────────────────────────────────────────────────────────────────
@@ -476,11 +482,12 @@
   {#if loadState === 'loading'}
     <ReleaseHero
       pending
-      title=""
+      title={preview?.title ?? ''}
       titleOriginal=""
       titleAlt=""
       releaseId={id}
-      posterUrl=""
+      posterUrl={preview?.poster ?? ''}
+      posterPlaceholder={previewThumb}
       backdrop={null}
       kicker={null}
       meta={null}
@@ -536,6 +543,7 @@
         onOpenNotify={() => { void openNotifyModal(); }}
         {requireAuth}
         airDate={showAirCalendar ? airDateSnippet : undefined}
+        posterPlaceholder={previewThumb}
       />
 
     <div class="kz-release__body">

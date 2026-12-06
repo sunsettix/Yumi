@@ -57,6 +57,8 @@
     airDate?: Snippet;
     /** Данных ещё нет: постер и название, вместо остального скелетоны */
     pending?: boolean;
+    /** Уже загруженная миниатюра с карточки — видна, пока грузится крупный постер */
+    posterPlaceholder?: string;
   }
 
   let {
@@ -89,6 +91,7 @@
     requireAuth,
     airDate,
     pending = false,
+    posterPlaceholder,
   }: Props = $props();
 
   /** Цвета статусов — как у пилюли статуса в старой шапке */
@@ -199,6 +202,7 @@
         type="button"
         class="rh__poster"
         data-kz-release-poster
+        style:background-image={posterPlaceholder ? `url("${posterPlaceholder}")` : undefined}
         aria-label="Открыть постер"
         onclick={(e) => openPoster(e.currentTarget)}
       >
@@ -408,7 +412,7 @@
     overflow: hidden;
     border: 1px solid rgb(255 255 255 / 10%);
     border-radius: 16px;
-    background: var(--kz-surface-2);
+    background: var(--kz-surface-2) center / cover no-repeat;
     box-shadow: 0 30px 80px rgb(0 0 0 / 55%);
     cursor: zoom-in;
   }

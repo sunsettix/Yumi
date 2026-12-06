@@ -1,6 +1,6 @@
 <script lang="ts">
   import PosterImage from '../PosterImage.svelte';
-  import { navigate } from '../../stores/navigation';
+  import { openRelease } from '../../services/release-transition';
   import { releaseCardTitle } from '../../utils/release-card';
   import { ratingLabel } from '../../lib/kinozal/format';
   import { iconStar } from '../icons';
@@ -26,14 +26,17 @@
   });
   const meta = $derived([item.year, episodes].filter(Boolean).join(' · '));
 
+  let mediaEl = $state<HTMLElement | null>(null);
+
+  /** Свой обработчик — как есть; иначе тайтл открывается с перелётом постера */
   function open() {
     if (onclick) onclick();
-    else if (item.id) navigate(`/release/${item.id}`);
+    else if (item.id) openRelease({ id: item.id, title, poster: item.poster ?? '' }, mediaEl);
   }
 </script>
 
 <button type="button" class="kz-poster" style="--kz-poster-w: {width}px" onclick={open} aria-label={title}>
-  <span class="kz-poster__media">
+  <span class="kz-poster__media" bind:this={mediaEl}>
     <PosterImage src={item.poster} alt="" class="kz-poster__img" thumb="cardVertical" />
     <span class="kz-poster__shade" aria-hidden="true"></span>
     <span class="kz-poster__reveal" aria-hidden="true">
