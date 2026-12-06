@@ -51,12 +51,15 @@ body.player-fullscreen .app--player-window {
   -webkit-app-region: drag;
 }
 
-// Управление плеера спряталось — заголовок тоже; кнопки окна видны при наведении на них
-.app--player-window:has(.watch-page--chrome-hidden) .player-titlebar {
+// Управление плеера спряталось — заголовок тоже; кнопки окна видны при наведении на них.
+// Плеер источника во фрейме не отдаёт движения мыши странице, и управление оттуда не вернуть —
+// там заголовок окна остаётся на месте.
+.app--player-window:has(.watch-page--chrome-hidden:not(.watch-page--iframe-mode)) .player-titlebar {
   opacity: 0;
 }
 
-.app--player-window:has(.watch-page--chrome-hidden) .player-titlebar:has(.player-titlebar__controls:hover) {
+.app--player-window:has(.watch-page--chrome-hidden:not(.watch-page--iframe-mode))
+  .player-titlebar:has(.player-titlebar__controls:hover) {
   opacity: 1;
 }
 
