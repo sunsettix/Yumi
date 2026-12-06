@@ -1,6 +1,5 @@
 <script lang="ts">
-  import UiV2RoundButton from '../../../components/uikit-v2/UiV2RoundButton.svelte';
-  import UiV2Tooltip from '../../../components/uikit-v2/UiV2Tooltip.svelte';
+  import KzIconButton from '../../../components/kz/KzIconButton.svelte';
   import SettingsPopover from './SettingsPopover.svelte';
   import type { Anime4kIntensity, Anime4kTargetRes, Anime4kType } from '../core/anime4k-presets';
   import type { SurroundMode, EqGains, EqBandId } from '../core/surround-audio';
@@ -18,7 +17,10 @@
     iconMaximize2,
     iconMinimize2,
     iconPictureInPicture,
+    iconSkipBack,
+    iconSkipForward,
   } from '../../../components/icons';
+  import type { NextEpAltDub } from '../_types';
   import { requestPlayerMuteToggle } from '../core/player-mute';
   import { formatSeekSeconds } from '../../../utils/player-hotkeys';
 
@@ -47,7 +49,14 @@
     totalTime: string;
     seekSeconds: number;
     rewindSeconds: number;
+    hasPrevEp?: boolean;
+    hasNextEp?: boolean;
+    /** Следующей серии в этой озвучке нет, но есть в другой */
+    nextEpAltDub?: NextEpAltDub | null;
     ontogglePlay: () => void;
+    onprevEp?: () => void;
+    onnextEp?: () => void;
+    onnextAltDub?: (alt: NextEpAltDub) => void;
     ontoggleMute: () => void;
     onvolumechange: (e: Event) => void;
     onchangeAnime4k: (type: Anime4kType, intensity: Anime4kIntensity) => void;
@@ -73,6 +82,8 @@
     gpuAvailable, upscaleEnabled, upscaleType, upscaleIntensity, upscaleTargetRes,
     playbackRate, aspectRatio, surroundMode, eqGains, eqLevel, availableQualities, currentQuality,
     speedLocked = false, currentTime, totalTime, seekSeconds, rewindSeconds,
+    hasPrevEp = false, hasNextEp = false, nextEpAltDub = null,
+    onprevEp, onnextEp, onnextAltDub,
     ontogglePlay, ontoggleMute, onvolumechange, onchangeAnime4k, onchangeAnime4kTargetRes,
     onopenSettings, onclosePopover, onfullscreen, onpip,
     onchangeRate, onchangeAspect, onchangeSurround, onchangeEq, onchangeEqLevel, onresetEq, onchangeQuality,
@@ -82,11 +93,27 @@
   // Не ставим 0 при mute: скачок value у range в Electron иногда шлёт input и сразу unmute.
   const sliderValue = $derived(volume);
   const volumeIcon = $derived.by(() => {
-    if (muted || volume === 0) return iconVolumeX(18);
-    if (volume < 33) return iconVolume(18);
-    if (volume < 66) return iconVolume1(18);
-    return iconVolume2(18);
+    if (muted || volume === 0) return iconVolumeX(20);
+    if (volume < 33) return iconVolume(20);
+    if (volume < 66) return iconVolume1(20);
+    return iconVolume2(20);
   });
+
+  const canNext = $derived(hasNextEp || !!nextEpAltDub);
+  const nextLabel = $derived(
+    hasNextEp || !nextEpAltDub ? 'Следующая серия' : `Следующая серия (${nextEpAltDub.dubber.name})`,
+  );
+
+  function goNext() {
+    if (hasNextEp) onnextEp?.();
+    else if (nextEpAltDub) onnextAltDub?.(nextEpAltDub);
+  }
+
+  /** Клик по кнопке не должен всплывать до play/pause */
+  const stop = (fn: () => void) => (e: MouseEvent) => {
+    e.stopPropagation();
+    fn();
+  };
 
   let settingsAnchor = $state<HTMLDivElement | null>(null);
   let settingsX = $state(0);
@@ -145,28 +172,39 @@
 
 <div class="watch-page__btn-row">
   <div class="watch-page__btns-left">
-    <UiV2Tooltip text={paused ? 'Воспроизвести' : 'Пауза'} placement="top" showDelay={80}>
-      <UiV2RoundButton
-        size="md"
-        label={paused ? 'Воспроизвести' : 'Пауза'}
-        onclick={(e) => { e.stopPropagation(); ontogglePlay(); }}
-      >
-        {@html paused ? iconPlay(18) : iconPause(18)}
-      </UiV2RoundButton>
-    </UiV2Tooltip>
+    <KzIconButton
+      icon={paused ? iconPlay(20) : iconPause(20)}
+      label={paused ? 'Воспроизвести (пробел)' : 'Пауза (пробел)'}
+      onclick={stop(ontogglePlay)}
+    />
+    {#if onprevEp || onnextEp}
+      <KzIconButton icon={iconSkipBack(20)} label="Предыдущая серия" disabled={!hasPrevEp} onclick={stop(() => onprevEp?.())} />
+      <KzIconButton icon={iconSkipForward(20)} label={nextLabel} disabled={!canNext} onclick={stop(goNext)} />
+    {/if}
+
+    {#if useVideo}
+      <KzIconButton icon={iconRotateCcw(20)} label={`Назад на ${seekSeconds} с (←)`} onclick={stop(onseekBack)} />
+      <KzIconButton icon={iconRotateCw(20)} label={`Вперёд на ${seekSeconds} с (→)`} onclick={stop(onseekForward)} />
+      <span class="watch-page__btn--accent">
+        <KzIconButton
+          icon={iconFastRewindTime(20)}
+          label={`Перемотка вперёд на ${formatSeekSeconds(rewindSeconds)}`}
+          onclick={stop(onseekRewind)}
+        />
+      </span>
+    {/if}
 
     <div class="watch-page__vol-wrap" use:stopPlayerToggle>
-      <UiV2Tooltip text={muted ? 'Включить звук' : 'Выключить звук'} placement="top" showDelay={80}>
-        <button
-          type="button"
-          class="watch-page__vol-btn"
-          aria-label={muted ? 'Включить звук' : 'Выключить звук'}
-          aria-pressed={muted}
-          onpointerdown={onMutePointerDown}
-        >
-          {@html volumeIcon}
-        </button>
-      </UiV2Tooltip>
+      <button
+        type="button"
+        class="watch-page__vol-btn"
+        aria-label={muted ? 'Включить звук (M)' : 'Выключить звук (M)'}
+        title={muted ? 'Включить звук (M)' : 'Выключить звук (M)'}
+        aria-pressed={muted}
+        onpointerdown={onMutePointerDown}
+      >
+        {@html volumeIcon}
+      </button>
       <div class="watch-page__vol-slider-wrap">
         <input
           type="range"
@@ -181,93 +219,37 @@
       </div>
     </div>
 
-    {#if useVideo}
-      <UiV2Tooltip text={`Назад на ${seekSeconds} с`} placement="top" showDelay={80}>
-        <UiV2RoundButton
-          size="md"
-          label={`Назад на ${seekSeconds} секунд`}
-          onclick={(e) => { e.stopPropagation(); onseekBack(); }}
-        >
-          {@html iconRotateCcw(18)}
-        </UiV2RoundButton>
-      </UiV2Tooltip>
-      <UiV2Tooltip text={`Вперёд на ${seekSeconds} с`} placement="top" showDelay={80}>
-        <UiV2RoundButton
-          size="md"
-          label={`Вперёд на ${seekSeconds} секунд`}
-          onclick={(e) => { e.stopPropagation(); onseekForward(); }}
-        >
-          {@html iconRotateCw(18)}
-        </UiV2RoundButton>
-      </UiV2Tooltip>
-      <UiV2Tooltip
-        text={`Перемотка на ${formatSeekSeconds(rewindSeconds)}`}
-        placement="top"
-        showDelay={80}
-      >
-        <UiV2RoundButton
-          size="md"
-          class="watch-page__rewind-time-btn"
-          label={`Перемотка вперёд на ${formatSeekSeconds(rewindSeconds)}`}
-          onclick={(e) => { e.stopPropagation(); onseekRewind(); }}
-        >
-          {@html iconFastRewindTime(18)}
-        </UiV2RoundButton>
-      </UiV2Tooltip>
-    {/if}
+    <!-- Пока длительность неизвестна (манифест ещё грузится) таймкод не показываем, чтобы не мигало 0:00 / 0:00 -->
+    <span class="watch-page__time-pill" style:visibility={!totalTime || totalTime === '0:00' ? 'hidden' : 'visible'}>{currentTime} / {totalTime}</span>
   </div>
 
   <div class="watch-page__btns-right">
-    <!-- Пока длительность неизвестна (манифест ещё грузится) таймкод не показываем, чтобы не мигало 0:00 / 0:00 -->
-    <span class="watch-page__time-pill" aria-hidden="false" style:visibility={!totalTime || totalTime === '0:00' ? 'hidden' : 'visible'}>{currentTime} / {totalTime}</span>
-
     {#if onpip}
-      <UiV2Tooltip
-        text={pipActive ? 'Вернуть обычное окно' : 'Картинка в картинке'}
-        placement="top"
-        showDelay={80}
-      >
-        <UiV2RoundButton
-          size="md"
+      <span class:watch-page__btn--accent={pipActive}>
+        <KzIconButton
+          icon={iconPictureInPicture(20)}
           label={pipActive ? 'Вернуть обычное окно' : 'Картинка в картинке'}
-          class={pipActive ? 'watch-page__pip-btn watch-page__pip-btn--on' : 'watch-page__pip-btn'}
-          onclick={(e) => { e.stopPropagation(); onpip(); }}
-        >
-          {@html iconPictureInPicture(18)}
-        </UiV2RoundButton>
-      </UiV2Tooltip>
+          active={pipActive}
+          onclick={stop(onpip)}
+        />
+      </span>
     {/if}
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      bind:this={settingsAnchor}
-      class="watch-page__popover-anchor"
-      onmouseenter={enterSettings}
-    >
-      <UiV2RoundButton
-        size="md"
+    <div bind:this={settingsAnchor} class="watch-page__settings-anchor" onmouseenter={enterSettings}>
+      <KzIconButton
+        icon={iconSettings(20)}
         label="Настройки"
-        ariaHaspopup="menu"
-        ariaExpanded={popoverType === 'settings'}
+        active={popoverType === 'settings'}
         onclick={toggleSettings}
-      >
-        {@html iconSettings(18)}
-      </UiV2RoundButton>
+      />
     </div>
 
-    <UiV2Tooltip
-      text={isFullscreen ? 'Выйти из полного экрана (F)' : 'Полный экран (F)'}
-      placement="top"
-      showDelay={80}
-    >
-      <UiV2RoundButton
-        size="md"
-        label={isFullscreen ? 'Выйти из полного экрана' : 'Полный экран'}
-        onclick={(e) => { e.stopPropagation(); onfullscreen(); }}
-      >
-        {@html isFullscreen ? iconMinimize2(18) : iconMaximize2(18)}
-      </UiV2RoundButton>
-    </UiV2Tooltip>
+    <KzIconButton
+      icon={isFullscreen ? iconMinimize2(20) : iconMaximize2(20)}
+      label={isFullscreen ? 'Выйти из полного экрана (F)' : 'Полный экран (F)'}
+      onclick={stop(() => onfullscreen())}
+    />
   </div>
 </div>
 

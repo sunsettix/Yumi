@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PLAYER_IDLE_MS } from '../../lib/kinozal/player';
   import { onMount, tick, untrack } from 'svelte';
   import { isCustomSourceId } from '../../../electron/lib/custom-sources.mjs';
   import { getWatchParams } from '../../router';
@@ -822,7 +823,6 @@
   let iframeEl: HTMLIFrameElement;
 
   // ── Overlay idle-hide ──────────────────────────────────────────────────────
-  const IDLE_MS = 3000;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let lastPointerPosition: { x: number; y: number } | null = null;
 
@@ -855,7 +855,7 @@
         return;
       }
       player.overlayVisible = false;
-    }, IDLE_MS);
+    }, PLAYER_IDLE_MS);
   }
 
   function onPointerLeaveWindow() {

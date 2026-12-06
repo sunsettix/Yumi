@@ -442,14 +442,42 @@ $p-skip-dark:   #66c94280;
 }
 
 .watch-page__center-play-btn {
-  width: 5.5rem !important;
-  height: 5.5rem !important;
-  color: var(--uiv2-media-control-fg);
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 14%);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(var(--kz-blur));
+  transition:
+    background-color var(--kz-dur-fast) var(--kz-ease),
+    transform var(--kz-dur-fast) var(--kz-ease);
+
+  &:hover {
+    background: rgb(255 255 255 / 22%);
+    transform: scale(1.04);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 4px;
+  }
 
   svg {
-    width: 2.1rem;
-    height: 2.1rem;
-    margin-left: 0.15rem;
+    width: 34px;
+    height: 34px;
+    margin-left: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-page__center-play-btn:hover {
+    transform: none;
   }
 }
 
@@ -477,183 +505,119 @@ $p-skip-dark:   #66c94280;
 .watch-page__bottom-controls {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 0 18px 18px;
+  gap: 6px;
+  padding: 0 clamp(18px, 2.6vw, 36px) 18px;
   flex-shrink: 0;
+  font-family: var(--kz-font);
 }
 
+// «Пропустить опенинг» / «Следующая серия» — как основная кнопка «Кинозала»
 .watch-page__skip-row {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 12px);
   z-index: 4;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
-  transform-origin: 100% 100%;
   opacity: 0;
-  transform: translate3d(16px, 12px, 0) scale(0.94);
+  transform: translateY(10px);
   pointer-events: none;
-  will-change: transform, opacity;
   transition:
-    opacity 0.46s cubic-bezier(0.64, 0, 0.78, 0),
-    transform 0.46s cubic-bezier(0.64, 0, 0.78, 0);
+    opacity 240ms var(--kz-ease),
+    transform 240ms var(--kz-ease);
 }
 
 .watch-page__skip-row--in {
   opacity: 1;
   transform: none;
   pointer-events: auto;
-  transition:
-    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .watch-page__skip-row--out {
   opacity: 0;
-  transform: translate3d(16px, 12px, 0) scale(0.94);
+  transform: translateY(10px);
   pointer-events: none;
-}
-
-.watch-page__skip-row--in .watch-page__skip-watch,
-.watch-page__skip-row--in .watch-page__skip-go,
-.watch-page__skip-row--out .watch-page__skip-watch,
-.watch-page__skip-row--out .watch-page__skip-go {
-  animation: watch-skip-btn-in 0.42s both;
-}
-
-.watch-page__skip-row--in .watch-page__skip-watch,
-.watch-page__skip-row--in .watch-page__skip-go {
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  animation-direction: normal;
-}
-
-.watch-page__skip-row--out .watch-page__skip-watch,
-.watch-page__skip-row--out .watch-page__skip-go {
-  animation-timing-function: cubic-bezier(0.64, 0, 0.78, 0);
-  animation-direction: reverse;
-}
-
-.watch-page__skip-row--in .watch-page__skip-go {
-  animation-delay: 70ms;
-}
-
-.watch-page__skip-row--out .watch-page__skip-watch {
-  animation-delay: 70ms;
-}
-
-@keyframes watch-skip-btn-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .watch-page__skip-row,
   .watch-page__skip-row--in,
   .watch-page__skip-row--out {
-    transition: opacity 0.2s ease;
     transform: none;
   }
+}
 
-  .watch-page__skip-row--in .watch-page__skip-watch,
-  .watch-page__skip-row--in .watch-page__skip-go,
-  .watch-page__skip-row--out .watch-page__skip-watch,
-  .watch-page__skip-row--out .watch-page__skip-go {
-    animation: none;
+.watch-page__skip-watch,
+.watch-page__skip-go {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 22px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--kz-radius);
+  font: 700 15px var(--kz-font);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background-color var(--kz-dur-fast) var(--kz-ease),
+    transform var(--kz-dur-fast) var(--kz-ease);
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 3px;
   }
 }
 
 .watch-page__skip-watch {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.85rem;
-  padding: 0 1.35rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--uiv2-chrome-bg, $p-ctrl-bg);
-  color: var(--uiv2-chrome-fg, #fff);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  box-shadow: var(--uiv2-chrome-shadow, 0 1px 4px rgba(0, 0, 0, 0.35));
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  backdrop-filter: blur(var(--kz-blur));
 
   &:hover {
-    background: var(--uiv2-chrome-bg-hover, rgba(20, 20, 20, 0.62));
+    background: rgb(255 255 255 / 16%);
   }
-
-  &:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-  }
-}
-
-.watch-page__skip-watch-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: color-mix(in srgb, #fff 22%, transparent);
-  pointer-events: none;
-  z-index: 0;
-  transition: width 0.08s linear;
-}
-
-.watch-page__skip-watch-label {
-  position: relative;
-  z-index: 1;
-  white-space: nowrap;
 }
 
 .watch-page__skip-go {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.85rem;
-  padding: 0 1.35rem;
-  border: 0;
-  border-radius: 999px;
-  background: $p-skip-dark;
-  color: #fff;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  box-shadow: var(--uiv2-chrome-shadow, 0 1px 4px rgba(0, 0, 0, 0.35));
+  background: var(--kz-text);
+  color: #0a0a0c;
+  box-shadow: 0 10px 40px rgb(var(--kz-accent-rgb) / 25%);
 
   &:hover {
-    background: color-mix(in srgb, $p-skip-dark 88%, #000);
-  }
-
-  &:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
+    background: #fff;
   }
 }
 
+// Обратный отсчёт: заливка слева направо
+.watch-page__skip-watch-fill,
 .watch-page__skip-go-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: $p-skip-bright;
-  pointer-events: none;
   z-index: 0;
+  pointer-events: none;
   transition: width 0.08s linear;
 }
 
+.watch-page__skip-watch-fill {
+  background: rgb(255 255 255 / 18%);
+}
+
+.watch-page__skip-go-fill {
+  background: var(--kz-accent);
+}
+
+.watch-page__skip-watch-label,
 .watch-page__skip-go-label {
   position: relative;
   z-index: 1;
@@ -666,227 +630,161 @@ $p-skip-dark:   #66c94280;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   width: 100%;
 }
 
 .watch-page__progress-wrap {
   position: relative;
   width: 100%;
-  cursor: pointer;
   padding: 10px 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+
+    .watch-page__sausages {
+      outline: 2px solid var(--kz-accent);
+      outline-offset: 4px;
+    }
+  }
 }
 
+// Дорожка 4 px, при наведении 7 px; опенинг и эндинг — отдельные отрезки
 .watch-page__sausages {
   display: flex;
-  align-items: stretch;
-  opacity: 0.6;
+  align-items: center;
   gap: 3px;
   width: 100%;
-  height: 8px;
-  transition: opacity 0.12s ease;
-}
-
-.watch-page__progress-wrap:hover .watch-page__sausages {
-  opacity: 1;
+  height: 7px;
 }
 
 .watch-page__sausage {
   position: relative;
   min-width: 4px;
-  height: 100%;
-  border-radius: 999px;
+  height: 4px;
   overflow: hidden;
-  // непрозрачная подложка, чтобы кадр видео не сливался с треком
-  background: color-mix(in srgb, #000 62%, #fff 18%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
   pointer-events: none;
-  transition: height 0.12s ease;
+  transition: height 140ms var(--kz-ease);
+}
+
+.watch-page__progress-wrap:hover .watch-page__sausage {
+  height: 7px;
 }
 
 .watch-page__sausage--opening,
 .watch-page__sausage--ending {
-  background: #1d3f12;
+  background: rgb(255 255 255 / 30%);
 }
 
 .watch-page__sausage-buf {
   position: absolute;
   top: 0;
   bottom: 0;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.4);
   border-radius: inherit;
+  background: rgb(255 255 255 / 28%);
   pointer-events: none;
 }
 
 .watch-page__sausage-buf--skip {
-  background: #3c7324;
+  background: rgb(255 255 255 / 42%);
 }
 
 .watch-page__sausage-play {
   position: absolute;
   inset: 0 auto 0 0;
-  height: 100%;
-  background: #fff;
   border-radius: inherit;
+  background: var(--kz-accent);
   pointer-events: none;
 }
 
 .watch-page__sausage-play--skip {
-  background: $p-skip-bright;
+  background: rgb(var(--kz-accent-rgb) / 70%);
 }
 
 .watch-page__seek-line {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 6px;
+  bottom: 6px;
+  z-index: 3;
   width: 2px;
-  transform: translateX(-50%);
-  background: #fff;
   border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  transform: translateX(-50%);
   pointer-events: none;
-  z-index: 3;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
-// ── Timeline row ───────────────────────────────────────────────────────────────
-
-.watch-page__timeline-row {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-
-// Time labels row — above the progress bar
-.watch-page__times {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.watch-page__time-label {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 20px;
+// Время под курсором — стеклянная плашка
+.watch-page__seek-bubble {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  z-index: 4;
+  padding: 5px 10px;
+  border: 1px solid var(--kz-border);
+  border-radius: 10px;
+  background: rgb(18 18 22 / 82%);
   color: #fff;
-  text-shadow: 0px 0px 4px rgba(16, 16, 16, 0.54);
-  border-radius: 3px;
-  padding: 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.watch-page__progress-wrap {
-  width: 100%;
-  cursor: pointer;
-  padding: 4px 0; // увеличивает кликабельную область
-}
-
-.watch-page__timeline {
-  --progress-position: 0%;
-  --loaded-position: 0%;
-  width: 100%;
-  height: 6px;
-  background: $p-ctrl-bg;
-  border-radius: 3px;
-  position: relative;
-  overflow: visible;
-}
-
-.watch-page__timeline-loaded {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: var(--loaded-position);
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 3px;
+  backdrop-filter: blur(var(--kz-blur));
+  transform: translateX(-50%);
   pointer-events: none;
-  z-index: 0;
 }
 
-.watch-page__progress-bar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: var(--progress-position);
-  background: var(--color-accent);
-  border-radius: 3px;
-  pointer-events: none;
-  transition: width 0.1s linear;
-  z-index: 1;
-}
-
-.watch-page__timeline-skip {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  background: var(--uikit-v2-accent);
-  border-radius: 3px;
-  pointer-events: none;
-  z-index: 2;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 18%, transparent);
-}
-
-.watch-page__timeline-dot {
-  position: absolute;
-  left: var(--progress-position);
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-  z-index: 3;
-
-  &--skip {
-    background: var(--uikit-v2-accent);
-  }
+.watch-page__seek-bubble-kind {
+  margin-left: 6px;
+  color: var(--kz-accent);
 }
 
 // ── Button row ────────────────────────────────────────────────────────────────
 
 .watch-page__btn-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  position: relative;
 }
 
 .watch-page__btns-left,
 .watch-page__btns-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+// Круглые кнопки на видео: белые значки, подложка только при наведении
+.watch-page .watch-page__btn-row .kz-icon-btn {
+  background: transparent;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: rgb(255 255 255 / 14%);
+  }
+}
+
+.watch-page .watch-page__btn-row .watch-page__btn--accent {
+  color: var(--kz-accent);
+}
+
+.watch-page__settings-anchor {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .watch-page__time-pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.15rem;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  background: var(--uiv2-chrome-bg);
-  box-shadow: var(--uiv2-chrome-shadow);
-  color: var(--uiv2-chrome-fg);
-  font-size: 0.8rem;
+  margin-left: 6px;
+  color: rgb(255 255 255 / 85%);
+  font-size: 13.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(10px);
   white-space: nowrap;
-}
-
-.watch-page__pip-btn--on {
-  color: var(--uikit-v2-accent);
-}
-
-/** Кнопка «перемотка на заданное время» — заметнее обычных ±X с. */
-.watch-page__rewind-time-btn {
-  color: var(--uikit-v2-accent);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 60%);
 }
 
 .watch-page--pip .watch-page__gui-overlay,
@@ -1002,52 +900,6 @@ $p-skip-dark:   #66c94280;
   }
 }
 
-// ── Control button base ────────────────────────────────────────────────────────
-
-.watch-page__ctrl-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 40px;
-  min-width: 60px;
-  padding: 0 20px;
-  border-radius: $p-radius;
-  background: $p-ctrl-bg;
-  border: none;
-  color: #fff;
-  font-size: $p-font-size;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background 0.2s;
-
-  svg { flex-shrink: 0; }
-
-  &:hover { background: $p-ctrl-hover; }
-
-  // icon-only (no text): keep square-ish
-  &:not(.watch-page__ctrl-btn--text) {
-    min-width: 60px;
-    padding: 0 20px;
-  }
-
-  &--text {
-    padding: 0 20px;
-  }
-
-  &--active {
-    background: color-mix(in srgb, var(--color-accent) 30%, rgba(16, 16, 16, 0.54));
-  }
-
-  &--upscale-on {
-    color: var(--color-accent);
-    background: $p-ctrl-bg;
-    svg { filter: drop-shadow(0 0 4px var(--color-accent)); }
-  }
-}
-
 // ── Open browser button (iframe fallback) ──────────────────────────────────────
 
 .watch-page__open-browser {
@@ -1068,32 +920,23 @@ $p-skip-dark:   #66c94280;
 // ── Volume hover-expand ────────────────────────────────────────────────────────
 
 .watch-page__vol-wrap {
-  display: flex;
-  align-items: center;
-  height: fit-content;
-  border-radius: $p-radius;
-  background: $p-ctrl-bg;
-  gap: 0px;
-  overflow: hidden;
-  transition: all 0.2s ease-in-out;
-  -webkit-app-region: no-drag;
   position: relative;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  transition: background-color var(--kz-dur-fast) var(--kz-ease);
+  -webkit-app-region: no-drag;
 
-  &:hover {
-    background: rgba(20, 20, 20, 0.62);
-    gap: 10px;
-
-    .watch-page__vol-btn {
-      margin-right: 12px;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 20px;
-    }
+  &:hover,
+  &:focus-within {
+    background: rgb(255 255 255 / 10%);
 
     .watch-page__vol-slider-wrap {
-      max-width: 100px;
+      max-width: 110px;
+      padding-right: 14px;
       opacity: 1;
-      padding-right: 24px;
       pointer-events: auto;
     }
   }
@@ -1101,55 +944,63 @@ $p-skip-dark:   #66c94280;
 
 .watch-page__vol-btn {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
   width: 40px;
   height: 40px;
   padding: 0;
-  background: transparent;
   border: none;
+  border-radius: 999px;
+  background: transparent;
   color: #fff;
   cursor: pointer;
-  flex-shrink: 0;
-  border-radius: 999px;
   -webkit-app-region: no-drag;
+
+  &:focus-visible {
+    outline: 2px solid var(--kz-accent);
+    outline-offset: 2px;
+  }
 
   svg {
     display: block;
+    width: 20px;
+    height: 20px;
     pointer-events: none;
   }
 }
 
 .watch-page__vol-slider-wrap {
-  max-width: 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: max-width 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
   display: flex;
   align-items: center;
+  max-width: 0;
   padding-right: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    max-width 220ms var(--kz-ease),
+    opacity 180ms var(--kz-ease),
+    padding 220ms var(--kz-ease);
 }
 
 .watch-page__vol-slider {
-  width: 76px;
-  height: 4px;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 2px;
-  accent-color: var(--color-accent);
   flex-shrink: 0;
+  width: 86px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 25%);
+  accent-color: var(--kz-accent);
+  cursor: pointer;
+  appearance: none;
 
   &::-webkit-slider-thumb {
-    -webkit-appearance: none;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: #fff;
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 30%);
     cursor: pointer;
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.3);
+    appearance: none;
   }
 }
 

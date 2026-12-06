@@ -269,6 +269,12 @@
       totalTime={props.totalTime}
       seekSeconds={props.seekSeconds}
       rewindSeconds={props.rewindSeconds}
+      hasPrevEp={props.hasPrevEp}
+      hasNextEp={props.hasNextEp}
+      nextEpAltDub={props.nextEpAltDub}
+      onprevEp={props.onprevEp}
+      onnextEp={props.onnextEp}
+      onnextAltDub={props.onnextAltDub}
       ontogglePlay={props.ontogglePlay}
       ontoggleMute={props.ontoggleMute}
       onvolumechange={props.onvolumechange}

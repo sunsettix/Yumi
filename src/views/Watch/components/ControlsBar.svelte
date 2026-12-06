@@ -1,5 +1,4 @@
 <script lang="ts">
-  import UiV2Tooltip from '../../../components/uikit-v2/UiV2Tooltip.svelte';
   import type { SkipMarkKind, TimelineSausage } from '../_skipMarks';
   import { sausagePlayedPct, sausageRangeFill } from '../_skipMarks';
   import { fmtTime } from '../_utils';
@@ -33,6 +32,13 @@
   let hovering = $state(false);
   let hoverPct = $state(0);
   const hoverTime = $derived(fmtTime((hoverPct / 100) * duration));
+  /** Курсор над отрезком опенинга или эндинга — подпись в плашке */
+  const hoverKind = $derived.by(() => {
+    const s = sausages.find((x) => hoverPct >= x.startPct && hoverPct <= x.startPct + x.widthPct);
+    if (s?.kind === 'opening') return 'Опенинг';
+    if (s?.kind === 'ending') return 'Эндинг';
+    return null;
+  });
 
   let skipRowOn = $state(false);
   let skipRowIn = $state(false);
@@ -133,16 +139,7 @@
     </div>
   {/if}
 
-  <UiV2Tooltip
-    text={hoverTime}
-    placement="top"
-    followCursor
-    block
-    showDelay={0}
-    hideDelay={0}
-    disabled={duration <= 0}
-  >
-    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
     <div
       class="watch-page__progress-wrap"
       onclick={onseek}
@@ -192,7 +189,11 @@
           style={`left:${hoverPct}%`}
           aria-hidden="true"
         ></div>
+        <div
+          class="watch-page__seek-bubble"
+          style:left="clamp(32px, {hoverPct}%, calc(100% - 32px))"
+          aria-hidden="true"
+        >{hoverTime}{#if hoverKind}<span class="watch-page__seek-bubble-kind">{hoverKind}</span>{/if}</div>
       {/if}
     </div>
-  </UiV2Tooltip>
 </div>
