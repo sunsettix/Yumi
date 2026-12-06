@@ -16,7 +16,6 @@
   import type { ReleaseCardData } from '../types/release';
   import { mapReleaseRawToCard } from '../utils/release-card';
   import { toIpcArgs } from '../utils/ipc-args';
-  import HomeContinueWatching from '../components/HomeContinueWatching.svelte';
   import { swipeTabs, type TabSwipeState } from '../actions/swipeTabs';
   import { isAuthenticated } from '../stores/auth';
   import TabPeek from '../components/TabPeek.svelte';
@@ -560,9 +559,8 @@
     {/snippet}
   </Tabs>
 
-  <!-- На телефоне карточка над перелистываемым списком: она общая для всех вкладок -->
+  <!-- Список вкладки -->
   <div class="home-content" use:swipeTabs={{ onSwipe: swipeToTab, enabled: false, activeId: activeTab, onSwipeProgress: (dir, progress, ms) => (tabSwipe = dir ? { dir, progress, ms } : null) }}>
-    <HomeContinueWatching />
     <div class="home-list">
       {#if loadState === 'unconfigured' || showMyTabEmpty}
         <div class="home-my-tab-empty">

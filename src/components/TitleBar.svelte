@@ -796,6 +796,21 @@
       display: none;
     }
 
+    /* Свёрнутый поиск — только значок */
+    .kz-topbar :global(.titlebar-island:not(.titlebar-island--focused) .titlebar-island__field) {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .kz-topbar :global(.titlebar-island:not(.titlebar-island--focused) .titlebar-island__input) {
+      flex: 0 0 0;
+      width: 0;
+    }
+
+    .kz-topbar :global(.titlebar-island:not(.titlebar-island--focused) .titlebar-island__input::placeholder) {
+      color: transparent;
+    }
+
     .kz-topbar :global(.titlebar-island--focused) {
       width: 220px;
     }

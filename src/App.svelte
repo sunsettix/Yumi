@@ -39,6 +39,7 @@
   import Layout from './layout/Layout.svelte';
   import Login from './views/Login.svelte';
   import Schedule from './views/Schedule.svelte';
+  import Home from './views/Home.svelte';
   import Feed from './views/Feed.svelte';
   import FeedComposerWindow from './views/FeedComposerWindow.svelte';
   import Popular from './views/Popular.svelte';
@@ -564,7 +565,7 @@
     {:else if path === '/downloads'}
       <Downloads />
     {:else}
-      <Catalog />
+      <Home />
     {/if}
 {/snippet}
 
