@@ -146,6 +146,16 @@ export function pickDubberId(
   return dubbers[0].id;
 }
 
+/** «1 серия», «2 серии», «5 серий» */
+export function seriesCountLabel(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word = mod10 === 1 && mod100 !== 11
+    ? 'серия'
+    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'серии' : 'серий';
+  return `${n} ${word}`;
+}
+
 /** Диапазоны длинного списка: индексы [start, end). Короткому списку диапазоны не нужны. */
 export function episodeRanges(count: number, size = 100): { start: number; end: number; label: string }[] {
   if (!(size > 0) || count <= size) return [];

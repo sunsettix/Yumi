@@ -7,6 +7,7 @@ import {
   pickDubberId,
   releaseBackdropSource,
   releaseKicker,
+  seriesCountLabel,
   watchCta,
   type EpisodeTile,
 } from '../../src/lib/kinozal/release.ts';
@@ -191,5 +192,14 @@ describe('episodeRanges', () => {
     const ranges = episodeRanges(1100);
     assert.equal(ranges.length, 11);
     assert.deepEqual(ranges[10], { start: 1000, end: 1100, label: '1001–1100' });
+  });
+});
+
+describe('seriesCountLabel', () => {
+  it('declines «серия» by number', () => {
+    assert.deepEqual(
+      [1, 2, 5, 11, 21, 24, 112, 1100].map(seriesCountLabel),
+      ['1 серия', '2 серии', '5 серий', '11 серий', '21 серия', '24 серии', '112 серий', '1100 серий'],
+    );
   });
 });

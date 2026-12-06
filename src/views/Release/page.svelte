@@ -22,6 +22,8 @@
     numToStatusId, ratingHue, mapCardData, formatEpisodeAdded,
   } from './_utils';
   import { isReleaseAnnounce, formatReleaseEpisodes } from '../../utils/release-card';
+  import ReleaseEpisodes from './components/ReleaseEpisodes.svelte';
+  import { useReleaseEpisodes } from './_useReleaseEpisodes.svelte';
   import { ReleaseHead, ReleaseAirCalendar, ReleaseVideos, ReleaseRating, ReleaseFriends, ReleaseRelated, ReleaseCollectionLinks, ReleaseRecommendations, ReleaseScreenshots, ReleaseComments } from './components';
   import { notifyFavoritesChanged } from '../../utils/favorites-events';
   import { applyReleaseListStatus } from '../../utils/release-list-status';
@@ -350,6 +352,8 @@
     };
   });
 
+  const episodesCtl = useReleaseEpisodes(() => id, () => continueTarget, () => title);
+
   async function setStatus(value: string) {
     if (!requireAuth()) return;
     if (!window.anixApi || !releaseId) return;
@@ -551,6 +555,8 @@
           />
         {/snippet}
       </ReleaseHead>
+
+      <ReleaseEpisodes ctl={episodesCtl} onOpenAll={() => releaseId && openWatchModal(releaseId, title)} />
 
       <ReleaseVideos releaseId={id} releaseTitle={title} />
 

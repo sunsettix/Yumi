@@ -5,12 +5,15 @@
     /** SVG-разметка из components/icons */
     icon?: string;
     danger?: boolean;
+    /** Выбранный пункт: галочка справа */
+    checked?: boolean;
     onSelect: () => void;
   }
 </script>
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { iconCheck } from '../icons';
 
   interface Props {
     open?: boolean;
@@ -105,7 +108,7 @@
     aria-label={label}
     bind:this={menuEl}
     use:portal
-    style="top: {top}px; left: {left}px"
+    style="top: {top}px; left: {left}px; max-height: calc(100vh - {top}px - 12px)"
   >
     {#each items as item (item.id)}
       <button
@@ -113,10 +116,13 @@
         role="menuitem"
         class="kz-menu__item"
         class:kz-menu__item--danger={item.danger}
+        class:kz-menu__item--checked={item.checked}
+        aria-current={item.checked ? 'true' : undefined}
         onclick={() => select(item)}
       >
         {#if item.icon}<span class="kz-menu__icon" aria-hidden="true">{@html item.icon}</span>{/if}
-        <span>{item.label}</span>
+        <span class="kz-menu__label">{item.label}</span>
+        {#if item.checked}<span class="kz-menu__check" aria-hidden="true">{@html iconCheck(16)}</span>{/if}
       </button>
     {/each}
   </div>
@@ -129,7 +135,10 @@
     display: flex;
     flex-direction: column;
     min-width: 220px;
+    max-width: min(360px, calc(100vw - 16px));
     padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--kz-border);
     border-radius: var(--kz-radius);
     background: rgb(18 18 22 / 0.86);
@@ -149,6 +158,7 @@
 
   .kz-menu__item {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 10px;
     width: 100%;
@@ -181,6 +191,22 @@
   .kz-menu__icon {
     display: inline-flex;
     opacity: 0.8;
+  }
+
+  .kz-menu__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kz-menu__item--checked {
+    color: var(--kz-text);
+  }
+
+  .kz-menu__check {
+    display: inline-flex;
+    margin-left: auto;
+    color: var(--kz-accent);
   }
 
   .kz-menu__icon :global(svg) {

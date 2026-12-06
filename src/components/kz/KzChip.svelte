@@ -10,13 +10,26 @@
     dot?: string;
     disabled?: boolean;
     title?: string;
+    /** Ссылка на кнопку — якорь для меню */
+    el?: HTMLButtonElement | null;
     onclick?: (e: MouseEvent) => void;
   }
 
-  let { label, selected = false, count, icon, dot, disabled = false, title, onclick }: Props = $props();
+  let {
+    label,
+    selected = false,
+    count,
+    icon,
+    dot,
+    disabled = false,
+    title,
+    el = $bindable(null),
+    onclick,
+  }: Props = $props();
 </script>
 
 <button
+  bind:this={el}
   type="button"
   class="kz-chip"
   class:kz-chip--selected={selected}
