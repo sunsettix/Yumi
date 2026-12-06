@@ -1,7 +1,7 @@
 {
     "name": "yumi",
     "desktopName": "yumi.desktop",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Yumi — клиент для просмотра аниме на базе Anixart API",
     "repository": "github:sunsettix/yumi",
     "main": "electron/main.js",
