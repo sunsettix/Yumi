@@ -5,7 +5,13 @@
   import type { SkipMarkKind, TimelineSausage } from '../_skipMarks';
   import ControlsBar from '../components/ControlsBar.svelte';
   import ActionsBar from '../components/ActionsBar.svelte';
-  import TopBar from '../components/TopBar.svelte';
+  import PlayerPanel from '../components/PlayerPanel.svelte';
+  import KzButton from '../../../components/kz/KzButton.svelte';
+  import { iconListVideo } from '../../../components/icons';
+  import { sourcePlayerLabel } from '../../../utils/dubber-sources';
+  import { episodeHistoryLabel } from '../../../utils/episode-display';
+  import { isFillerEpisode } from '../../../utils/episode-filler';
+  import { playerSubtitle, type PanelTab } from '../../../lib/kinozal/player';
   import CenterPlay from '../components/CenterPlay.svelte';
   import { createClickOrDblclick } from '../_clickGate';
 
@@ -104,6 +110,53 @@
 
   let props: PlayerChromeProps = $props();
 
+  // ── Верх: название и «7 серия · AniLibria · Kodik» ─────────────────────────
+  const episodeLabel = $derived.by(() => {
+    if (props.localMode) {
+      const dl = props.downloadedEpisodes.find((d) => d.filePath === props.currentDownloadedPath);
+      if (dl) {
+        return episodeHistoryLabel(
+          { position: dl.episodePosition, name: dl.name },
+          props.downloadedEpisodes.map((d) => ({ position: d.episodePosition, name: d.name })),
+        );
+      }
+      return 'Локальный файл';
+    }
+    const current = props.episodes.find((e) => e.position === props.ep);
+    return episodeHistoryLabel(current ?? { position: props.ep, name: null }, props.episodes);
+  });
+  const sourceLabel = $derived.by(() => {
+    if (props.localMode) return props.sourceName || 'Файл';
+    const fromList = props.sources.find((s) => String(s.id) === String(props.currentSourceId));
+    if (fromList?.name) return sourcePlayerLabel(fromList.name, props.dubberName);
+    return props.sourceName ? sourcePlayerLabel(props.sourceName, props.dubberName) : '';
+  });
+  const subtitle = $derived(playerSubtitle({
+    episodeLabel,
+    dubberName: props.dubberName || (props.localMode ? 'Локальные' : ''),
+    sourceLabel,
+    filler: isFillerEpisode(props.title, props.episodes.find((e) => e.position === props.ep) ?? { position: props.ep }),
+  }));
+
+  // ── Панель «Серии и озвучки»: вкладка — это popoverType страницы ──────────
+  const panelTab = $derived<PanelTab | null>(
+    props.popoverType === 'series' || props.popoverType === 'dubbing' || props.popoverType === 'source'
+      ? props.popoverType
+      : null,
+  );
+  let panelToggle = $state<HTMLButtonElement | null>(null);
+
+  function openTab(tab: PanelTab) {
+    if (tab === 'series') props.onopenSeries();
+    else if (tab === 'dubbing') props.onopenDubbing();
+    else props.onopenSource();
+  }
+
+  function togglePanel() {
+    if (panelTab) props.onclosePopover();
+    else openTab('series');
+  }
+
   const tapClicks = createClickOrDblclick({
     onSingle: () => props.ontogglePlay(),
     onDouble: () => props.onfullscreen({ osd: true }),
@@ -122,32 +175,47 @@
 </script>
 
 <div class="watch-page__gui-overlay">
-  <TopBar
-    ep={props.ep}
-    title={props.title}
-    dubberName={props.dubberName}
-    sourceName={props.sourceName}
-    episodes={props.episodes}
-    dubbers={props.dubbers}
-    sources={props.sources}
-    downloadedEpisodes={props.downloadedEpisodes}
-    downloadedPositions={props.downloadedPositions}
+  <div class="watch-page__top-bar">
+    <div class="watch-page__top-info">
+      <h1 class="watch-page__title">{props.title}</h1>
+      {#if subtitle}<p class="watch-page__subtitle">{subtitle}</p>{/if}
+    </div>
+    <KzButton
+      variant="glass"
+      size="md"
+      icon={iconListVideo(18)}
+      label="Серии и озвучки"
+      ariaLabel={panelTab ? 'Закрыть «Серии и озвучки»' : 'Серии и озвучки'}
+      bind:el={panelToggle}
+      onclick={togglePanel}
+    />
+  </div>
+
+  <PlayerPanel
+    tab={panelTab}
+    loading={props.popoverLoading}
     localMode={props.localMode}
-    currentDownloadedPath={props.currentDownloadedPath}
+    title={props.title}
+    episodes={props.episodes}
+    currentEp={props.ep}
+    downloadedPositions={props.downloadedPositions}
+    dubbers={props.dubbers}
     currentDubberId={props.currentDubberId}
-    currentSourceId={props.currentSourceId}
-    popoverType={props.popoverType}
-    popoverLoading={props.popoverLoading}
+    dubberName={props.dubberName}
     lastEpisodeTypeUpdateId={props.lastEpisodeTypeUpdateId}
-    onopenSeries={props.onopenSeries}
-    onopenDubbing={props.onopenDubbing}
-    onopenSource={props.onopenSource}
-    onselectEp={props.onselectEp}
-    onselectDub={props.onselectDub}
-    onselectSource={props.onselectSource}
-    onselectDownloadedDub={props.onselectDownloadedDub}
+    downloadedEpisodes={props.downloadedEpisodes}
+    currentDownloadedPath={props.currentDownloadedPath}
+    sources={props.sources}
+    currentSourceId={props.currentSourceId}
+    sourceName={props.sourceName}
+    toggle={panelToggle}
+    ontab={openTab}
+    onselectEp={(next) => { props.onselectEp(next); props.onclosePopover(); }}
+    onselectDub={(dub) => { props.onselectDub(dub); props.onclosePopover(); }}
+    onselectSource={(src) => { props.onselectSource(src); props.onclosePopover(); }}
+    onselectDownloadedDub={(name) => { props.onselectDownloadedDub(name); props.onclosePopover(); }}
     ontogglePinDub={props.ontogglePinDub}
-    onclosePopover={props.onclosePopover}
+    onclose={props.onclosePopover}
   />
 
   <div
