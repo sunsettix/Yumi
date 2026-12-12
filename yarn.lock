@@ -2257,10 +2257,10 @@ find-up@^5.0.0:
     locate-path "^6.0.0"
     path-exists "^4.0.0"
 
-flag-icons@^7.6.0:
-  version "7.6.0"
-  resolved "https://registry.npmjs.org/flag-icons/-/flag-icons-7.6.0.tgz"
-  integrity sha512-hir/PsXwr0EESyizKrXJzmkzpLIMf+1vlNKLqAfvdh+bsU94a7LYWTiubkHKqptGoCPzOUGcm6c4PfC9/BaGSQ==
+flag-icons@^7.7.0:
+  version "7.7.0"
+  resolved "https://registry.yarnpkg.com/flag-icons/-/flag-icons-7.7.0.tgz#bfd957e011a442ff248b0775936fc2f5e24bd42d"
+  integrity sha512-0BoOsI3WiUpvduQlqWa+ugDloBd8TBY6EfirVHNmr+9sgw9qkw/M9kbqZrS+x0IUd8MVSBS1tnz6fh5Bhu/27g==
 
 flat-cache@^6.1.23:
   version "6.1.23"
