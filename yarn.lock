@@ -3038,10 +3038,10 @@ lru-cache@^6.0.0:
   dependencies:
     yallist "^4.0.0"
 
-lucide@^1.70.0:
-  version "1.70.0"
-  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.70.0.tgz#84d05ca768ef1ecdbb05e449a9bc31ae4d084e54"
-  integrity sha512-LxPqUjt8e5PT7JuvmnKc8ECAqgkbnLG3hIi/FV2JpqWdPWLbLCoI5P3jje/Lq84uNU2kCpe2webgyFFJJ9zPAA==
+lucide@^1.95.0:
+  version "1.95.0"
+  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.95.0.tgz#524f0614cf6732fd154ce2e223ce28a78c3a0bda"
+  integrity sha512-8vln9Il6HStAjIqZFLMYrnFtMxL3U9QLh4jPqIIYbSVtohFyLnK8vN/x0JiTkWHzvyF4UkDVG5DZMt3zb/omAQ==
 
 magic-bytes.js@^1.13.0:
   version "1.13.1"
